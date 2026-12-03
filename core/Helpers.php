@@ -46,8 +46,16 @@ function resolveMediaUrl(?string $path): string {
     return 'public/assets/img/' . ltrim($path, '/');
 }
 
+function isServerless(): bool {
+    return getenv('VERCEL') !== false || isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || getenv('NOW_REGION') !== false;
+}
+
 function uploadMediaFile(array $fileInput, string $subdir, array $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']): ?string {
     if (empty($fileInput['name']) || ($fileInput['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return null;
+    }
+
+    if (isServerless() && !is_writable('public')) {
         return null;
     }
 

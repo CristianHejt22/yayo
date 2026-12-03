@@ -61,6 +61,11 @@
                 <h3 id="rl-title" class="font-brand font-bold italic text-lg text-amberBright uppercase">Nuevo Reel 9:16</h3>
                 <button type="button" onclick="resetReelForm()" class="text-xs text-zinc-400 hover:text-white">Limpiar</button>
             </div>
+            <?php if (isServerless()): ?>
+                <div class="p-2.5 rounded-xl bg-amberGold/10 border border-amberGold/40 text-[11px] text-amberBright">
+                    En Vercel usá <strong>URLs externas</strong> para portada y video MP4.
+                </div>
+            <?php endif; ?>
 
             <?php if (empty($productos)): ?>
                 <div class="p-3 rounded-xl bg-amberGold/10 border border-amberGold/40 text-xs text-amberBright">

@@ -147,6 +147,12 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-5">
             <h3 class="font-brand font-bold italic text-lg text-amberBright uppercase border-b border-pantherBorder pb-2">3. Imagen Principal & Galería Zoom 2.2x</h3>
 
+            <?php if (isServerless()): ?>
+                <div class="p-3 rounded-xl bg-amberGold/10 border border-amberGold/40 text-xs text-amberBright">
+                    Modo producción Vercel detectado: usá <strong>URLs de imagen</strong> (ImgBB, Cloudinary, S3, Unsplash), ya que Vercel no conserva archivos subidos al disco local.
+                </div>
+            <?php endif; ?>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Subir Archivo Principal</label>

@@ -2,49 +2,274 @@
 // config/database.php
 
 class Database {
-    private static $sharedConn = null;
-    private $host;
-    private $port;
-    private $db_name;
-    private $username;
-    private $password;
-    public $conn;
+    private static ?PDO $sharedConn = null;
+    private static ?string $lastError = null;
+    private string $host = 'localhost';
+    private string $port = '3306';
+    private string $db_name = 'tienda_calzado';
+    private string $username = 'root';
+    private string $password = '';
+    private bool $forceSsl = false;
+    private ?string $sslCaPath = null;
+    private bool $sslVerify = false;
+    private bool $hasCloudConfig = false;
+    public ?PDO $conn = null;
 
     public function __construct() {
-        $this->host     = getenv('DB_HOST') ?: 'localhost';
-        $this->port     = getenv('DB_PORT') ?: '3306';
-        $this->db_name  = getenv('DB_NAME') ?: 'tienda_calzado';
-        $this->username = getenv('DB_USER') ?: 'root';
-        $this->password = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
+        $this->resolveConfig();
     }
 
-    public function getConnection() {
+    private static function env(string $key): ?string {
+        if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+            return (string)$_ENV[$key];
+        }
+        if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
+            return (string)$_SERVER[$key];
+        }
+        $val = getenv($key);
+        return ($val !== false && $val !== '') ? (string)$val : null;
+    }
+
+    private function resolveConfig(): void {
+        $url = self::env('DATABASE_URL') ?? self::env('MYSQL_URL') ?? self::env('TIDB_URL') ?? self::env('DB_URL');
+        if ($url !== null) {
+            $parts = parse_url($url);
+            if (is_array($parts) && !empty($parts['host'])) {
+                $this->hasCloudConfig = true;
+                $this->host = $parts['host'];
+                $this->port = (string)($parts['port'] ?? 3306);
+                $this->username = isset($parts['user']) ? urldecode($parts['user']) : 'root';
+                $this->password = isset($parts['pass']) ? urldecode($parts['pass']) : '';
+                if (!empty($parts['path'])) {
+                    $this->db_name = ltrim($parts['path'], '/');
+                }
+                if (!empty($parts['query'])) {
+                    parse_str($parts['query'], $q);
+                    if (!empty($q['ssl-mode']) && stripos($q['ssl-mode'], 'DISABLED') === false) {
+                        $this->forceSsl = true;
+                    }
+                    if (!empty($q['ssl']) && $q['ssl'] !== 'false') {
+                        $this->forceSsl = true;
+                    }
+                }
+            }
+        }
+
+        $envHost = self::env('DB_HOST') ?? self::env('MYSQLHOST') ?? self::env('TIDB_HOST');
+        $envPort = self::env('DB_PORT') ?? self::env('MYSQLPORT') ?? self::env('TIDB_PORT');
+        $envName = self::env('DB_NAME') ?? self::env('MYSQLDATABASE') ?? self::env('TIDB_DATABASE');
+        $envUser = self::env('DB_USER') ?? self::env('MYSQLUSER') ?? self::env('TIDB_USER');
+        $envPass = self::env('DB_PASS') ?? self::env('MYSQLPASSWORD') ?? self::env('TIDB_PASSWORD');
+
+        if ($envHost !== null) {
+            $this->hasCloudConfig = true;
+            $this->host = $envHost;
+        }
+        if ($envPort !== null) {
+            $this->port = $envPort;
+        }
+        if ($envName !== null) {
+            $this->db_name = $envName;
+        }
+        if ($envUser !== null) {
+            $this->username = $envUser;
+        }
+        if ($envPass !== null) {
+            $this->password = $envPass;
+        }
+
+        $sslFlag = self::env('DB_SSL');
+        if ($sslFlag === 'true' || $sslFlag === '1') {
+            $this->forceSsl = true;
+        }
+        $this->sslVerify = (self::env('DB_SSL_VERIFY') === 'true');
+
+        // Auto-detectar proveedores cloud que exigen TLS por defecto
+        $hostLower = strtolower($this->host);
+        if (
+            $this->port === '4000' ||
+            strpos($hostLower, 'tidbcloud.com') !== false ||
+            strpos($hostLower, 'aivencloud.com') !== false ||
+            strpos($hostLower, 'psdb.cloud') !== false
+        ) {
+            $this->forceSsl = true;
+        }
+
+        $caEnv = self::env('DB_SSL_CA');
+        $caPem = self::env('DB_SSL_CA_PEM');
+        if ($caPem !== null) {
+            $tmpPem = sys_get_temp_dir() . '/bag_mysql_ca.pem';
+            @file_put_contents($tmpPem, str_replace('\n', "\n", $caPem));
+            if (file_exists($tmpPem)) {
+                $this->sslCaPath = $tmpPem;
+                $this->forceSsl = true;
+            }
+        } elseif ($caEnv !== null && file_exists($caEnv)) {
+            $this->sslCaPath = $caEnv;
+            $this->forceSsl = true;
+        }
+    }
+
+    private function findSystemCaPath(): ?string {
+        if ($this->sslCaPath !== null) {
+            return $this->sslCaPath;
+        }
+        foreach ([
+            '/etc/ssl/certs/ca-certificates.crt',
+            '/etc/pki/tls/certs/ca-bundle.crt',
+            '/etc/ssl/cert.pem',
+        ] as $candidate) {
+            if (@file_exists($candidate)) {
+                return $candidate;
+            }
+        }
+        return null;
+    }
+
+    private function buildPdoOptions(bool $withSsl): array {
+        $options = [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+            PDO::ATTR_TIMEOUT            => 5,
+        ];
+
+        if ($withSsl) {
+            $ca = $this->findSystemCaPath();
+            if ($ca !== null && defined('PDO::MYSQL_ATTR_SSL_CA')) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+            }
+            if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = $this->sslVerify;
+            }
+        }
+
+        return $options;
+    }
+
+    public function tryConnect(): ?PDO {
         if (self::$sharedConn !== null) {
             $this->conn = self::$sharedConn;
             return $this->conn;
         }
 
-        $this->conn = null;
-        try {
-            $options = [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-            ];
-
-            $sslCa = getenv('DB_SSL_CA');
-            if ($sslCa && defined('PDO::MYSQL_ATTR_SSL_CA')) {
-                $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
-            }
-
-            $dsn = "mysql:host={$this->host};port={$this->port};dbname={$this->db_name};charset=utf8mb4";
-            $this->conn = new PDO($dsn, $this->username, $this->password, $options);
-            self::$sharedConn = $this->conn;
-        } catch (PDOException $exception) {
-            error_log('Database connection error: ' . $exception->getMessage());
-            die('Error de conexión con la base de datos. Verificá que MySQL esté activo y schema.sql importado.');
+        $isServerless = (self::env('VERCEL') !== null || self::env('NOW_REGION') !== null);
+        if ($isServerless && !$this->hasCloudConfig && ($this->host === 'localhost' || $this->host === '127.0.0.1')) {
+            self::$lastError = 'No se encontraron variables de entorno MySQL en Vercel (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS o DATABASE_URL).';
+            return null;
         }
 
-        return $this->conn;
+        $dsn = "mysql:host={$this->host};port={$this->port};dbname={$this->db_name};charset=utf8mb4";
+
+        try {
+            $this->conn = new PDO($dsn, $this->username, $this->password, $this->buildPdoOptions($this->forceSsl));
+            self::$sharedConn = $this->conn;
+            self::$lastError = null;
+            return $this->conn;
+        } catch (PDOException $e) {
+            $msg = $e->getMessage();
+            $isRemote = !in_array($this->host, ['localhost', '127.0.0.1'], true);
+            $needsTlsFallback = !$this->forceSsl && $isRemote && (
+                stripos($msg, 'secure transport') !== false ||
+                stripos($msg, 'SSL') !== false ||
+                stripos($msg, 'TLS') !== false
+            );
+
+            if ($needsTlsFallback) {
+                try {
+                    $this->conn = new PDO($dsn, $this->username, $this->password, $this->buildPdoOptions(true));
+                    self::$sharedConn = $this->conn;
+                    self::$lastError = null;
+                    return $this->conn;
+                } catch (PDOException $e2) {
+                    $msg = $e2->getMessage();
+                }
+            }
+
+            error_log("Database connection error ({$this->host}:{$this->port}/{$this->db_name}): {$msg}");
+            self::$lastError = $msg;
+            return null;
+        }
+    }
+
+    public function getConnection(): PDO {
+        $conn = $this->tryConnect();
+        if ($conn !== null) {
+            return $conn;
+        }
+
+        $this->renderConnectionErrorScreen();
+        exit;
+    }
+
+    public function getDbSummary(): array {
+        return [
+            'host' => $this->host,
+            'port' => $this->port,
+            'name' => $this->db_name,
+            'user' => $this->username,
+            'hasCloudConfig' => $this->hasCloudConfig,
+            'isServerless' => (self::env('VERCEL') !== null || self::env('NOW_REGION') !== null),
+            'error' => self::$lastError,
+        ];
+    }
+
+    private function renderConnectionErrorScreen(): void {
+        http_response_code(503);
+        $info = $this->getDbSummary();
+        $errTxt = (string)($info['error'] ?? '');
+
+        $diagnostico = 'No se pudo establecer la conexión con el servidor MySQL.';
+        if (!$info['hasCloudConfig'] && $info['isServerless']) {
+            $diagnostico = 'Vercel no incluye un servidor MySQL local y aún no configuraste las variables de entorno de tu base de datos en la nube.';
+        } elseif (stripos($errTxt, 'Unknown database') !== false) {
+            $diagnostico = "La base de datos '{$info['name']}' no existe en el servidor conectado.";
+        } elseif (stripos($errTxt, 'Access denied') !== false) {
+            $diagnostico = 'Usuario o contraseña rechazados por el servidor MySQL (revisá DB_USER y DB_PASS).';
+        } elseif (stripos($errTxt, 'timed out') !== false || stripos($errTxt, 'Connection refused') !== false || stripos($errTxt, 'getaddrinfo') !== false) {
+            $diagnostico = "No se pudo alcanzar el host {$info['host']}:{$info['port']}. Verificá host, puerto y firewall/acceso público de tu proveedor MySQL.";
+        } elseif (stripos($errTxt, 'SSL') !== false || stripos($errTxt, 'TLS') !== false || stripos($errTxt, 'secure transport') !== false) {
+            $diagnostico = 'El servidor MySQL requiere conexión SSL/TLS. Probá configurar DB_SSL=true o cargar DB_SSL_CA_PEM.';
+        }
+
+        $safeHost = htmlspecialchars("{$info['host']}:{$info['port']} / {$info['name']}", ENT_QUOTES, 'UTF-8');
+        $safeDiag = htmlspecialchars($diagnostico, ENT_QUOTES, 'UTF-8');
+
+        echo <<<HTML
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuración de Base de Datos | BOTINES ALTA GAMA</title>
+<style>
+body{margin:0;background:#050505;color:#fff;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;box-sizing:border-box}
+.card{max-width:640px;width:100%;background:#18181D;border:1px solid #26262C;border-radius:24px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.85)}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(245,166,35,.15);border:1px solid rgba(245,166,35,.4);color:#FFB800;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+h1{font-size:24px;margin:12px 0 8px;color:#fff}
+p{color:#D4D4D8;font-size:14px;line-height:1.55;margin:0 0 14px}
+.box{background:#050505;border:1px solid #26262C;border-radius:14px;padding:14px;font-size:12px;color:#A1A1AA;margin-bottom:16px}
+code{color:#FFB800;font-family:monospace}
+ul{margin:8px 0 0;padding-left:18px;color:#D4D4D8;font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="badge">Producción · Conexión MySQL</span>
+  <h1>Base de datos no conectada todavía</h1>
+  <p>{$safeDiag}</p>
+  <div class="box">
+    <strong>Destino actual:</strong> <code>{$safeHost}</code>
+  </div>
+  <p><strong>Variables requeridas en Vercel (Settings → Environment Variables):</strong></p>
+  <ul>
+    <li><code>DATABASE_URL</code> (ej. <code>mysql://usuario:clave@host:puerto/base</code>) — <em>o bien por separado:</em></li>
+    <li><code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASS</code></li>
+    <li><code>DB_SSL=true</code> (si usás Aiven, TiDB Cloud o PlanetScale)</li>
+  </ul>
+  <p style="margin-top:14px;font-size:12px;color:#71717A">Una vez conectada una base vacía, la tienda te guiará automáticamente para crear todas las tablas en 1 clic.</p>
+</div>
+</body>
+</html>
+HTML;
     }
 }

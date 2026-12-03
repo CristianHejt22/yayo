@@ -71,7 +71,7 @@
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-4">
             <h2 class="font-brand font-bold italic text-xl text-amberBright uppercase border-b border-pantherBorder pb-2">3. Transferencia Bancaria & Mercado Pago</h2>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end text-xs">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-emeraldDeal mb-1">% Descuento Transferencia</label>
                     <input type="number" step="0.5" name="descuento_transferencia_pct" value="<?= e($config['descuento_transferencia_pct'] ?? 15) ?>" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2.5 text-white font-bold">

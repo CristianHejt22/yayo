@@ -114,12 +114,23 @@ class Database {
         if ($this->sslCaPath !== null) {
             return $this->sslCaPath;
         }
-        foreach ([
+        $candidates = [
             '/etc/ssl/certs/ca-certificates.crt',
             '/etc/pki/tls/certs/ca-bundle.crt',
             '/etc/ssl/cert.pem',
-        ] as $candidate) {
-            if (@file_exists($candidate)) {
+            '/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem',
+        ];
+        if (function_exists('openssl_get_cert_locations')) {
+            $locs = openssl_get_cert_locations();
+            if (!empty($locs['default_cert_file'])) {
+                array_unshift($candidates, $locs['default_cert_file']);
+            }
+            if (!empty($locs['ini_cafile'])) {
+                array_unshift($candidates, $locs['ini_cafile']);
+            }
+        }
+        foreach ($candidates as $candidate) {
+            if ($candidate && @file_exists($candidate)) {
                 return $candidate;
             }
         }
@@ -138,6 +149,8 @@ class Database {
             $ca = $this->findSystemCaPath();
             if ($ca !== null && defined('PDO::MYSQL_ATTR_SSL_CA')) {
                 $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+            } elseif (defined('PDO::MYSQL_ATTR_SSL_CAPATH') && is_dir('/etc/ssl/certs')) {
+                $options[PDO::MYSQL_ATTR_SSL_CAPATH] = '/etc/ssl/certs';
             }
             if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
                 $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = $this->sslVerify;

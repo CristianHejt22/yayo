@@ -78,7 +78,7 @@ class InstallController extends Controller {
             $customEmail = trim($_POST['admin_email'] ?? '');
             $customPass  = $_POST['admin_password'] ?? '';
             if ($customEmail !== '' && filter_var($customEmail, FILTER_VALIDATE_EMAIL) && strlen($customPass) >= 6) {
-                $stmt = $this->pdo->prepare('UPDATE usuarios_admin SET email = :email, password_hash = :hash WHERE id = 1');
+                $stmt = $this->pdo->prepare("UPDATE usuarios_admin SET email = :email, password_hash = :hash WHERE email = 'admin@botinesaltagama.com' LIMIT 1");
                 $stmt->execute([
                     ':email' => $customEmail,
                     ':hash'  => password_hash($customPass, PASSWORD_BCRYPT),

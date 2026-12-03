@@ -1,12 +1,14 @@
-# Archivos de log
+# Logs locales
 *.log
 emails_sent_log.txt
 mp_webhook_log.txt
 
-# Carpetas y archivos del sistema
+# Archivos subidos dinámicamente
+public/assets/uploads/*
+!public/assets/uploads/.gitkeep
+
+# Sistema e IDEs
 .DS_Store
 Thumbs.db
-
-# Configuración IDE local (opcional)
 .vscode/
 .idea/

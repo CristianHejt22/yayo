@@ -1,221 +1,829 @@
 <?php
 // app/Controllers/AdminController.php
 
-require_once 'core/Controller.php';
-
 class AdminController extends Controller {
-    
+    private $configModel;
+    private $usuarioModel;
+    private $taxonomyModel;
     private $productoModel;
     private $varianteModel;
+    private $contenidoModel;
+    private $cuponModel;
+    private $clienteModel;
     private $pedidoModel;
 
     public function __construct() {
-        // En una app real, aquí se verificaría si el usuario está logueado como admin
-        $this->productoModel = $this->model('ProductoModel');
-        $this->varianteModel = $this->model('VarianteModel');
-        $this->pedidoModel = $this->model('PedidoModel');
-    }
+        $this->configModel    = $this->model('ConfigModel');
+        $this->usuarioModel   = $this->model('UsuarioAdminModel');
+        $this->taxonomyModel  = $this->model('TaxonomyModel');
+        $this->productoModel  = $this->model('ProductoModel');
+        $this->varianteModel  = $this->model('VarianteModel');
+        $this->contenidoModel = $this->model('ContenidoModel');
+        $this->cuponModel     = $this->model('CuponModel');
+        $this->clienteModel   = $this->model('ClienteModel');
+        $this->pedidoModel    = $this->model('PedidoModel');
 
-    public function index() {
-        // Dashboard principal de admin
-        $this->view('admin/dashboard');
-    }
-
-    // --- CRUD PRODUCTOS ---
-
-    public function productos() {
-        $productos = $this->productoModel->getProductos();
-        $this->view('admin/productos/index', ['productos' => $productos]);
-    }
-
-    public function producto_create() {
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $data = [
-                'nombre' => $_POST['nombre'] ?? '',
-                'marca' => $_POST['marca'] ?? '',
-                'descripcion' => $_POST['descripcion'] ?? '',
-                'precio' => $_POST['precio'] ?? 0,
-                'estado_publicacion' => $_POST['estado_publicacion'] ?? 'activo',
-                'imagen_principal' => ''
-            ];
-
-            // Manejo básico de imagen (En un entorno real, mover el archivo subido)
-            if (isset($_FILES['imagen']['name']) && $_FILES['imagen']['name'] != '') {
-                $data['imagen_principal'] = $_FILES['imagen']['name'];
-                // Mover archivo subido a public/assets/img/
-                move_uploaded_file($_FILES['imagen']['tmp_name'], 'public/assets/img/' . $data['imagen_principal']);
-            }
-
-            if ($this->productoModel->createProducto($data)) {
-                header('Location: ?c=Admin&a=productos');
-                exit;
-            } else {
-                echo "Error al crear producto";
-            }
-        } else {
-            $this->view('admin/productos/create');
+        $action = $_GET['a'] ?? 'index';
+        if (!in_array($action, ['login', 'authenticate'], true)) {
+            $this->requireAuth();
         }
     }
 
-    public function producto_edit() {
-        $id = $_GET['id'] ?? null;
-        if (!$id) {
-            header('Location: ?c=Admin&a=productos');
-            exit;
-        }
-
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $data = [
-                'nombre' => $_POST['nombre'] ?? '',
-                'marca' => $_POST['marca'] ?? '',
-                'descripcion' => $_POST['descripcion'] ?? '',
-                'precio' => $_POST['precio'] ?? 0,
-                'estado_publicacion' => $_POST['estado_publicacion'] ?? 'activo',
-                'imagen_principal' => ''
-            ];
-
-            if (isset($_FILES['imagen']['name']) && $_FILES['imagen']['name'] != '') {
-                $data['imagen_principal'] = $_FILES['imagen']['name'];
-                move_uploaded_file($_FILES['imagen']['tmp_name'], 'public/assets/img/' . $data['imagen_principal']);
-            }
-
-            if ($this->productoModel->updateProducto($id, $data)) {
-                header('Location: ?c=Admin&a=productos');
-                exit;
-            } else {
-                echo "Error al actualizar producto";
-            }
-        } else {
-            $producto = $this->productoModel->getProductoById($id);
-            $this->view('admin/productos/edit', ['producto' => $producto]);
+    private function requireAuth(): void {
+        if (empty($_SESSION['admin_user']['id'])) {
+            $this->redirect('?c=Admin&a=login');
         }
     }
 
-    public function producto_delete() {
-        $id = $_GET['id'] ?? null;
-        if ($id) {
+    private function redirect(string $url): void {
+        header('Location: ' . $url);
+        exit;
+    }
+
+    private function renderAdmin(string $view, string $section, string $title, array $data = []): void {
+        $data['config']        = $data['config'] ?? $this->configModel->getConfig();
+        $data['currentAdmin']  = $_SESSION['admin_user'] ?? null;
+        $data['activeSection'] = $section;
+        $data['pageTitle']     = $title;
+        $data['flash']         = getFlash();
+        $this->view($view, $data, 'admin');
+    }
+
+    // ==================== AUTH ====================
+    public function login(): void {
+        if (!empty($_SESSION['admin_user']['id'])) {
+            $this->redirect('?c=Admin&a=index');
+        }
+        $this->view('admin/auth/login', [
+            'config' => $this->configModel->getConfig(),
+            'error'  => $_SESSION['login_error'] ?? null,
+        ], 'none');
+        unset($_SESSION['login_error']);
+    }
+
+    public function authenticate(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('?c=Admin&a=login');
+        }
+        $email    = trim($_POST['email'] ?? '');
+        $password = $_POST['password'] ?? '';
+        $user     = $this->usuarioModel->getByEmail($email);
+
+        if (!$user || empty($user['activo']) || !password_verify($password, $user['password_hash'])) {
+            $_SESSION['login_error'] = 'Credenciales inválidas o usuario inactivo.';
+            $this->redirect('?c=Admin&a=login');
+        }
+
+        session_regenerate_id(true);
+        $this->usuarioModel->updateLastLogin((int)$user['id']);
+        $_SESSION['admin_user'] = [
+            'id'     => (int)$user['id'],
+            'nombre' => $user['nombre'],
+            'email'  => $user['email'],
+            'rol'    => $user['rol'],
+        ];
+        setFlash('success', 'Bienvenido, ' . $user['nombre']);
+        $this->redirect('?c=Admin&a=index');
+    }
+
+    public function logout(): void {
+        unset($_SESSION['admin_user']);
+        $this->redirect('?c=Admin&a=login');
+    }
+
+    // ==================== DASHBOARD ====================
+    public function index(): void {
+        $stats = $this->configModel->getDashboardStats();
+        $recentPedidos = $this->pedidoModel->getRecentPedidos(6);
+        $lowStock = $this->varianteModel->getLowStockVariantes(5, 8);
+
+        $this->renderAdmin('admin/dashboard', 'dashboard', 'Dashboard General', [
+            'stats'         => $stats,
+            'recentPedidos' => $recentPedidos,
+            'lowStock'      => $lowStock,
+        ]);
+    }
+
+    // ==================== PRODUCTOS & GALERÍA ====================
+    public function productos(): void {
+        $filters = [
+            'tipo'   => $_GET['tipo'] ?? '',
+            'estado' => $_GET['estado'] ?? '',
+            'oferta' => !empty($_GET['oferta']),
+            'search' => $_GET['q'] ?? '',
+        ];
+        $productos = $this->productoModel->getProductos($filters);
+        $this->renderAdmin('admin/productos/index', 'productos', 'Catálogo de Productos', [
+            'productos' => $productos,
+            'filters'   => $filters,
+        ]);
+    }
+
+    public function producto_create(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $data = $this->extractProductInput(true);
+            $newId = $this->productoModel->createProducto($data);
+            if ($newId > 0) {
+                $this->productoModel->syncTecnologias($newId, (array)($_POST['tecnologias'] ?? []));
+                $this->handleGalleryUploadsAndUrls($newId);
+                setFlash('success', 'Producto creado correctamente. Ahora podés agregar sus talles y colores.');
+                $this->redirect('?c=Admin&a=variantes&producto_id=' . $newId);
+            }
+            setFlash('error', 'No se pudo crear el producto.');
+            $this->redirect('?c=Admin&a=producto_create');
+        }
+
+        $this->renderAdmin('admin/productos/form', 'productos', 'Nuevo Producto', [
+            'producto'    => null,
+            'categorias'  => $this->taxonomyModel->getCategorias(),
+            'tecnologias' => $this->taxonomyModel->getTecnologias(),
+            'selectedTechIds' => [],
+            'imagenes'    => [],
+        ]);
+    }
+
+    public function producto_edit(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        $producto = $this->productoModel->getProductoById($id);
+        if (!$producto) {
+            setFlash('error', 'Producto no encontrado.');
+            $this->redirect('?c=Admin&a=productos');
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $data = $this->extractProductInput(false);
+            $this->productoModel->updateProducto($id, $data);
+            $this->productoModel->syncTecnologias($id, (array)($_POST['tecnologias'] ?? []));
+            $this->handleGalleryUploadsAndUrls($id);
+            setFlash('success', 'Producto actualizado.');
+            $this->redirect('?c=Admin&a=producto_edit&id=' . $id);
+        }
+
+        $this->renderAdmin('admin/productos/form', 'productos', 'Editar Producto', [
+            'producto'        => $producto,
+            'categorias'      => $this->taxonomyModel->getCategorias(),
+            'tecnologias'     => $this->taxonomyModel->getTecnologias(),
+            'selectedTechIds' => $this->productoModel->getTecnologiaIds($id),
+            'imagenes'        => $this->productoModel->getImagenes($id),
+        ]);
+    }
+
+    public function producto_imagen_delete(): void {
+        $imgId = (int)($_GET['img_id'] ?? 0);
+        $prodId = (int)($_GET['producto_id'] ?? 0);
+        if ($imgId > 0 && $prodId > 0) {
+            $this->productoModel->deleteImagen($imgId, $prodId);
+            setFlash('success', 'Imagen eliminada de la galería.');
+        }
+        $this->redirect('?c=Admin&a=producto_edit&id=' . $prodId);
+    }
+
+    public function producto_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
             $this->productoModel->deleteProducto($id);
+            setFlash('success', 'Producto eliminado del catálogo.');
         }
-        header('Location: ?c=Admin&a=productos');
-        exit;
+        $this->redirect('?c=Admin&a=productos');
     }
 
-    // --- CRUD VARIANTES ---
+    private function extractProductInput(bool $isCreate): array {
+        $uploadedMain = !empty($_FILES['imagen_file']) ? uploadMediaFile($_FILES['imagen_file'], 'productos') : null;
+        $urlMain = trim($_POST['imagen_url'] ?? '');
+        $imagenPrincipal = $uploadedMain ?: $urlMain;
 
-    public function variantes() {
-        $producto_id = $_GET['producto_id'] ?? null;
-        if (!$producto_id) {
-            header('Location: ?c=Admin&a=productos');
-            exit;
+        $badgesRaw = trim($_POST['badges_texto'] ?? '');
+        $badges = $badgesRaw !== ''
+            ? array_values(array_filter(array_map('trim', explode(',', $badgesRaw))))
+            : [];
+
+        $specsInput = $_POST['specs'] ?? [];
+        if (is_string($specsInput)) {
+            $specsInput = explode("\n", $specsInput);
         }
+        $specs = array_values(array_filter(array_map('trim', $specsInput)));
+
+        return [
+            'codigo'             => $_POST['codigo'] ?? '',
+            'tipo'               => $_POST['tipo'] ?? 'botines',
+            'categoria_id'       => $_POST['categoria_id'] ?? null,
+            'nombre'             => $_POST['nombre'] ?? '',
+            'marca'              => $_POST['marca'] ?? '',
+            'descripcion'        => $_POST['descripcion'] ?? '',
+            'precio_lista'       => $_POST['precio_lista'] ?? 0,
+            'es_oferta'          => !empty($_POST['es_oferta']),
+            'calificacion'       => $_POST['calificacion'] ?? 5.0,
+            'badges'             => $badges,
+            'specs'              => $specs,
+            'imagen_principal'   => $imagenPrincipal ?: ($isCreate ? '' : ''),
+            'estado_publicacion' => $_POST['estado_publicacion'] ?? 'activo',
+            'destacado'          => !empty($_POST['destacado']),
+        ];
+    }
+
+    private function handleGalleryUploadsAndUrls(int $producto_id): void {
+        if (!empty($_FILES['galeria_files']['name']) && is_array($_FILES['galeria_files']['name'])) {
+            $total = count($_FILES['galeria_files']['name']);
+            for ($i = 0; $i < $total; $i++) {
+                $single = [
+                    'name'     => $_FILES['galeria_files']['name'][$i],
+                    'type'     => $_FILES['galeria_files']['type'][$i],
+                    'tmp_name' => $_FILES['galeria_files']['tmp_name'][$i],
+                    'error'    => $_FILES['galeria_files']['error'][$i],
+                    'size'     => $_FILES['galeria_files']['size'][$i],
+                ];
+                if ($path = uploadMediaFile($single, 'productos')) {
+                    $this->productoModel->addImagen($producto_id, $path, $i);
+                }
+            }
+        }
+
+        $extraUrlsRaw = trim($_POST['galeria_urls'] ?? '');
+        if ($extraUrlsRaw !== '') {
+            $lines = preg_split('/\r\n|\r|\n/', $extraUrlsRaw);
+            foreach ($lines as $idx => $url) {
+                $u = trim($url);
+                if ($u !== '') {
+                    $this->productoModel->addImagen($producto_id, $u, 100 + $idx);
+                }
+            }
+        }
+    }
+
+    // ==================== VARIANTES (TALLES / COLORES / STOCK) ====================
+    public function variantes(): void {
+        $producto_id = (int)($_GET['producto_id'] ?? 0);
         $producto = $this->productoModel->getProductoById($producto_id);
-        $variantes = $this->varianteModel->getVariantesByProducto($producto_id);
-        $this->view('admin/variantes/index', ['producto' => $producto, 'variantes' => $variantes]);
-    }
-
-    public function variante_create() {
-        $producto_id = $_GET['producto_id'] ?? null;
-        if (!$producto_id) {
-            header('Location: ?c=Admin&a=productos');
-            exit;
+        if (!$producto) {
+            setFlash('error', 'Producto no encontrado.');
+            $this->redirect('?c=Admin&a=productos');
         }
 
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $data = [
-                'producto_id' => $producto_id,
-                'talle' => $_POST['talle'] ?? '',
-                'color' => $_POST['color'] ?? '',
-                'stock' => $_POST['stock'] ?? 0,
-                'sku' => $_POST['sku'] ?? ''
-            ];
+        $this->renderAdmin('admin/variantes/index', 'productos', 'Variantes & Stock', [
+            'producto'  => $producto,
+            'variantes' => $this->varianteModel->getVariantesByProducto($producto_id),
+            'colores'   => $this->taxonomyModel->getColores(true),
+        ]);
+    }
 
-            if ($this->varianteModel->createVariante($data)) {
-                header('Location: ?c=Admin&a=variantes&producto_id=' . $producto_id);
-                exit;
-            } else {
-                echo "Error al crear variante";
+    public function variante_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('?c=Admin&a=productos');
+        }
+        $producto_id = (int)($_POST['producto_id'] ?? 0);
+        $variante_id = (int)($_POST['id'] ?? 0);
+
+        $loteTalles = (array)($_POST['talles_lote'] ?? []);
+        if ($variante_id === 0 && !empty($loteTalles) && is_array($loteTalles)) {
+            $count = 0;
+            $baseSku = trim($_POST['sku'] ?? '');
+            foreach ($loteTalles as $talle) {
+                $t = trim($talle);
+                if ($t === '') {
+                    continue;
+                }
+                $this->varianteModel->createVariante([
+                    'producto_id'  => $producto_id,
+                    'talle'        => $t,
+                    'color_id'     => $_POST['color_id'] ?? null,
+                    'color_nombre' => $_POST['color_nombre'] ?? 'Negro',
+                    'color_hex'    => $_POST['color_hex'] ?? '#111115',
+                    'stock'        => $_POST['stock'] ?? 0,
+                    'sku'          => $baseSku !== '' ? ($baseSku . '-' . strtoupper($t)) : '',
+                ]);
+                $count++;
             }
-        } else {
-            $producto = $this->productoModel->getProductoById($producto_id);
-            $this->view('admin/variantes/create', ['producto' => $producto]);
+            setFlash('success', "Se generaron/actualizaron {$count} variantes.");
+            $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
         }
+
+        $data = [
+            'producto_id'  => $producto_id,
+            'talle'        => $_POST['talle'] ?? '',
+            'color_id'     => $_POST['color_id'] ?? null,
+            'color_nombre' => $_POST['color_nombre'] ?? 'Negro',
+            'color_hex'    => $_POST['color_hex'] ?? '#111115',
+            'stock'        => $_POST['stock'] ?? 0,
+            'sku'          => $_POST['sku'] ?? '',
+        ];
+
+        if ($variante_id > 0) {
+            $this->varianteModel->updateVariante($variante_id, $data);
+            setFlash('success', 'Variante actualizada.');
+        } else {
+            $this->varianteModel->createVariante($data);
+            setFlash('success', 'Variante agregada.');
+        }
+        $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
     }
 
-    public function variante_edit() {
-        $id = $_GET['id'] ?? null;
-        $producto_id = $_GET['producto_id'] ?? null;
-        
-        if (!$id || !$producto_id) {
-            header('Location: ?c=Admin&a=productos');
-            exit;
-        }
-
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $data = [
-                'talle' => $_POST['talle'] ?? '',
-                'color' => $_POST['color'] ?? '',
-                'stock' => $_POST['stock'] ?? 0,
-                'sku' => $_POST['sku'] ?? ''
-            ];
-
-            if ($this->varianteModel->updateVariante($id, $data)) {
-                header('Location: ?c=Admin&a=variantes&producto_id=' . $producto_id);
-                exit;
-            } else {
-                echo "Error al actualizar variante";
-            }
-        } else {
-            $variante = $this->varianteModel->getVarianteById($id);
-            $producto = $this->productoModel->getProductoById($producto_id);
-            $this->view('admin/variantes/edit', ['variante' => $variante, 'producto' => $producto]);
-        }
-    }
-
-    public function variante_delete() {
-        $id = $_GET['id'] ?? null;
-        $producto_id = $_GET['producto_id'] ?? null;
-        
-        if ($id) {
+    public function variante_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        $producto_id = (int)($_GET['producto_id'] ?? 0);
+        if ($id > 0) {
             $this->varianteModel->deleteVariante($id);
+            setFlash('success', 'Variante eliminada.');
         }
-        
-        if ($producto_id) {
-            header('Location: ?c=Admin&a=variantes&producto_id=' . $producto_id);
-        } else {
-            header('Location: ?c=Admin&a=productos');
-        }
-        exit;
+        $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
     }
 
-    // --- GESTIÓN DE PEDIDOS ---
-
-    public function pedidos() {
-        $pedidos = $this->pedidoModel->getPedidos();
-        $this->view('admin/pedidos/index', ['pedidos' => $pedidos]);
+    // ==================== TAXONOMÍAS (CATEGORÍAS, COLORES, TECNOLOGÍAS) ====================
+    public function taxonomias(): void {
+        $this->renderAdmin('admin/taxonomias/index', 'taxonomias', 'Categorías, Colores & Tecnologías', [
+            'categorias'  => $this->taxonomyModel->getCategorias(),
+            'colores'     => $this->taxonomyModel->getColores(),
+            'tecnologias' => $this->taxonomyModel->getTecnologias(),
+        ]);
     }
 
-    public function pedido_detalle() {
-        $id = $_GET['id'] ?? null;
-        if (!$id) {
-            header('Location: ?c=Admin&a=pedidos');
-            exit;
+    public function categoria_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'tipo'        => $_POST['tipo'] ?? 'botines',
+                'nombre'      => $_POST['nombre'] ?? '',
+                'slug'        => $_POST['slug'] ?? '',
+                'descripcion' => $_POST['descripcion'] ?? '',
+                'orden'       => $_POST['orden'] ?? 0,
+                'activo'      => !empty($_POST['activo']),
+            ];
+            if ($id > 0) {
+                $this->taxonomyModel->updateCategoria($id, $data);
+                setFlash('success', 'Categoría actualizada.');
+            } else {
+                $this->taxonomyModel->createCategoria($data);
+                setFlash('success', 'Categoría creada.');
+            }
+        }
+        $this->redirect('?c=Admin&a=taxonomias#categorias');
+    }
+
+    public function categoria_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->taxonomyModel->deleteCategoria($id);
+            setFlash('success', 'Categoría eliminada.');
+        }
+        $this->redirect('?c=Admin&a=taxonomias#categorias');
+    }
+
+    public function color_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'nombre'    => $_POST['nombre'] ?? '',
+                'hex_color' => $_POST['hex_color'] ?? '#111115',
+                'orden'     => $_POST['orden'] ?? 0,
+                'activo'    => !empty($_POST['activo']),
+            ];
+            if ($id > 0) {
+                $this->taxonomyModel->updateColor($id, $data);
+                setFlash('success', 'Color actualizado.');
+            } else {
+                $this->taxonomyModel->createColor($data);
+                setFlash('success', 'Color creado.');
+            }
+        }
+        $this->redirect('?c=Admin&a=taxonomias#colores');
+    }
+
+    public function color_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->taxonomyModel->deleteColor($id);
+            setFlash('success', 'Color eliminado.');
+        }
+        $this->redirect('?c=Admin&a=taxonomias#colores');
+    }
+
+    public function tecnologia_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'nombre' => $_POST['nombre'] ?? '',
+                'orden'  => $_POST['orden'] ?? 0,
+                'activo' => !empty($_POST['activo']),
+            ];
+            if ($id > 0) {
+                $this->taxonomyModel->updateTecnologia($id, $data);
+                setFlash('success', 'Tecnología actualizada.');
+            } else {
+                $this->taxonomyModel->createTecnologia($data);
+                setFlash('success', 'Tecnología agregada.');
+            }
+        }
+        $this->redirect('?c=Admin&a=taxonomias#tecnologias');
+    }
+
+    public function tecnologia_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->taxonomyModel->deleteTecnologia($id);
+            setFlash('success', 'Tecnología eliminada.');
+        }
+        $this->redirect('?c=Admin&a=taxonomias#tecnologias');
+    }
+
+    // ==================== HERO SLIDER PRINCIPAL ====================
+    public function sliders(): void {
+        $this->renderAdmin('admin/sliders/index', 'sliders', 'Hero Slider Principal', [
+            'slides'     => $this->contenidoModel->getSlides(),
+            'productos'  => $this->productoModel->getProductos(),
+            'categorias' => $this->taxonomyModel->getCategorias(),
+            'tecnologias'=> $this->taxonomyModel->getTecnologias(),
+        ]);
+    }
+
+    public function slider_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'numero_orden'         => $_POST['numero_orden'] ?? '01',
+                'producto_id'          => $_POST['producto_id'] ?? 0,
+                'etiqueta_categoria'   => $_POST['etiqueta_categoria'] ?? '',
+                'nombre_corto_tab'     => $_POST['nombre_corto_tab'] ?? '',
+                'badge'                => $_POST['badge'] ?? 'DESTACADO',
+                'tecnologia_destacada' => $_POST['tecnologia_destacada'] ?? '',
+                'filtro_tipo'          => $_POST['filtro_tipo'] ?? 'botines',
+                'filtro_categoria'     => $_POST['filtro_categoria'] ?? '',
+                'filtro_tag'           => $_POST['filtro_tag'] ?? '',
+                'orden'                => $_POST['orden'] ?? 0,
+                'activo'               => !empty($_POST['activo']),
+            ];
+            if ($id > 0) {
+                $this->contenidoModel->updateSlide($id, $data);
+                setFlash('success', 'Slide actualizado.');
+            } else {
+                $this->contenidoModel->createSlide($data);
+                setFlash('success', 'Slide agregado al Hero.');
+            }
+        }
+        $this->redirect('?c=Admin&a=sliders');
+    }
+
+    public function slider_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->deleteSlide($id);
+            setFlash('success', 'Slide eliminado.');
+        }
+        $this->redirect('?c=Admin&a=sliders');
+    }
+
+    // ==================== REELS EN ACCIÓN 9:16 ====================
+    public function reels(): void {
+        $this->renderAdmin('admin/reels/index', 'reels', 'Reels en Acción 9:16', [
+            'reels'     => $this->contenidoModel->getReels(),
+            'productos' => $this->productoModel->getProductos(),
+        ]);
+    }
+
+    public function reel_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $imgFile = !empty($_FILES['imagen_file']) ? uploadMediaFile($_FILES['imagen_file'], 'reels') : null;
+            $vidFile = !empty($_FILES['video_file']) ? uploadMediaFile($_FILES['video_file'], 'reels', ['mp4', 'webm', 'mov']) : null;
+
+            $data = [
+                'producto_id'    => $_POST['producto_id'] ?? 0,
+                'categoria'      => $_POST['categoria'] ?? 'Pruebas en Cancha',
+                'duracion'       => $_POST['duracion'] ?? '0:15',
+                'vistas'         => $_POST['vistas'] ?? 0,
+                'likes'          => $_POST['likes'] ?? 0,
+                'imagen_portada' => $imgFile ?: trim($_POST['imagen_url'] ?? ''),
+                'video_url'      => $vidFile ?: (isset($_POST['video_url']) ? trim($_POST['video_url']) : null),
+                'orden'          => $_POST['orden'] ?? 0,
+                'activo'         => !empty($_POST['activo']),
+            ];
+
+            if ($id > 0) {
+                $this->contenidoModel->updateReel($id, $data);
+                setFlash('success', 'Reel actualizado.');
+            } else {
+                $this->contenidoModel->createReel($data);
+                setFlash('success', 'Reel creado.');
+            }
+        }
+        $this->redirect('?c=Admin&a=reels');
+    }
+
+    public function reel_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->deleteReel($id);
+            setFlash('success', 'Reel eliminado.');
+        }
+        $this->redirect('?c=Admin&a=reels');
+    }
+
+    public function reel_comentarios(): void {
+        $reelId = (int)($_GET['reel_id'] ?? 0);
+        $reel = $this->contenidoModel->getReelById($reelId);
+        if (!$reel) {
+            setFlash('error', 'Reel no encontrado.');
+            $this->redirect('?c=Admin&a=reels');
         }
 
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            if (isset($_POST['estado_pago'])) {
+        $this->renderAdmin('admin/reels/comentarios', 'reels', 'Comentarios del Reel', [
+            'reel'        => $reel,
+            'comentarios' => $this->contenidoModel->getReelComentarios($reelId),
+        ]);
+    }
+
+    public function reel_comentario_toggle(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        $reelId = (int)($_GET['reel_id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->toggleReelComentarioAprobado($id);
+            setFlash('success', 'Visibilidad del comentario actualizada.');
+        }
+        $this->redirect('?c=Admin&a=reel_comentarios&reel_id=' . $reelId);
+    }
+
+    public function reel_comentario_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        $reelId = (int)($_GET['reel_id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->deleteReelComentario($id);
+            setFlash('success', 'Comentario eliminado.');
+        }
+        $this->redirect('?c=Admin&a=reel_comentarios&reel_id=' . $reelId);
+    }
+
+    // ==================== ANUNCIOS & MARQUESINAS ====================
+    public function anuncios(): void {
+        $this->renderAdmin('admin/anuncios/index', 'anuncios', 'Anuncios & Marquesinas', [
+            'anuncios' => $this->contenidoModel->getAnuncios(),
+        ]);
+    }
+
+    public function anuncio_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'ubicacion'   => $_POST['ubicacion'] ?? 'top_bar',
+                'texto'       => $_POST['texto'] ?? '',
+                'icono_emoji' => $_POST['icono_emoji'] ?? '',
+                'color_punto' => $_POST['color_punto'] ?? 'amberGold',
+                'orden'       => $_POST['orden'] ?? 0,
+                'activo'      => !empty($_POST['activo']),
+            ];
+            if ($id > 0) {
+                $this->contenidoModel->updateAnuncio($id, $data);
+                setFlash('success', 'Anuncio actualizado.');
+            } else {
+                $this->contenidoModel->createAnuncio($data);
+                setFlash('success', 'Anuncio creado.');
+            }
+        }
+        $this->redirect('?c=Admin&a=anuncios');
+    }
+
+    public function anuncio_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->deleteAnuncio($id);
+            setFlash('success', 'Anuncio eliminado.');
+        }
+        $this->redirect('?c=Admin&a=anuncios');
+    }
+
+    // ==================== GUÍA DE TALLES & AYUDA FAQ ====================
+    public function ayuda(): void {
+        $this->renderAdmin('admin/ayuda/index', 'ayuda', 'Guía de Talles & Ayuda FAQ', [
+            'faqs'         => $this->contenidoModel->getFaqs(),
+            'tallesBotines'=> $this->contenidoModel->getGuiasTalles('botines'),
+            'tallesRopa'   => $this->contenidoModel->getGuiasTalles('ropa'),
+        ]);
+    }
+
+    public function faq_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'icono'     => $_POST['icono'] ?? '✨',
+                'pregunta'  => $_POST['pregunta'] ?? '',
+                'respuesta' => $_POST['respuesta'] ?? '',
+                'orden'     => $_POST['orden'] ?? 0,
+                'activo'    => !empty($_POST['activo']),
+            ];
+            if ($id > 0) {
+                $this->contenidoModel->updateFaq($id, $data);
+                setFlash('success', 'FAQ actualizada.');
+            } else {
+                $this->contenidoModel->createFaq($data);
+                setFlash('success', 'FAQ creada.');
+            }
+        }
+        $this->redirect('?c=Admin&a=ayuda#faqs');
+    }
+
+    public function faq_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->deleteFaq($id);
+            setFlash('success', 'FAQ eliminada.');
+        }
+        $this->redirect('?c=Admin&a=ayuda#faqs');
+    }
+
+    public function guia_talle_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->contenidoModel->createGuiaTalle([
+                'tipo'  => $_POST['tipo'] ?? 'botines',
+                'col1'  => $_POST['col1'] ?? '',
+                'col2'  => $_POST['col2'] ?? '',
+                'col3'  => $_POST['col3'] ?? '',
+                'col4'  => $_POST['col4'] ?? '',
+                'orden' => $_POST['orden'] ?? 0,
+            ]);
+            setFlash('success', 'Fila agregada a la Guía de Talles.');
+        }
+        $this->redirect('?c=Admin&a=ayuda#talles');
+    }
+
+    public function guia_talle_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->deleteGuiaTalle($id);
+            setFlash('success', 'Fila eliminada.');
+        }
+        $this->redirect('?c=Admin&a=ayuda#talles');
+    }
+
+    // ==================== PEDIDOS & TRACKING ====================
+    public function pedidos(): void {
+        $filters = [
+            'estado_pago'  => $_GET['estado_pago'] ?? '',
+            'estado_envio' => $_GET['estado_envio'] ?? '',
+            'search'       => $_GET['q'] ?? '',
+        ];
+        $this->renderAdmin('admin/pedidos/index', 'pedidos', 'Pedidos & Tracking', [
+            'pedidos' => $this->pedidoModel->getPedidos($filters),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function pedido_detalle(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        $pedido = $this->pedidoModel->getPedidoById($id);
+        if (!$pedido) {
+            setFlash('error', 'Pedido no encontrado.');
+            $this->redirect('?c=Admin&a=pedidos');
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!empty($_POST['estado_pago'])) {
                 $this->pedidoModel->updateEstadoPago($id, $_POST['estado_pago']);
             }
-            if (isset($_POST['estado_envio'])) {
-                $this->pedidoModel->updateEstadoEnvio($id, $_POST['estado_envio']);
+            if (!empty($_POST['estado_envio'])) {
+                $paso = (int)($_POST['tracking_paso'] ?? 1);
+                $eta  = $_POST['eta_envio'] ?? 'Despacho en 24hs hábiles';
+                $this->pedidoModel->updateTrackingAndEnvio($id, $_POST['estado_envio'], $paso, $eta);
             }
-            header('Location: ?c=Admin&a=pedido_detalle&id=' . $id);
-            exit;
+            setFlash('success', 'Estado y seguimiento del pedido actualizados.');
+            $this->redirect('?c=Admin&a=pedido_detalle&id=' . $id);
         }
 
-        $pedido = $this->pedidoModel->getPedidoById($id);
-        $items = $this->pedidoModel->getPedidoItems($id);
-        
-        $this->view('admin/pedidos/detalle', ['pedido' => $pedido, 'items' => $items]);
+        $this->renderAdmin('admin/pedidos/detalle', 'pedidos', 'Pedido ' . $pedido['codigo_tracking'], [
+            'pedido' => $pedido,
+            'items'  => $this->pedidoModel->getPedidoItems($id),
+        ]);
+    }
+
+    // ==================== CLIENTES ====================
+    public function clientes(): void {
+        $this->renderAdmin('admin/clientes/index', 'clientes', 'Clientes Registrados', [
+            'clientes' => $this->clienteModel->getClientes(),
+        ]);
+    }
+
+    // ==================== CUPONES ====================
+    public function cupones(): void {
+        $this->renderAdmin('admin/cupones/index', 'cupones', 'Cupones de Descuento', [
+            'cupones' => $this->cuponModel->getAll(),
+        ]);
+    }
+
+    public function cupon_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'codigo'               => $_POST['codigo'] ?? '',
+                'descripcion'          => $_POST['descripcion'] ?? '',
+                'porcentaje_descuento' => $_POST['porcentaje_descuento'] ?? 10,
+                'monto_minimo'         => $_POST['monto_minimo'] ?? 0,
+                'usos_maximos'         => $_POST['usos_maximos'] ?? null,
+                'fecha_expiracion'     => $_POST['fecha_expiracion'] ?? null,
+                'activo'               => !empty($_POST['activo']),
+            ];
+            if ($id > 0) {
+                $this->cuponModel->update($id, $data);
+                setFlash('success', 'Cupón actualizado.');
+            } else {
+                $this->cuponModel->create($data);
+                setFlash('success', 'Cupón creado.');
+            }
+        }
+        $this->redirect('?c=Admin&a=cupones');
+    }
+
+    public function cupon_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->cuponModel->delete($id);
+            setFlash('success', 'Cupón eliminado.');
+        }
+        $this->redirect('?c=Admin&a=cupones');
+    }
+
+    // ==================== RESEÑAS ====================
+    public function resenas(): void {
+        $this->renderAdmin('admin/resenas/index', 'resenas', 'Reseñas Verificadas', [
+            'resenas' => $this->contenidoModel->getResenas(),
+        ]);
+    }
+
+    public function resena_toggle(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->toggleResenaAprobado($id);
+            setFlash('success', 'Estado de reseña actualizado.');
+        }
+        $this->redirect('?c=Admin&a=resenas');
+    }
+
+    public function resena_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            $this->contenidoModel->deleteResena($id);
+            setFlash('success', 'Reseña eliminada.');
+        }
+        $this->redirect('?c=Admin&a=resenas');
+    }
+
+    // ==================== CONFIGURACIÓN TIENDA & PAGOS ====================
+    public function configuracion(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!empty($_POST['seed_base_structure'])) {
+                $this->configModel->seedRecommendedStructure();
+                setFlash('success', 'Estructura base cargada (Categorías, Colores, Tecnologías, Talles, Anuncios, FAQs y Cupón PANTERA10).');
+                $this->redirect('?c=Admin&a=configuracion');
+            }
+
+            $this->configModel->updateConfig($_POST);
+            setFlash('success', 'Configuración guardada correctamente.');
+            $this->redirect('?c=Admin&a=configuracion');
+        }
+
+        $this->renderAdmin('admin/configuracion/index', 'configuracion', 'Configuración, Pagos & Envíos', []);
+    }
+
+    // ==================== USUARIOS ADMIN ====================
+    public function usuarios(): void {
+        $this->renderAdmin('admin/usuarios/index', 'usuarios', 'Usuarios Administradores', [
+            'usuarios' => $this->usuarioModel->getAll(),
+        ]);
+    }
+
+    public function usuario_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
+                'nombre'   => $_POST['nombre'] ?? '',
+                'email'    => $_POST['email'] ?? '',
+                'rol'      => $_POST['rol'] ?? 'editor',
+                'activo'   => !empty($_POST['activo']),
+                'password' => $_POST['password'] ?? '',
+            ];
+            if ($id > 0) {
+                $this->usuarioModel->update($id, $data);
+                if (($_SESSION['admin_user']['id'] ?? 0) === $id) {
+                    $_SESSION['admin_user']['nombre'] = $data['nombre'];
+                    $_SESSION['admin_user']['email']  = $data['email'];
+                    $_SESSION['admin_user']['rol']    = $data['rol'];
+                }
+                setFlash('success', 'Usuario administrador actualizado.');
+            } else {
+                if (empty($data['password'])) {
+                    setFlash('error', 'Debés definir una contraseña para el nuevo usuario.');
+                    $this->redirect('?c=Admin&a=usuarios');
+                }
+                $this->usuarioModel->create($data);
+                setFlash('success', 'Usuario administrador creado.');
+            }
+        }
+        $this->redirect('?c=Admin&a=usuarios');
+    }
+
+    public function usuario_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0 && $id !== ($_SESSION['admin_user']['id'] ?? 0)) {
+            $this->usuarioModel->delete($id);
+            setFlash('success', 'Usuario eliminado.');
+        } else {
+            setFlash('error', 'No podés eliminar tu propia sesión activa.');
+        }
+        $this->redirect('?c=Admin&a=usuarios');
     }
 }
-?>

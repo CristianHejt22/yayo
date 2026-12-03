@@ -2,37 +2,38 @@
 // core/Controller.php
 
 class Controller {
-    // Cargar un modelo
-    public function model($model) {
-        require_once 'app/Models/' . $model . '.php';
+    public function model(string $model) {
+        $modelPath = 'app/Models/' . $model . '.php';
+        require_once $modelPath;
         return new $model();
     }
 
-    // Cargar una vista (con soporte para layout admin)
-    public function view($view, $data = []) {
-        if (file_exists('app/Views/' . $view . '.php')) {
-            // Extraer variables para que estén disponibles en la vista
-            extract($data);
-            
-            // Iniciar buffer de salida
-            ob_start();
-            require_once 'app/Views/' . $view . '.php';
-            $content = ob_get_clean();
-            
-            // Verificar si es una vista de admin para usar su layout
-            if (strpos($view, 'admin/') === 0) {
-                require_once 'app/Views/admin/layout.php';
-            } else {
-                // Usar layout del frontend
-                if (file_exists('app/Views/layout.php')) {
-                    require_once 'app/Views/layout.php';
-                } else {
-                    echo $content;
-                }
-            }
+    public function view(string $view, array $data = [], string $layoutMode = 'auto') {
+        $viewPath = 'app/Views/' . $view . '.php';
+        if (!file_exists($viewPath)) {
+            die('La vista no existe: ' . e($view));
+        }
+
+        extract($data);
+
+        ob_start();
+        require $viewPath;
+        $content = ob_get_clean();
+
+        if ($layoutMode === 'none') {
+            echo $content;
+            return;
+        }
+
+        if ($layoutMode === 'admin' || strpos($view, 'admin/') === 0) {
+            require 'app/Views/admin/layout.php';
+            return;
+        }
+
+        if (file_exists('app/Views/layout.php')) {
+            require 'app/Views/layout.php';
         } else {
-            die("La vista no existe: " . $view);
+            echo $content;
         }
     }
 }
-?>

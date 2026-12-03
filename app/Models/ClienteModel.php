@@ -5,51 +5,58 @@ class ClienteModel {
     private $db;
 
     public function __construct() {
-        $database = new Database();
-        $this->db = $database->getConnection();
+        $this->db = (new Database())->getConnection();
     }
 
-    public function getClienteByEmail($email) {
-        $query = "SELECT * FROM clientes WHERE email = :email LIMIT 1";
-        $stmt = $this->db->prepare($query);
-        $stmt->bindParam(':email', $email);
-        $stmt->execute();
+    public function getClientes(): array {
+        $sql = 'SELECT c.*,
+                       COUNT(p.id) AS total_pedidos,
+                       COALESCE(SUM(CASE WHEN p.estado_pago = "pagado" THEN p.total ELSE 0 END), 0) AS total_gastado
+                FROM clientes c
+                LEFT JOIN pedidos p ON c.id = p.cliente_id
+                GROUP BY c.id
+                ORDER BY c.fecha_registro DESC';
+        return $this->db->query($sql)->fetchAll();
+    }
+
+    public function getClienteById(int $id) {
+        $stmt = $this->db->prepare('SELECT * FROM clientes WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $id]);
         return $stmt->fetch();
     }
 
-    public function createCliente($data) {
-        $query = "INSERT INTO clientes (nombre, email, telefono, direccion, localidad) 
-                  VALUES (:nombre, :email, :telefono, :direccion, :localidad)";
-        $stmt = $this->db->prepare($query);
-        
-        $stmt->bindParam(':nombre', $data['nombre']);
-        $stmt->bindParam(':email', $data['email']);
-        $stmt->bindParam(':telefono', $data['telefono']);
-        $stmt->bindParam(':direccion', $data['direccion']);
-        $stmt->bindParam(':localidad', $data['localidad']);
-        
-        if ($stmt->execute()) {
-            return $this->db->lastInsertId();
-        }
-        return false;
+    public function getClienteByEmail(string $email) {
+        $stmt = $this->db->prepare('SELECT * FROM clientes WHERE email = :email LIMIT 1');
+        $stmt->execute([':email' => trim($email)]);
+        return $stmt->fetch();
     }
 
-    public function updateCliente($id, $data) {
-        $query = "UPDATE clientes SET 
-                  nombre = :nombre, 
-                  telefono = :telefono, 
-                  direccion = :direccion, 
-                  localidad = :localidad 
-                  WHERE id = :id";
-        $stmt = $this->db->prepare($query);
-        
-        $stmt->bindParam(':nombre', $data['nombre']);
-        $stmt->bindParam(':telefono', $data['telefono']);
-        $stmt->bindParam(':direccion', $data['direccion']);
-        $stmt->bindParam(':localidad', $data['localidad']);
-        $stmt->bindParam(':id', $id);
-        
-        return $stmt->execute();
+    public function createCliente(array $data): int {
+        $sql = 'INSERT INTO clientes (nombre, email, telefono, dni, direccion, codigo_postal, localidad)
+                VALUES (:nombre, :email, :telefono, :dni, :direccion, :cp, :localidad)';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            ':nombre'    => trim($data['nombre']),
+            ':email'     => trim($data['email']),
+            ':telefono'  => trim($data['telefono'] ?? ''),
+            ':dni'       => trim($data['dni'] ?? ''),
+            ':direccion' => trim($data['direccion'] ?? ''),
+            ':cp'        => trim($data['codigo_postal'] ?? ''),
+            ':localidad' => trim($data['localidad'] ?? ''),
+        ]);
+        return (int)$this->db->lastInsertId();
+    }
+
+    public function updateCliente(int $id, array $data): bool {
+        $sql = 'UPDATE clientes SET nombre = :nombre, telefono = :telefono, dni = :dni, direccion = :direccion, codigo_postal = :cp, localidad = :localidad WHERE id = :id';
+        return $this->db->prepare($sql)->execute([
+            ':nombre'    => trim($data['nombre']),
+            ':telefono'  => trim($data['telefono'] ?? ''),
+            ':dni'       => trim($data['dni'] ?? ''),
+            ':direccion' => trim($data['direccion'] ?? ''),
+            ':cp'        => trim($data['codigo_postal'] ?? ''),
+            ':localidad' => trim($data['localidad'] ?? ''),
+            ':id'        => $id,
+        ]);
     }
 }
-?>

@@ -23,8 +23,10 @@ function baseUrl(string $path = ''): string {
     $scheme = $https ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
-    if ($scriptDir === '.') {
+    if ($scriptDir === '.' || $scriptDir === '/api') {
         $scriptDir = '';
+    } elseif (substr($scriptDir, -4) === '/api') {
+        $scriptDir = substr($scriptDir, 0, -4);
     }
     $cleanPath = ltrim($path, '/');
     return "{$scheme}://{$host}{$scriptDir}" . ($cleanPath !== '' ? "/{$cleanPath}" : '');

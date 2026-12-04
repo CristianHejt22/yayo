@@ -118,5 +118,5 @@ function jsonResponse(array $payload, int $statusCode = 200): void {
 }
 
 function getPantherLogoSvg(string $sizeClass = 'w-10 h-10'): string {
-    return '<img src="public/assets/img/panther-logo.png" alt="BOTINES ALTA GAMA" class="' . e($sizeClass) . ' object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">';
+    return '<img src="public/assets/img/panther-logo.png?v=2" alt="BOTINES ALTA GAMA" class="' . e($sizeClass) . ' object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">';
 }

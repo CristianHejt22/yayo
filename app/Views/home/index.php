@@ -19,7 +19,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($nombreTienda) ?> | <?= e($subtitulo) ?></title>
-    <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png">
+    <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png?v=2">
 
     <!-- Google Fonts: Syne, Oswald & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1109,7 +1109,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
         const WA_PHONE = CFG.waPhone || '5491155443322';
 
         function getPantherSVG(sizeClass = 'w-11 h-11') {
-            return `<img src="public/assets/img/panther-logo.png" alt="BOTINES ALTA GAMA" class="${sizeClass} object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">`;
+            return `<img src="public/assets/img/panther-logo.png?v=2" alt="BOTINES ALTA GAMA" class="${sizeClass} object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">`;
         }
 
         function getBrandLogoHTML(layout = 'horizontal') {
@@ -1259,7 +1259,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                         </div>
                     </div>
                     <div class="lg:col-span-5 flex items-center justify-center py-4">
-                        <div class="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-pureBlack border border-amberGold/30 flex items-center justify-center shadow-2xl">${getPantherSVG('w-32 h-32')}</div>
+                        <div class="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-pureBlack border border-amberGold/30 flex items-center justify-center shadow-2xl">${getPantherSVG('w-36 h-36 sm:w-48 sm:h-48')}</div>
                     </div>`;
                 return;
             }

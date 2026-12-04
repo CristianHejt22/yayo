@@ -1,0 +1,6 @@
+.git
+schema.sql
+README.md
+*.log
+mp_webhook_log.txt
+emails_sent_log.txt

@@ -16,11 +16,15 @@ function slugify(string $text): string {
     return trim($text, '-') ?: 'item-' . uniqid();
 }
 
-function baseUrl(string $path = ''): string {
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+function isHttpsRequest(): bool {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || stripos($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '', 'https') !== false
+        || (($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '') === 'on')
         || (($_SERVER['SERVER_PORT'] ?? '') == 443);
-    $scheme = $https ? 'https' : 'http';
+}
+
+function baseUrl(string $path = ''): string {
+    $scheme = isHttpsRequest() ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
     if ($scriptDir === '.' || $scriptDir === '/api') {
@@ -47,7 +51,12 @@ function resolveMediaUrl(?string $path): string {
 }
 
 function isServerless(): bool {
-    return getenv('VERCEL') !== false || isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || getenv('NOW_REGION') !== false;
+    foreach (['VERCEL', 'VERCEL_ENV', 'VERCEL_URL', 'NOW_REGION'] as $key) {
+        if (getenv($key) !== false || !empty($_ENV[$key]) || !empty($_SERVER[$key])) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function uploadMediaFile(array $fileInput, string $subdir, array $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']): ?string {

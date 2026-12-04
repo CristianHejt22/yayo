@@ -160,13 +160,20 @@ class Database {
         return $options;
     }
 
+    private static function isServerlessEnv(): bool {
+        return self::env('VERCEL') !== null
+            || self::env('VERCEL_ENV') !== null
+            || self::env('VERCEL_URL') !== null
+            || self::env('NOW_REGION') !== null;
+    }
+
     public function tryConnect(): ?PDO {
         if (self::$sharedConn !== null) {
             $this->conn = self::$sharedConn;
             return $this->conn;
         }
 
-        $isServerless = (self::env('VERCEL') !== null || self::env('NOW_REGION') !== null);
+        $isServerless = self::isServerlessEnv();
         if ($isServerless && !$this->hasCloudConfig && ($this->host === 'localhost' || $this->host === '127.0.0.1')) {
             self::$lastError = 'No se encontraron variables de entorno MySQL en Vercel (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS o DATABASE_URL).';
             return null;
@@ -222,7 +229,7 @@ class Database {
             'name' => $this->db_name,
             'user' => $this->username,
             'hasCloudConfig' => $this->hasCloudConfig,
-            'isServerless' => (self::env('VERCEL') !== null || self::env('NOW_REGION') !== null),
+            'isServerless' => self::isServerlessEnv(),
             'error' => self::$lastError,
         ];
     }

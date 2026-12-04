@@ -112,21 +112,298 @@ class HomeController extends Controller {
             'heroSlides'  => $heroSlides,
         ];
 
+        $sharedProductId = (int)($_GET['producto'] ?? ($_GET['p'] ?? ($_GET['id'] ?? 0)));
+        $sharedProduct = null;
+        if ($sharedProductId > 0) {
+            foreach ($catalog as $prod) {
+                if ((int)($prod['dbId'] ?? 0) === $sharedProductId || (string)($prod['id'] ?? '') === (string)$sharedProductId) {
+                    $sharedProduct = $prod;
+                    break;
+                }
+            }
+        }
+
+        $seoMeta = $this->buildSeoMeta($config, $catalog, $categorias, $faqs, $sharedProduct);
+
         $this->view('home/index', [
-            'config'        => $config,
-            'topAnuncios'   => $topAnuncios,
-            'heroMarquee'   => $heroMarquee,
-            'categorias'    => $categorias,
-            'faqs'          => $faqs,
-            'tallesBotines' => $tallesBotines,
-            'tallesRopa'    => $tallesRopa,
-            'bootData'      => $bootData,
+            'config'          => $config,
+            'topAnuncios'     => $topAnuncios,
+            'heroMarquee'     => $heroMarquee,
+            'categorias'      => $categorias,
+            'faqs'            => $faqs,
+            'tallesBotines'   => $tallesBotines,
+            'tallesRopa'      => $tallesRopa,
+            'bootData'        => $bootData,
+            'sharedProductId' => $sharedProduct ? (string)$sharedProduct['id'] : '',
+            'seoMeta'         => $seoMeta,
         ], 'none');
     }
 
+    private function resolveAbsoluteUrl(?string $path): string {
+        $p = trim((string)$path);
+        if ($p === '') {
+            return baseUrl('public/assets/img/panther-logo.png?v=3');
+        }
+        if (preg_match('#^https?://#i', $p)) {
+            return $p;
+        }
+        if (strpos($p, 'data:') === 0) {
+            return baseUrl('public/assets/img/panther-logo.png?v=3');
+        }
+        return baseUrl(ltrim($p, '/'));
+    }
+
+    private function buildSeoMeta(array $config, array $catalog, array $categorias, array $faqs, ?array $sharedProduct = null): array {
+        $storeName   = trim((string)($config['nombre_tienda'] ?? 'BOTINES ALTA GAMA'));
+        $subtitulo   = trim((string)($config['subtitulo_tienda'] ?? 'Botines & Ropa Deportiva Oficial'));
+        $waPhone     = preg_replace('/[^0-9]/', '', (string)($config['whatsapp_numero'] ?? '5491155443322'));
+        $email       = trim((string)($config['email_contacto'] ?? 'ventas@botinesaltagama.com'));
+        $social      = '@' . ltrim((string)($config['usuario_social'] ?? 'botines.altagama'), '@');
+        $transferPct = (float)($config['descuento_transferencia_pct'] ?? 15);
+        $cuotasN     = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
+        $freeShip    = (float)($config['envio_gratis_desde'] ?? 150000);
+        $baseHomeUrl = baseUrl('');
+
+        // Recolectar marcas reales + marcas líderes buscadas en Bahía Blanca
+        $brandList = [];
+        foreach ($catalog as $p) {
+            $m = trim((string)($p['marca'] ?? ''));
+            if ($m !== '' && !in_array($m, $brandList, true)) {
+                $brandList[] = $m;
+            }
+        }
+        foreach (['Nike', 'Adidas', 'Puma', 'Mizuno', 'Umbro'] as $coreBrand) {
+            if (!in_array($coreBrand, $brandList, true)) {
+                $brandList[] = $coreBrand;
+            }
+        }
+        $topBrands = array_slice($brandList, 0, 5);
+        $brandsText = implode(', ', array_slice($topBrands, 0, 3));
+
+        $catNames = array_values(array_unique(array_filter(array_map(static fn($c) => trim((string)($c['nombre'] ?? '')), $categorias))));
+        $keywordsBase = [
+            'botines bahia blanca',
+            'botines nike bahia blanca',
+            'botines adidas bahia blanca',
+            'botines puma bahia blanca',
+            'botines futbol bahia blanca',
+            'ropa deportiva bahia blanca',
+            'botines cesped natural sintético',
+            'comprar botines argentina cuotas sin interes',
+        ];
+        foreach ($topBrands as $b) {
+            $bLow = mb_strtolower($b, 'UTF-8');
+            $keywordsBase[] = "botines {$bLow} bahia blanca";
+            $keywordsBase[] = "{$bLow} futbol";
+        }
+        foreach ($catNames as $cn) {
+            $keywordsBase[] = mb_strtolower($cn, 'UTF-8') . ' bahia blanca';
+        }
+
+        $logoAbs = baseUrl('public/assets/img/panther-logo.png?v=3');
+        $storeSchema = [
+            '@type'       => 'SportingGoodsStore',
+            '@id'         => $baseHomeUrl . '#store',
+            'name'        => $storeName . ' - Bahía Blanca',
+            'description' => "Tienda especialista en botines {$brandsText} y ropa deportiva oficial en Bahía Blanca con envíos a todo el país, " . number_format($transferPct, 0) . "% OFF transferencia y {$cuotasN} cuotas sin interés.",
+            'url'         => $baseHomeUrl,
+            'logo'        => $logoAbs,
+            'image'       => $logoAbs,
+            'telephone'   => '+' . $waPhone,
+            'email'       => $email,
+            'priceRange'  => '$$',
+            'address'     => [
+                '@type'           => 'PostalAddress',
+                'addressLocality' => 'Bahía Blanca',
+                'addressRegion'   => 'Buenos Aires',
+                'addressCountry'  => 'AR',
+            ],
+            'geo' => [
+                '@type'     => 'GeoCoordinates',
+                'latitude'  => -38.7183,
+                'longitude' => -62.2663,
+            ],
+            'areaServed' => [
+                ['@type' => 'City', 'name' => 'Bahía Blanca'],
+                ['@type' => 'State', 'name' => 'Buenos Aires'],
+                ['@type' => 'Country', 'name' => 'Argentina'],
+            ],
+            'brand' => array_map(static fn($b) => ['@type' => 'Brand', 'name' => $b], $topBrands),
+        ];
+
+        $graph = [$storeSchema];
+
+        if ($sharedProduct !== null) {
+            $pId       = (int)($sharedProduct['dbId'] ?? $sharedProduct['id'] ?? 0);
+            $pName     = trim((string)($sharedProduct['name'] ?? 'Botines Alta Gama'));
+            $pBrand    = trim((string)($sharedProduct['marca'] ?? ''));
+            $pCat      = trim((string)($sharedProduct['category'] ?? ($sharedProduct['type'] === 'ropa' ? 'Ropa Deportiva' : 'Botines')));
+            $listPrice = (float)($sharedProduct['listPrice'] ?? 0);
+            $trPrice   = round($listPrice * (1 - ($transferPct / 100)));
+            $cuotaVal  = round($listPrice / $cuotasN);
+            $pSizes    = !empty($sharedProduct['sizes']) ? implode(', ', array_slice($sharedProduct['sizes'], 0, 6)) : 'Consultar';
+            $pImg      = $this->resolveAbsoluteUrl($sharedProduct['images'][0] ?? '');
+            $canonUrl  = baseUrl('?producto=' . $pId);
+            $inStock   = !empty($sharedProduct['sizes']) && array_reduce($sharedProduct['variants'] ?? [], static fn($acc, $v) => $acc + (int)($v['stock'] ?? 0), 0) > 0;
+
+            $title = trim(($pBrand !== '' && stripos($pName, $pBrand) === false ? "{$pBrand} " : '') . "{$pName} en Bahía Blanca | " . formatARS($trPrice) . " Transf. | {$storeName}");
+            $desc = ($pBrand !== '' ? "{$pBrand} · " : '') . "{$pCat}. Transferencia: " . formatARS($trPrice) . " (" . number_format($transferPct, 0) . "% OFF) o {$cuotasN} cuotas sin interés de " . formatARS($cuotaVal) . ". Talles: {$pSizes}. Envíos en Bahía Blanca y todo el país.";
+
+            $keywordsBase[] = mb_strtolower($pName, 'UTF-8') . ' bahia blanca';
+
+            $prodSchema = [
+                '@type'       => 'Product',
+                '@id'         => $canonUrl . '#product',
+                'name'        => $pName,
+                'description' => trim((string)($sharedProduct['desc'] ?? $desc)) ?: $desc,
+                'sku'         => (string)($sharedProduct['codigo'] ?? ('BAG-' . $pId)),
+                'image'       => array_values(array_unique(array_filter(array_map([$this, 'resolveAbsoluteUrl'], $sharedProduct['images'] ?? [$pImg])))),
+                'category'    => $pCat,
+                'offers'      => [
+                    '@type'         => 'Offer',
+                    'url'           => $canonUrl,
+                    'priceCurrency' => 'ARS',
+                    'price'         => number_format($trPrice > 0 ? $trPrice : $listPrice, 2, '.', ''),
+                    'availability'  => ($inStock || empty($sharedProduct['variants'])) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                    'seller'        => ['@id' => $baseHomeUrl . '#store'],
+                ],
+                'aggregateRating' => [
+                    '@type'       => 'AggregateRating',
+                    'ratingValue' => number_format((float)($sharedProduct['rating'] ?? 5.0), 1, '.', ''),
+                    'reviewCount' => max(1, count($sharedProduct['reviews'] ?? [])),
+                ],
+            ];
+            if ($pBrand !== '') {
+                $prodSchema['brand'] = ['@type' => 'Brand', 'name' => $pBrand];
+            }
+            $graph[] = $prodSchema;
+
+            return [
+                'isProduct'   => true,
+                'title'       => $title,
+                'description' => mb_substr($desc, 0, 290, 'UTF-8'),
+                'keywords'    => implode(', ', array_unique($keywordsBase)),
+                'canonical'   => $canonUrl,
+                'ogType'      => 'product',
+                'ogTitle'     => ($pBrand !== '' && stripos($pName, $pBrand) === false ? "{$pBrand} " : '') . "{$pName} · " . formatARS($trPrice) . ' (-' . number_format($transferPct, 0) . '% Transf.)',
+                'ogDesc'      => "{$cuotasN} cuotas s/i de " . formatARS($cuotaVal) . " · Talles: {$pSizes} · Envíos en Bahía Blanca y todo el país.",
+                'ogImage'     => $pImg,
+                'priceAmount' => number_format($trPrice > 0 ? $trPrice : $listPrice, 2, '.', ''),
+                'social'      => $social,
+                'jsonLd'      => ['@context' => 'https://schema.org', '@graph' => $graph],
+            ];
+        }
+
+        // Home: ItemList de productos activos + FAQPage
+        $itemElements = [];
+        foreach (array_slice($catalog, 0, 12) as $idx => $p) {
+            $pId = (int)($p['dbId'] ?? $p['id'] ?? 0);
+            $lp = (float)($p['listPrice'] ?? 0);
+            $tp = round($lp * (1 - ($transferPct / 100)));
+            $itemElements[] = [
+                '@type'    => 'ListItem',
+                'position' => $idx + 1,
+                'url'      => baseUrl('?producto=' . $pId),
+                'name'     => (string)($p['name'] ?? ''),
+                'item'     => [
+                    '@type'  => 'Product',
+                    'name'   => (string)($p['name'] ?? ''),
+                    'image'  => $this->resolveAbsoluteUrl($p['images'][0] ?? ''),
+                    'offers' => [
+                        '@type'         => 'Offer',
+                        'priceCurrency' => 'ARS',
+                        'price'         => number_format($tp > 0 ? $tp : $lp, 2, '.', ''),
+                        'availability'  => 'https://schema.org/InStock',
+                    ],
+                ],
+            ];
+        }
+        if (!empty($itemElements)) {
+            $graph[] = ['@type' => 'ItemList', 'name' => "Catálogo {$storeName} Bahía Blanca", 'itemListElement' => $itemElements];
+        }
+        if (!empty($faqs)) {
+            $graph[] = [
+                '@type'      => 'FAQPage',
+                'mainEntity' => array_map(static fn($f) => [
+                    '@type'          => 'Question',
+                    'name'           => (string)($f['pregunta'] ?? ''),
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => (string)($f['respuesta'] ?? '')],
+                ], array_slice($faqs, 0, 8)),
+            ];
+        }
+
+        $ogImg = $logoAbs;
+        if (!empty($catalog[0]['images'][0])) {
+            $ogImg = $this->resolveAbsoluteUrl($catalog[0]['images'][0]);
+        }
+
+        $homeDesc = "Botines {$brandsText} y Ropa Deportiva en Bahía Blanca, Argentina. " . number_format($transferPct, 0) . "% OFF pagando por transferencia, {$cuotasN} cuotas sin interés Mercado Pago y envío gratis desde " . formatARS($freeShip) . '.';
+
+        return [
+            'isProduct'   => false,
+            'title'       => "Botines {$brandsText} en Bahía Blanca | {$storeName} — {$subtitulo}",
+            'description' => $homeDesc,
+            'keywords'    => implode(', ', array_unique($keywordsBase)),
+            'canonical'   => $baseHomeUrl,
+            'ogType'      => 'website',
+            'ogTitle'     => "{$storeName} | Botines {$brandsText} y Ropa Pro en Bahía Blanca",
+            'ogDesc'      => $homeDesc,
+            'ogImage'     => $ogImg,
+            'priceAmount' => '',
+            'social'      => $social,
+            'jsonLd'      => ['@context' => 'https://schema.org', '@graph' => $graph],
+        ];
+    }
+
     public function producto(): void {
-        $id = (int)($_GET['id'] ?? 0);
-        header('Location: ?c=Home&a=index' . ($id > 0 ? '#producto-' . $id : ''));
+        $id = (int)($_GET['id'] ?? ($_GET['producto'] ?? 0));
+        header('Location: ' . ($id > 0 ? '?producto=' . $id : '?c=Home&a=index'), true, 302);
+        exit;
+    }
+
+    public function sitemap(): void {
+        $catalog = $this->productoModel->getStorefrontCatalog(true, false);
+        header('Content-Type: application/xml; charset=utf-8');
+        $today = date('Y-m-d');
+        $homeUrl = baseUrl('');
+        echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+        echo "  <url>\n";
+        echo '    <loc>' . htmlspecialchars($homeUrl, ENT_XML1, 'UTF-8') . "</loc>\n";
+        echo "    <lastmod>{$today}</lastmod>\n";
+        echo "    <changefreq>daily</changefreq>\n";
+        echo "    <priority>1.0</priority>\n";
+        echo "  </url>\n";
+        foreach ($catalog as $p) {
+            $pid = (int)($p['dbId'] ?? 0);
+            if ($pid <= 0) {
+                continue;
+            }
+            $loc = htmlspecialchars(baseUrl('?producto=' . $pid), ENT_XML1, 'UTF-8');
+            $img = !empty($p['images'][0]) ? htmlspecialchars($this->resolveAbsoluteUrl($p['images'][0]), ENT_XML1, 'UTF-8') : '';
+            $title = htmlspecialchars((string)($p['name'] ?? ''), ENT_XML1, 'UTF-8');
+            echo "  <url>\n";
+            echo "    <loc>{$loc}</loc>\n";
+            echo "    <lastmod>{$today}</lastmod>\n";
+            echo "    <changefreq>weekly</changefreq>\n";
+            echo "    <priority>0.9</priority>\n";
+            if ($img !== '') {
+                echo "    <image:image><image:loc>{$img}</image:loc><image:title>{$title}</image:title></image:image>\n";
+            }
+            echo "  </url>\n";
+        }
+        echo '</urlset>';
+        exit;
+    }
+
+    public function robots(): void {
+        header('Content-Type: text/plain; charset=utf-8');
+        $sitemapUrl = baseUrl('?c=Home&a=sitemap');
+        echo "User-agent: *\n";
+        echo "Allow: /\n";
+        echo "Disallow: /?c=Admin\n";
+        echo "Disallow: /?c=Install\n";
+        echo "Sitemap: {$sitemapUrl}\n";
         exit;
     }
 
@@ -232,6 +509,8 @@ class HomeController extends Controller {
             exit('Archivo no encontrado');
         }
 
+        $bytes = (string)$row['contenido'];
+        $totalLen = strlen($bytes);
         $mime = strtolower(trim((string)$row['mime_type']));
         $safeMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'application/pdf', 'video/mp4', 'video/webm', 'video/quicktime'];
         if (!in_array($mime, $safeMimes, true)) {
@@ -240,9 +519,32 @@ class HomeController extends Controller {
 
         header('Content-Type: ' . $mime);
         header('X-Content-Type-Options: nosniff');
+        header('Accept-Ranges: bytes');
         header('Cache-Control: public, max-age=31536000, immutable');
-        header('Content-Length: ' . strlen($row['contenido']));
-        echo $row['contenido'];
+
+        $rangeHeader = $_SERVER['HTTP_RANGE'] ?? '';
+        if ($rangeHeader !== '' && preg_match('/bytes=(\d*)-(\d*)/i', $rangeHeader, $m)) {
+            $start = $m[1] !== '' ? (int)$m[1] : 0;
+            $end   = $m[2] !== '' ? min((int)$m[2], $totalLen - 1) : ($totalLen - 1);
+            if ($start > $end || $start >= $totalLen || $start < 0) {
+                http_response_code(416);
+                header('Content-Range: bytes */' . $totalLen);
+                exit;
+            }
+            $chunkLen = $end - $start + 1;
+            http_response_code(206);
+            header("Content-Range: bytes {$start}-{$end}/{$totalLen}");
+            header('Content-Length: ' . $chunkLen);
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') {
+                echo substr($bytes, $start, $chunkLen);
+            }
+            exit;
+        }
+
+        header('Content-Length: ' . $totalLen);
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') {
+            echo $bytes;
+        }
         exit;
     }
 

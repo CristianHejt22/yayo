@@ -1,5 +1,5 @@
 // public/assets/js/social-plaque.js
-// Generador de placas para redes sociales estilo BOTINES ALTA GAMA (Obsidian & Amber Gold)
+// Motor de Placas Pro para Redes Sociales — BOTINES ALTA GAMA (Temas, Iluminación, Formatos & Compartir)
 
 (function (global) {
     'use strict';
@@ -36,6 +36,113 @@
             width: 1920,
             height: 1080,
             hint: 'Facebook, X (Twitter), Portada Web, YouTube',
+        },
+    };
+
+    const THEMES = {
+        obsidian: {
+            key: 'obsidian',
+            label: 'Obsidian Oro',
+            bgStops: ['#050505', '#0D0D12', '#050505'],
+            glowPrimary: 'rgba(245, 166, 35, 0.22)',
+            glowSecondary: 'rgba(16, 185, 129, 0.11)',
+            beamColor: 'rgba(245, 166, 35, 0.045)',
+            cardBg: '#16161C',
+            cardBorder: 'rgba(245, 166, 35, 0.26)',
+            stageStops: ['#202029', '#0B0B0F', '#050505'],
+            stageBorder: 'rgba(255,255,255,0.10)',
+            stageGlow: 'rgba(245, 166, 35, 0.20)',
+            titleColor: '#FFFFFF',
+            subTextColor: '#D4D4D8',
+            mutedColor: '#A1A1AA',
+            accentColor: '#F5A623',
+            accentBright: '#FFB800',
+            priceBgStops: ['#081310', '#060809'],
+            priceBorder: 'rgba(16, 185, 129, 0.48)',
+            priceTextColor: '#FFFFFF',
+            listPriceColor: '#71717A',
+            ctaBg: '#F5A623',
+            ctaBorder: '#FFB800',
+            ctaText: '#050505',
+            flashRibbon: null,
+        },
+        bahia: {
+            key: 'bahia',
+            label: 'Bahía Eléctrico',
+            bgStops: ['#040711', '#0B1325', '#05060B'],
+            glowPrimary: 'rgba(0, 158, 227, 0.26)',
+            glowSecondary: 'rgba(245, 166, 35, 0.14)',
+            beamColor: 'rgba(0, 158, 227, 0.055)',
+            cardBg: '#0F1629',
+            cardBorder: 'rgba(0, 158, 227, 0.34)',
+            stageStops: ['#16223F', '#090F1E', '#05070E'],
+            stageBorder: 'rgba(0, 158, 227, 0.24)',
+            stageGlow: 'rgba(0, 158, 227, 0.24)',
+            titleColor: '#FFFFFF',
+            subTextColor: '#E2E8F0',
+            mutedColor: '#94A3B8',
+            accentColor: '#38BDF8',
+            accentBright: '#FFB800',
+            priceBgStops: ['#071923', '#060B14'],
+            priceBorder: 'rgba(56, 189, 248, 0.45)',
+            priceTextColor: '#FFFFFF',
+            listPriceColor: '#64748B',
+            ctaBg: '#FFB800',
+            ctaBorder: '#FDE047',
+            ctaText: '#050505',
+            flashRibbon: null,
+        },
+        flash: {
+            key: 'flash',
+            label: 'Oferta Flash',
+            bgStops: ['#0B0405', '#17080A', '#050505'],
+            glowPrimary: 'rgba(239, 68, 68, 0.26)',
+            glowSecondary: 'rgba(245, 166, 35, 0.16)',
+            beamColor: 'rgba(239, 68, 68, 0.055)',
+            cardBg: '#191215',
+            cardBorder: 'rgba(239, 68, 68, 0.38)',
+            stageStops: ['#28171B', '#0F090B', '#050505'],
+            stageBorder: 'rgba(245, 166, 35, 0.25)',
+            stageGlow: 'rgba(245, 166, 35, 0.22)',
+            titleColor: '#FFFFFF',
+            subTextColor: '#F4F4F5',
+            mutedColor: '#D4D4D8',
+            accentColor: '#FB923C',
+            accentBright: '#FACC15',
+            priceBgStops: ['#081A13', '#070908'],
+            priceBorder: 'rgba(16, 185, 129, 0.65)',
+            priceTextColor: '#FFFFFF',
+            listPriceColor: '#A1A1AA',
+            ctaBg: '#EF4444',
+            ctaBorder: '#F87171',
+            ctaText: '#FFFFFF',
+            flashRibbon: '⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES',
+        },
+        clean: {
+            key: 'clean',
+            label: 'Editorial Blanco',
+            bgStops: ['#0B0B0F', '#14141A', '#09090D'],
+            glowPrimary: 'rgba(245, 166, 35, 0.18)',
+            glowSecondary: 'rgba(255, 255, 255, 0.08)',
+            beamColor: 'rgba(255, 255, 255, 0.035)',
+            cardBg: '#F8FAFC',
+            cardBorder: '#E2E8F0',
+            stageStops: ['#FFFFFF', '#F1F5F9', '#E2E8F0'],
+            stageBorder: '#CBD5E1',
+            stageGlow: 'rgba(245, 166, 35, 0.12)',
+            titleColor: '#09090B',
+            subTextColor: '#334155',
+            mutedColor: '#64748B',
+            accentColor: '#D97706',
+            accentBright: '#B45309',
+            priceBgStops: ['#09090B', '#18181D'],
+            priceBorder: '#F5A623',
+            priceTextColor: '#FFFFFF',
+            listPriceColor: '#94A3B8',
+            ctaBg: '#09090B',
+            ctaBorder: '#F5A623',
+            ctaText: '#FFB800',
+            flashRibbon: null,
         },
     };
 
@@ -229,7 +336,7 @@
         return w;
     }
 
-    function drawBrandHeader(ctx, logoImg, cfg, x, y, maxW, scaleFactor = 1, align = 'left') {
+    function drawBrandHeader(ctx, logoImg, cfg, theme, x, y, maxW, scaleFactor = 1, align = 'left') {
         const logoSize = Math.round(78 * scaleFactor);
         const titleSize = Math.round(34 * scaleFactor);
         const subSize = Math.round(13 * scaleFactor);
@@ -270,41 +377,56 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.font = `italic 700 ${titleSize}px Oswald, Impact, sans-serif`;
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = theme.titleColor;
         ctx.fillText(mainWord, startX, y + Math.round(6 * scaleFactor));
 
         ctx.font = `800 ${subSize}px Inter, system-ui, sans-serif`;
-        ctx.fillStyle = '#F5A623';
+        ctx.fillStyle = theme.accentColor;
         const spacedSub = subWords.split('').join(' ');
         ctx.fillText(spacedSub, startX + 2, y + Math.round(46 * scaleFactor));
         ctx.restore();
         return logoSize;
     }
 
-    function drawImageStage(ctx, productImg, logoImg, product, cfg, box, options) {
+    function drawImageStage(ctx, productImg, logoImg, product, cfg, theme, box, options) {
         const { x, y, w, h } = box;
         const scale = options.scale || 1;
         const pct = Math.round(Number(cfg?.transferPct ?? 15));
         const badgeTxt = ((product.badges && product.badges[0]) || (product.type === 'ropa' ? 'ROPA PRO' : 'ALTA GAMA')).toUpperCase();
 
-        // Fondo oscuro de escenario de producto
-        const stageGrad = ctx.createRadialGradient(x + w / 2, y + h * 0.48, w * 0.05, x + w / 2, y + h * 0.5, w * 0.7);
-        stageGrad.addColorStop(0, '#1C1C23');
-        stageGrad.addColorStop(0.55, '#0B0B0E');
-        stageGrad.addColorStop(1, '#050505');
-        fillRoundRect(ctx, x, y, w, h, 34 * scale, stageGrad, 'rgba(255,255,255,0.08)', 2);
+        // Fondo de escenario de producto con iluminación radial
+        const stageGrad = ctx.createRadialGradient(x + w / 2, y + h * 0.45, w * 0.06, x + w / 2, y + h * 0.5, w * 0.72);
+        stageGrad.addColorStop(0, theme.stageStops[0]);
+        stageGrad.addColorStop(0.58, theme.stageStops[1]);
+        stageGrad.addColorStop(1, theme.stageStops[2]);
+        fillRoundRect(ctx, x, y, w, h, 34 * scale, stageGrad, theme.stageBorder, 2);
 
-        // Resplandor sutil dorado atrás del botín/prenda
-        const amb = ctx.createRadialGradient(x + w / 2, y + h * 0.52, 10, x + w / 2, y + h * 0.52, w * 0.45);
-        amb.addColorStop(0, 'rgba(245, 166, 35, 0.16)');
-        amb.addColorStop(1, 'rgba(245, 166, 35, 0)');
+        // Resplandor ambiental atrás del botín/prenda
+        const amb = ctx.createRadialGradient(x + w / 2, y + h * 0.50, 10, x + w / 2, y + h * 0.50, w * 0.46);
+        amb.addColorStop(0, theme.stageGlow);
+        amb.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = amb;
         ctx.beginPath();
-        ctx.arc(x + w / 2, y + h * 0.52, w * 0.45, 0, Math.PI * 2);
+        ctx.arc(x + w / 2, y + h * 0.50, w * 0.46, 0, Math.PI * 2);
         ctx.fill();
 
+        // Sombra elíptica de piso (grounding) cuando fitMode === 'contain'
+        if (options.fitMode !== 'cover') {
+            ctx.save();
+            ctx.translate(x + w / 2, y + h * 0.84);
+            ctx.scale(1, 0.22);
+            const floor = ctx.createRadialGradient(0, 0, 10, 0, 0, w * 0.34);
+            floor.addColorStop(0, theme.key === 'clean' ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.65)');
+            floor.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = floor;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
         if (productImg) {
-            const pad = options.fitMode === 'cover' ? 0 : Math.round(Math.min(w, h) * 0.065);
+            const pad = options.fitMode === 'cover' ? 0 : Math.round(Math.min(w, h) * 0.07);
             drawFittedImage(ctx, productImg, x, y, w, h, {
                 fit: options.fitMode === 'cover' ? 'cover' : 'contain',
                 zoom: options.zoom || 1,
@@ -342,7 +464,7 @@
         });
 
         if (product.isOffer) {
-            drawPill(ctx, 'HOT', x + w - Math.round(110 * scale), y + Math.round(22 * scale), {
+            drawPill(ctx, '🔥 HOT', x + w - Math.round(128 * scale), y + Math.round(22 * scale), {
                 fontSize: pillFont,
                 height: pillH,
                 padX: Math.round(18 * scale),
@@ -352,17 +474,29 @@
             });
         }
 
-        // Marca de agua del logo encajada discretamente abajo a la derecha dentro del escenario si se activa
+        // Marca de agua del logo encajada abajo a la derecha
         if (options.watermarkLogo && logoImg) {
-            const wmSize = Math.round(68 * scale);
+            const wmSize = Math.round(64 * scale);
             const wmX = x + w - wmSize - Math.round(18 * scale);
             const wmY = y + h - wmSize - Math.round(18 * scale);
-            fillRoundRect(ctx, wmX - 8, wmY - 8, wmSize + 16, wmSize + 16, 18 * scale, 'rgba(5,5,5,0.72)', 'rgba(245,166,35,0.35)', 1.5);
+            fillRoundRect(ctx, wmX - 8, wmY - 8, wmSize + 16, wmSize + 16, 18 * scale, 'rgba(5,5,5,0.78)', 'rgba(245,166,35,0.42)', 1.5);
             drawFittedImage(ctx, logoImg, wmX, wmY, wmSize, wmSize, { fit: 'contain', pad: 2 });
+        }
+
+        // Etiqueta discreta inferior izquierda cuando ubicación activa
+        if (options.showLocationBadge) {
+            drawPill(ctx, '📍 BAHÍA BLANCA · TODO EL PAÍS', curX, y + h - pillH - Math.round(18 * scale), {
+                fontSize: Math.round(14 * scale),
+                height: Math.round(32 * scale),
+                padX: Math.round(14 * scale),
+                bg: 'rgba(5,5,5,0.78)',
+                border: 'rgba(245,166,35,0.32)',
+                color: '#FDE68A',
+            });
         }
     }
 
-    function drawPricingBox(ctx, product, cfg, x, y, w, scale = 1, showPrice = true) {
+    function drawPricingBox(ctx, product, cfg, theme, x, y, w, scale = 1, showPrice = true) {
         if (!showPrice) return 0;
         const pct = Math.round(Number(cfg?.transferPct ?? 15));
         const cuotas = Math.max(1, Number(cfg?.cuotas ?? 6));
@@ -372,35 +506,32 @@
         const boxH = Math.round(168 * scale);
 
         const pGrad = ctx.createLinearGradient(x, y, x + w, y + boxH);
-        pGrad.addColorStop(0, '#090C0B');
-        pGrad.addColorStop(1, '#070709');
-        fillRoundRect(ctx, x, y, w, boxH, 26 * scale, pGrad, 'rgba(16, 185, 129, 0.42)', 2);
+        pGrad.addColorStop(0, theme.priceBgStops[0]);
+        pGrad.addColorStop(1, theme.priceBgStops[1]);
+        fillRoundRect(ctx, x, y, w, boxH, 26 * scale, pGrad, theme.priceBorder, 2);
 
         ctx.save();
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
 
-        // Etiqueta transferencia
         ctx.font = `800 ${Math.round(16 * scale)}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = '#10B981';
-        ctx.fillText(`TRANSFERENCIA (-${pct}% OFF)`, x + Math.round(26 * scale), y + Math.round(22 * scale));
+        ctx.fillText(`TRANSFERENCIA BANCARIA (-${pct}% OFF)`, x + Math.round(26 * scale), y + Math.round(22 * scale));
 
-        // Precio transferencia grande
         ctx.font = `700 ${Math.round(58 * scale)}px Syne, Oswald, sans-serif`;
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = theme.priceTextColor;
         const trText = formatARS(trPrice);
         ctx.fillText(trText, x + Math.round(26 * scale), y + Math.round(46 * scale));
         const trWidth = ctx.measureText(trText).width;
 
-        // Tachado precio lista
         if (listPrice > 0) {
             ctx.font = `600 ${Math.round(24 * scale)}px Inter, system-ui, sans-serif`;
-            ctx.fillStyle = '#71717A';
+            ctx.fillStyle = theme.listPriceColor;
             const listTxt = formatARS(listPrice);
             const lx = Math.min(x + w - Math.round(26 * scale) - ctx.measureText(listTxt).width, x + Math.round(42 * scale) + trWidth);
             const ly = y + Math.round(70 * scale);
             ctx.fillText(listTxt, lx, ly);
-            ctx.strokeStyle = '#71717A';
+            ctx.strokeStyle = theme.listPriceColor;
             ctx.lineWidth = Math.max(2, 2.5 * scale);
             ctx.beginPath();
             ctx.moveTo(lx - 4, ly + Math.round(14 * scale));
@@ -408,7 +539,6 @@
             ctx.stroke();
         }
 
-        // Cuotas sin interés
         ctx.font = `700 ${Math.round(19 * scale)}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = '#FFB800';
         ctx.fillText(`💳 ${cuotas} cuotas sin interés de ${formatARS(cuotaVal)} · Envío todo el país`, x + Math.round(26 * scale), y + Math.round(120 * scale), w - Math.round(52 * scale));
@@ -416,7 +546,7 @@
         return boxH;
     }
 
-    function drawColorSwatches(ctx, product, colorsMap, x, y, scale = 1, maxW = 700) {
+    function drawColorSwatches(ctx, product, colorsMap, theme, x, y, scale = 1, maxW = 700) {
         const colors = Array.isArray(product.colors) ? product.colors.slice(0, 6) : [];
         const sizes = Array.isArray(product.sizes) ? product.sizes.slice(0, 6) : [];
         if (!colors.length && !sizes.length) return 0;
@@ -431,7 +561,7 @@
                 ctx.arc(cx, cy, r, 0, Math.PI * 2);
                 ctx.fillStyle = (colorsMap && colorsMap[cName]) || '#26262C';
                 ctx.fill();
-                ctx.strokeStyle = idx === 0 ? '#F5A623' : 'rgba(255,255,255,0.35)';
+                ctx.strokeStyle = idx === 0 ? theme.accentColor : theme.cardBorder;
                 ctx.lineWidth = Math.max(2, 2.5 * scale);
                 ctx.stroke();
                 ctx.restore();
@@ -446,7 +576,7 @@
             const availW = Math.max(80, (x + maxW) - textX);
             ctx.save();
             ctx.font = `600 ${Math.round(18 * scale)}px Inter, system-ui, sans-serif`;
-            ctx.fillStyle = '#A1A1AA';
+            ctx.fillStyle = theme.mutedColor;
             ctx.textBaseline = 'middle';
             ctx.fillText(`Talles: ${sizes.join(' · ')}`, textX, cy + 1, availW);
             ctx.restore();
@@ -454,24 +584,38 @@
         return r * 2;
     }
 
-    function drawBackground(ctx, w, h) {
+    function drawBackground(ctx, w, h, theme) {
         const bg = ctx.createLinearGradient(0, 0, w, h);
-        bg.addColorStop(0, '#050505');
-        bg.addColorStop(0.55, '#0D0D11');
-        bg.addColorStop(1, '#050505');
+        bg.addColorStop(0, theme.bgStops[0]);
+        bg.addColorStop(0.55, theme.bgStops[1]);
+        bg.addColorStop(1, theme.bgStops[2]);
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Glow ámbar esquina superior y base
-        const g1 = ctx.createRadialGradient(w * 0.85, h * 0.12, 10, w * 0.85, h * 0.12, Math.max(w, h) * 0.55);
-        g1.addColorStop(0, 'rgba(245, 166, 35, 0.16)');
-        g1.addColorStop(1, 'rgba(245, 166, 35, 0)');
+        // Franjas diagonales de luz de estadio sutiles
+        ctx.save();
+        ctx.fillStyle = theme.beamColor;
+        for (let i = -1; i < 4; i++) {
+            ctx.beginPath();
+            const bx = (w * 0.28) * i;
+            ctx.moveTo(bx, 0);
+            ctx.lineTo(bx + w * 0.14, 0);
+            ctx.lineTo(bx - w * 0.18, h);
+            ctx.lineTo(bx - w * 0.32, h);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+
+        const g1 = ctx.createRadialGradient(w * 0.85, h * 0.12, 10, w * 0.85, h * 0.12, Math.max(w, h) * 0.58);
+        g1.addColorStop(0, theme.glowPrimary);
+        g1.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = g1;
         ctx.fillRect(0, 0, w, h);
 
-        const g2 = ctx.createRadialGradient(w * 0.15, h * 0.88, 10, w * 0.15, h * 0.88, Math.max(w, h) * 0.45);
-        g2.addColorStop(0, 'rgba(16, 185, 129, 0.09)');
-        g2.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        const g2 = ctx.createRadialGradient(w * 0.15, h * 0.88, 10, w * 0.15, h * 0.88, Math.max(w, h) * 0.48);
+        g2.addColorStop(0, theme.glowSecondary);
+        g2.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = g2;
         ctx.fillRect(0, 0, w, h);
     }
@@ -483,6 +627,7 @@
             cfg = {},
             colorsMap = {},
             formatKey = 'story',
+            themeKey = 'obsidian',
             imageUrl = '',
             fitMode = 'contain',
             zoom = 1,
@@ -491,10 +636,12 @@
             showPrice = true,
             showSpecs = true,
             watermarkLogo = true,
+            showLocationBadge = true,
             logoUrl = 'public/assets/img/panther-logo.png?v=3',
         } = params || {};
 
         const preset = PRESETS[formatKey] || PRESETS.story;
+        const theme = THEMES[themeKey] || THEMES.obsidian;
         canvas.width = preset.width;
         canvas.height = preset.height;
         const ctx = canvas.getContext('2d');
@@ -516,67 +663,71 @@
             loadCanvasImage(chosenImg),
         ]);
 
-        drawBackground(ctx, W, H);
+        drawBackground(ctx, W, H, theme);
 
         const socialUser = (cfg?.usuarioSocial || 'botines.altagama').replace(/^@/, '');
         const resolvedCta = (ctaText && ctaText.trim()) || 'PEDÍ EL TUYO AHORA';
         const catTxt = ((product.category || (product.type === 'ropa' ? 'ROPA DEPORTIVA' : 'BOTINES')) + (product.marca ? ' · ' + product.marca : '')).toUpperCase();
 
         if (preset.key === 'landscape') {
-            // ================= 16:9 BANNER HORIZONTAL (1920x1080) =================
             const pad = 54;
             const cardX = pad;
             const cardY = pad;
             const cardW = W - pad * 2;
             const cardH = H - pad * 2;
 
-            fillRoundRect(ctx, cardX, cardY, cardW, cardH, 44, '#18181D', '#26262C', 3);
+            fillRoundRect(ctx, cardX, cardY, cardW, cardH, 44, theme.cardBg, theme.cardBorder, 3);
 
             const stageW = 860;
             const stageH = cardH - 72;
-            drawImageStage(ctx, prodImg, logoImg, product, cfg, {
+            drawImageStage(ctx, prodImg, logoImg, product, cfg, theme, {
                 x: cardX + 36,
                 y: cardY + 36,
                 w: stageW,
                 h: stageH,
-            }, { fitMode, zoom, scale: 1.05, watermarkLogo: showLogo && watermarkLogo });
+            }, { fitMode, zoom, scale: 1.05, watermarkLogo: showLogo && watermarkLogo, showLocationBadge });
 
             const rightX = cardX + 36 + stageW + 52;
             const rightW = cardX + cardW - rightX - 44;
             let ry = cardY + 46;
 
             if (showLogo) {
-                drawBrandHeader(ctx, logoImg, cfg, rightX, ry, rightW, 1.02, 'left');
+                drawBrandHeader(ctx, logoImg, cfg, theme, rightX, ry, rightW, 1.02, 'left');
                 ry += 108;
             }
 
+            if (theme.flashRibbon) {
+                drawPill(ctx, theme.flashRibbon, rightX, ry, { fontSize: 15, height: 34, padX: 16, bg: '#EF4444', border: '#F87171', color: '#FFFFFF', maxWidth: rightW });
+                ry += 44;
+            }
+
             ctx.font = '800 20px Inter, system-ui, sans-serif';
-            ctx.fillStyle = '#F5A623';
+            ctx.fillStyle = theme.accentColor;
             ctx.textBaseline = 'top';
             ctx.fillText(catTxt, rightX, ry);
-            ctx.fillStyle = '#FFB800';
+            ctx.fillStyle = theme.accentBright;
             const ratingStr = `★ ${Number(product.rating || 5).toFixed(1)}`;
             ctx.fillText(ratingStr, rightX + rightW - ctx.measureText(ratingStr).width, ry);
             ry += 38;
 
-            ctx.font = 'italic 700 64px Oswald, Impact, sans-serif';
-            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'italic 700 62px Oswald, Impact, sans-serif';
+            ctx.fillStyle = theme.titleColor;
             const lines = wrapLines(ctx, (product.name || 'Botines Alta Gama').toUpperCase(), rightW, 2);
             lines.forEach((ln) => {
                 ctx.fillText(ln, rightX, ry);
-                ry += 72;
+                ry += 70;
             });
 
-            ry += 12;
-            const swH = drawColorSwatches(ctx, product, colorsMap, rightX, ry, 1.05, rightW);
-            if (swH > 0) ry += swH + 22;
+            ry += 10;
+            const swH = drawColorSwatches(ctx, product, colorsMap, theme, rightX, ry, 1.05, rightW);
+            if (swH > 0) ry += swH + 20;
 
             if (showSpecs && Array.isArray(product.specs) && product.specs.length) {
                 ctx.font = '500 22px Inter, system-ui, sans-serif';
                 product.specs.slice(0, 3).forEach((sp) => {
-                    ctx.fillStyle = '#F5A623';
+                    ctx.fillStyle = theme.accentColor;
                     ctx.fillText('•', rightX, ry);
-                    ctx.fillStyle = '#D4D4D8';
+                    ctx.fillStyle = theme.subTextColor;
                     ctx.fillText(sp, rightX + 22, ry, rightW - 24);
                     ry += 34;
                 });
@@ -585,52 +736,55 @@
 
             const footerY = cardY + cardH - 102;
             const priceY = Math.max(ry + 8, footerY - 190);
-            drawPricingBox(ctx, product, cfg, rightX, priceY, rightW, 0.96, showPrice);
+            drawPricingBox(ctx, product, cfg, theme, rightX, priceY, rightW, 0.96, showPrice);
 
-            fillRoundRect(ctx, rightX, footerY, rightW, 66, 33, '#F5A623', '#FFB800', 2);
+            fillRoundRect(ctx, rightX, footerY, rightW, 66, 33, theme.ctaBg, theme.ctaBorder, 2);
             ctx.font = '800 22px Inter, system-ui, sans-serif';
-            ctx.fillStyle = '#050505';
+            ctx.fillStyle = theme.ctaText;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${resolvedCta}  ·  @${socialUser}`, rightX + rightW / 2, footerY + 34);
+            ctx.fillText(`${resolvedCta}  ·  @${socialUser}`, rightX + rightW / 2, footerY + 34, rightW - 36);
             ctx.textAlign = 'left';
         } else {
-            // ================= 9:16 (STORY/REEL), 4:5 (PORTRAIT), 1:1 (POST) =================
             const isStory = preset.key === 'story';
             const isPost = preset.key === 'post';
             const outerPadX = 56;
-            const safeTop = isStory ? 120 : 42;
-            const safeBottom = isStory ? 115 : 42;
+            const safeTop = isStory ? 116 : 42;
+            const safeBottom = isStory ? 112 : 42;
 
             const cardX = outerPadX;
             const cardY = safeTop;
             const cardW = W - outerPadX * 2;
             const cardH = H - safeTop - safeBottom;
 
-            fillRoundRect(ctx, cardX, cardY, cardW, cardH, 46, '#18181D', '#26262C', 3);
+            fillRoundRect(ctx, cardX, cardY, cardW, cardH, 46, theme.cardBg, theme.cardBorder, 3);
 
             const innerX = cardX + 42;
             const innerW = cardW - 84;
-            let curY = cardY + (isPost ? 30 : 38);
+            let curY = cardY + (isPost ? 28 : 36);
 
-            // Cabecera Logo de la Página + @usuario
             if (showLogo) {
-                const headerH = drawBrandHeader(ctx, logoImg, cfg, innerX, curY, innerW, isPost ? 0.86 : 1.0, 'left');
+                const headerH = drawBrandHeader(ctx, logoImg, cfg, theme, innerX, curY, innerW, isPost ? 0.86 : 1.0, 'left');
                 ctx.save();
                 ctx.font = `700 ${isPost ? 18 : 20}px Inter, system-ui, sans-serif`;
-                ctx.fillStyle = '#A1A1AA';
+                ctx.fillStyle = theme.mutedColor;
                 ctx.textBaseline = 'middle';
                 ctx.textAlign = 'right';
                 ctx.fillText(`@${socialUser}`, innerX + innerW, curY + headerH / 2);
                 ctx.restore();
-                curY += headerH + (isPost ? 22 : 28);
+                curY += headerH + (isPost ? 18 : 24);
             }
 
-            // Altura dinámica para el escenario de foto según proporción y visibilidad del precio
+            if (theme.flashRibbon && !isPost) {
+                drawPill(ctx, theme.flashRibbon, innerX, curY, { fontSize: 16, height: 34, padX: 18, bg: '#EF4444', border: '#F87171', color: '#FFFFFF', maxWidth: innerW });
+                curY += 44;
+            }
+
+            const ribbonOffset = (theme.flashRibbon && !isPost) ? 44 : 0;
             const priceScale = isPost ? 0.78 : (isStory ? 1.05 : 0.92);
             const priceExtraSpace = showPrice ? 0 : Math.round(148 * priceScale);
-            const stageH = (isStory ? 750 : (isPost ? 420 : 530)) + priceExtraSpace;
-            drawImageStage(ctx, prodImg, logoImg, product, cfg, {
+            const stageH = (isStory ? 740 : (isPost ? 420 : 520)) + priceExtraSpace - ribbonOffset;
+            drawImageStage(ctx, prodImg, logoImg, product, cfg, theme, {
                 x: innerX,
                 y: curY,
                 w: innerW,
@@ -640,28 +794,27 @@
                 zoom,
                 scale: isPost ? 0.9 : 1.02,
                 watermarkLogo: showLogo && watermarkLogo,
+                showLocationBadge: showLocationBadge && !isPost,
             });
-            curY += stageH + (isPost ? 22 : 30);
+            curY += stageH + (isPost ? 20 : 28);
 
-            // Categoría & rating
             ctx.save();
             ctx.font = `800 ${isPost ? 17 : 20}px Inter, system-ui, sans-serif`;
-            ctx.fillStyle = '#F5A623';
+            ctx.fillStyle = theme.accentColor;
             ctx.textBaseline = 'top';
             ctx.textAlign = 'left';
             ctx.fillText(catTxt, innerX, curY, innerW - 120);
-            ctx.fillStyle = '#FFB800';
+            ctx.fillStyle = theme.accentBright;
             ctx.textAlign = 'right';
             ctx.fillText(`★ ${Number(product.rating || 5).toFixed(1)}`, innerX + innerW, curY);
             ctx.restore();
-            curY += isPost ? 28 : 34;
+            curY += isPost ? 26 : 34;
 
-            // Título principal estilo Oswald italic
-            const titleFont = isStory ? 62 : (isPost ? 42 : 52);
-            const lineStep = isStory ? 70 : (isPost ? 48 : 58);
+            const titleFont = isStory ? 60 : (isPost ? 42 : 50);
+            const lineStep = isStory ? 68 : (isPost ? 48 : 56);
             ctx.save();
             ctx.font = `italic 700 ${titleFont}px Oswald, Impact, sans-serif`;
-            ctx.fillStyle = '#FFFFFF';
+            ctx.fillStyle = theme.titleColor;
             ctx.textBaseline = 'top';
             ctx.textAlign = 'left';
             const titleLines = wrapLines(ctx, (product.name || 'Botines Alta Gama').toUpperCase(), innerW, 2);
@@ -672,38 +825,35 @@
             ctx.restore();
             curY += isPost ? 8 : 14;
 
-            // Colores & Talles
-            const swH = drawColorSwatches(ctx, product, colorsMap, innerX, curY, isPost ? 0.85 : 1.0, innerW);
-            if (swH > 0) curY += swH + (isPost ? 14 : 22);
+            const swH = drawColorSwatches(ctx, product, colorsMap, theme, innerX, curY, isPost ? 0.85 : 1.0, innerW);
+            if (swH > 0) curY += swH + (isPost ? 14 : 20);
 
-            // Especificaciones en Story y Portrait
             if (!isPost && showSpecs && Array.isArray(product.specs) && product.specs.length) {
                 const specsMax = isStory ? 3 : 2;
                 ctx.save();
                 ctx.font = `500 ${isStory ? 22 : 20}px Inter, system-ui, sans-serif`;
                 ctx.textBaseline = 'top';
                 product.specs.slice(0, specsMax).forEach((sp) => {
-                    ctx.fillStyle = '#F5A623';
+                    ctx.fillStyle = theme.accentColor;
                     ctx.fillText('•', innerX, curY);
-                    ctx.fillStyle = '#D4D4D8';
+                    ctx.fillStyle = theme.subTextColor;
                     ctx.fillText(sp, innerX + 24, curY, innerW - 26);
                     curY += isStory ? 34 : 30;
                 });
                 ctx.restore();
             }
 
-            // Footer CTA fijo abajo + Pricing box justo arriba
             const btnH = isPost ? 56 : 70;
-            const btnY = cardY + cardH - btnH - (isPost ? 24 : 34);
+            const btnY = cardY + cardH - btnH - (isPost ? 22 : 34);
             const priceBoxH = Math.round(168 * priceScale);
             const priceY = btnY - priceBoxH - (isPost ? 16 : 24);
 
-            drawPricingBox(ctx, product, cfg, innerX, priceY, innerW, priceScale, showPrice);
+            drawPricingBox(ctx, product, cfg, theme, innerX, priceY, innerW, priceScale, showPrice);
 
-            fillRoundRect(ctx, innerX, btnY, innerW, btnH, btnH / 2, '#F5A623', '#FFB800', 2);
+            fillRoundRect(ctx, innerX, btnY, innerW, btnH, btnH / 2, theme.ctaBg, theme.ctaBorder, 2);
             ctx.save();
             ctx.font = `800 ${isPost ? 18 : 22}px Inter, system-ui, sans-serif`;
-            ctx.fillStyle = '#050505';
+            ctx.fillStyle = theme.ctaText;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(resolvedCta, innerX + innerW / 2, btnY + btnH / 2 + 1, innerW - 40);
@@ -712,10 +862,10 @@
             if (isStory) {
                 ctx.save();
                 ctx.font = '600 20px Inter, system-ui, sans-serif';
-                ctx.fillStyle = '#71717A';
+                ctx.fillStyle = '#A1A1AA';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';
-                ctx.fillText(`BOTINES ALTA GAMA  ·  @${socialUser}`, W / 2, cardY + cardH + 28);
+                ctx.fillText(`BOTINES ALTA GAMA  ·  BAHÍA BLANCA  ·  @${socialUser}`, W / 2, cardY + cardH + 28);
                 ctx.restore();
             }
         }
@@ -723,31 +873,32 @@
         return canvas;
     }
 
-    function canvasToBlob(canvas) {
+    function canvasToBlob(canvas, mimeType = 'image/png', quality = 0.92) {
         return new Promise((resolve, reject) => {
             canvas.toBlob((blob) => {
                 if (blob) resolve(blob);
-                else reject(new Error('No se pudo exportar la placa PNG'));
-            }, 'image/png', 1.0);
+                else reject(new Error('No se pudo exportar la placa'));
+            }, mimeType, quality);
         });
     }
 
-    function makeFileName(product, formatKey) {
+    function makeFileName(product, formatKey, mimeType = 'image/png') {
         const slug = String(product?.name || 'botines-alta-gama')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '')
             .slice(0, 40) || 'producto';
         const preset = PRESETS[formatKey] || PRESETS.story;
-        return `placa-${slug}-${preset.width}x${preset.height}.png`;
+        const ext = mimeType === 'image/jpeg' ? 'jpg' : (mimeType === 'image/webp' ? 'webp' : 'png');
+        return `placa-${slug}-${preset.width}x${preset.height}.${ext}`;
     }
 
-    async function downloadPlaque(canvas, product, formatKey) {
-        const blob = await canvasToBlob(canvas);
+    async function downloadPlaque(canvas, product, formatKey, mimeType = 'image/png', quality = 0.92) {
+        const blob = await canvasToBlob(canvas, mimeType, quality);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = makeFileName(product, formatKey);
+        a.download = makeFileName(product, formatKey, mimeType);
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -760,7 +911,7 @@
             return false;
         }
         try {
-            const blob = await canvasToBlob(canvas);
+            const blob = await canvasToBlob(canvas, 'image/png', 1.0);
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
             return true;
         } catch (e) {
@@ -768,23 +919,41 @@
         }
     }
 
-    function buildDefaultCaption(product, cfg, productUrl) {
+    function buildPlatformCaption(platform, product, cfg, productUrl) {
         const brand = cfg?.nombreTienda || 'BOTINES ALTA GAMA';
         const tr = formatARS(getTransferPrice(product?.listPrice || 0, cfg));
         const lista = formatARS(product?.listPrice || 0);
+        const pct = Math.round(Number(cfg?.transferPct ?? 15));
         const cuotasN = Math.max(1, Number(cfg?.cuotas ?? 6));
         const cuota = formatARS(getInstallmentPrice(product?.listPrice || 0, cfg));
-        const talles = (product?.sizes && product.sizes.length) ? `\n👟 Talles: ${product.sizes.join(' · ')}` : '';
-        return `🔥 ${product?.name || 'Nueva llegada'} en ${brand}!\n💸 Transferencia: ${tr} (-${Math.round(Number(cfg?.transferPct ?? 15))}% OFF)\n💳 ${cuotasN} cuotas s/i de ${cuota} (Lista: ${lista})${talles}\n👉 Pedilo acá: ${productUrl}\n\n#BotinesAltaGama #Futbol #Botines`;
+        const talles = (product?.sizes && product.sizes.length) ? product.sizes.join(' · ') : 'Consultar disponibilidad';
+        const marcaTag = product?.marca ? (' #' + String(product.marca).replace(/[^a-zA-Z0-9]/g, '')) : '';
+        const name = product?.name || 'Botines Alta Gama';
+
+        if (platform === 'whatsapp') {
+            return `🔥 *${name}* en *${brand}*\n💸 Transferencia (-${pct}% OFF): *${tr}*\n💳 ${cuotasN} cuotas sin interés de *${cuota}* (Lista ${lista})\n👟 Talles disponibles: ${talles}\n📍 Bahía Blanca y envíos a todo el país 🇦🇷\n👉 Miralo acá: ${productUrl}`;
+        }
+        if (platform === 'facebook') {
+            return `⚽ ${name} — Nuevo ingreso en ${brand}\n✅ Transferencia: ${tr} (-${pct}% OFF) | ${cuotasN} cuotas s/i de ${cuota}\n👟 Talles: ${talles}\n📍 Bahía Blanca (entregas locales) y envíos en 24hs a toda Argentina.\n📲 Consultas y compra directa acá: ${productUrl}`;
+        }
+        if (platform === 'tiktok') {
+            return `🔥 ¿Viste los ${name}? ${tr} por transferencia (-${pct}% OFF) o ${cuotasN} cuotas s/i de ${cuota} ⚽ Talles: ${talles} 👇 Link en bio y acá: ${productUrl}\n\n#Botines #FutbolBahiaBlanca #BotinesAltaGama${marcaTag}`;
+        }
+        // instagram / default
+        return `🔥 ${name} disponibles en ${brand}!\n💸 Transferencia: ${tr} (-${pct}% OFF)\n💳 ${cuotasN} cuotas s/i de ${cuota} (Lista: ${lista})\n👟 Talles: ${talles}\n📍 Bahía Blanca · Envíos a todo el país\n👉 Pedilo acá: ${productUrl}\n\n#BotinesAltaGama #BotinesBahiaBlanca #FutbolArgentina${marcaTag}`;
+    }
+
+    function buildDefaultCaption(product, cfg, productUrl) {
+        return buildPlatformCaption('instagram', product, cfg, productUrl);
     }
 
     async function shareToNetwork({ network, canvas, product, cfg, caption, productUrl, formatKey, onStatus }) {
         const notify = (msg) => { if (typeof onStatus === 'function') onStatus(msg); };
-        const fileName = makeFileName(product, formatKey);
+        const fileName = makeFileName(product, formatKey, 'image/png');
 
         let pngFile = null;
         try {
-            const blob = await canvasToBlob(canvas);
+            const blob = await canvasToBlob(canvas, 'image/png', 1.0);
             pngFile = new File([blob], fileName, { type: 'image/png' });
         } catch (e) {
             notify('No se pudo generar la imagen PNG.');
@@ -795,14 +964,13 @@
             try { await navigator.clipboard.writeText(caption); return true; } catch (e) { return false; }
         };
 
-        // 1. Intentar Web Share nativo con imagen para "native" o en móviles para IG / WA / FB
         const canShareFiles = Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [pngFile] }));
 
         if (network === 'native') {
             if (canShareFiles) {
                 try {
-                    await navigator.share({ title: product?.name || 'BOTINES ALTA GAMA', text: caption, files: [pngFile] });
-                    notify('Placa compartida desde el dispositivo.');
+                    await navigator.share({ title: product?.name || 'BOTINES ALTA GAMA', text: caption, url: productUrl, files: [pngFile] });
+                    notify('Placa y enlace compartidos desde el dispositivo.');
                     return;
                 } catch (e) {
                     if (e && e.name === 'AbortError') return;
@@ -815,9 +983,9 @@
                     if (e && e.name === 'AbortError') return;
                 }
             }
-            await downloadPlaque(canvas, product, formatKey);
+            await downloadPlaque(canvas, product, formatKey, 'image/jpeg', 0.9);
             await copyCaptionSilent();
-            notify('Placa PNG descargada y texto copiado para compartir.');
+            notify('Placa liviana descargada y texto con link copiado al portapapeles.');
             return;
         }
 
@@ -832,12 +1000,12 @@
                     if (e && e.name === 'AbortError') return;
                 }
             }
-            await downloadPlaque(canvas, product, formatKey);
+            await downloadPlaque(canvas, product, formatKey, 'image/png', 1.0);
             await copyCaptionSilent();
             window.open(network === 'tiktok' ? 'https://www.tiktok.com/upload' : 'https://www.instagram.com/', '_blank');
             notify(network === 'tiktok'
                 ? 'Placa 9:16 descargada y texto copiado. Subila directo en TikTok.'
-                : 'Placa PNG descargada y descripción copiada. Subila en tu Historia, Reel o Post de Instagram.');
+                : 'Placa HD descargada y descripción copiada. Subila en tu Historia, Reel o Post de Instagram.');
             return;
         }
 
@@ -845,8 +1013,8 @@
             const copiedImg = await copyPlaqueImage(canvas);
             window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, '_blank');
             notify(copiedImg
-                ? 'WhatsApp abierto e imagen copiada al portapapeles (pegá con Ctrl+V).'
-                : 'WhatsApp abierto con el mensaje y enlace del producto.');
+                ? 'WhatsApp abierto e imagen copiada (Ctrl+V para enviarla junto al link con vista previa).'
+                : 'WhatsApp abierto con el mensaje y el enlace con previsualización del producto.');
             return;
         }
 
@@ -854,37 +1022,39 @@
             await copyCaptionSilent();
             const copiedImg = await copyPlaqueImage(canvas);
             if (!copiedImg) {
-                await downloadPlaque(canvas, product, formatKey);
+                await downloadPlaque(canvas, product, formatKey, 'image/png', 1.0);
             }
             window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(productUrl)}&quote=${encodeURIComponent(caption)}`, '_blank');
             notify(copiedImg
-                ? 'Facebook abierto e imagen copiada al portapapeles.'
-                : 'Facebook abierto y placa PNG descargada para adjuntar.');
+                ? 'Facebook abierto con previsualización de enlace e imagen copiada.'
+                : 'Facebook abierto con previsualización y placa descargada.');
             return;
         }
 
         if (network === 'x') {
             const copiedImg = await copyPlaqueImage(canvas);
-            const shortTxt = caption.split('\n').slice(0, 4).join('\n');
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shortTxt)}`, '_blank');
+            const tweetText = caption.split('\n').slice(0, 3).join('\n');
+            window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(productUrl)}&text=${encodeURIComponent(tweetText)}`, '_blank');
             notify(copiedImg
-                ? 'X abierto e imagen copiada al portapapeles (pegá con Ctrl+V).'
-                : 'X abierto con la publicación.');
+                ? 'X abierto con enlace e imagen copiada al portapapeles (Ctrl+V).'
+                : 'X abierto con la publicación y vista previa.');
             return;
         }
 
         if (network === 'telegram') {
             window.open(`https://t.me/share/url?url=${encodeURIComponent(productUrl)}&text=${encodeURIComponent(caption)}`, '_blank');
-            notify('Telegram abierto para compartir.');
+            notify('Telegram abierto con vista previa del producto.');
         }
     }
 
     global.PantherPlaqueEngine = {
         PRESETS,
+        THEMES,
         renderPlaque,
         downloadPlaque,
         copyPlaqueImage,
         buildDefaultCaption,
+        buildPlatformCaption,
         shareToNetwork,
     };
 })(window);

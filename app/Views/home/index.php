@@ -18,13 +18,56 @@ $footerText   = $config['footer_texto'] ?? '© 2026 BOTINES ALTA GAMA · Argenti
 $botinesCats = array_values(array_filter($categorias, static fn($c) => $c['tipo'] === 'botines'));
 $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'] === 'ropa'));
 ?>
+<?php
+$seoTitle    = $seoMeta['title'] ?? ($nombreTienda . ' | ' . $subtitulo);
+$seoDesc     = $seoMeta['description'] ?? ($subtitulo . ' en Bahía Blanca y todo el país.');
+$seoKeywords = $seoMeta['keywords'] ?? 'botines bahia blanca, botines nike bahia blanca, botines adidas bahia blanca';
+$seoCanon    = $seoMeta['canonical'] ?? baseUrl('');
+$ogType      = $seoMeta['ogType'] ?? 'website';
+$ogTitle     = $seoMeta['ogTitle'] ?? $seoTitle;
+$ogDesc      = $seoMeta['ogDesc'] ?? $seoDesc;
+$ogImage     = $seoMeta['ogImage'] ?? baseUrl('public/assets/img/panther-logo.png?v=3');
+$jsonLd      = $seoMeta['jsonLd'] ?? null;
+?>
 <!DOCTYPE html>
 <html lang="es" class="dark scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($nombreTienda) ?> | <?= e($subtitulo) ?></title>
+    <title><?= e($seoTitle) ?></title>
+    <meta name="description" content="<?= e($seoDesc) ?>">
+    <meta name="keywords" content="<?= e($seoKeywords) ?>">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="geo.region" content="AR-B">
+    <meta name="geo.placename" content="Bahía Blanca, Buenos Aires, Argentina">
+    <meta name="geo.position" content="-38.7183;-62.2663">
+    <meta name="ICBM" content="-38.7183, -62.2663">
+    <link rel="canonical" href="<?= e($seoCanon) ?>">
     <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png?v=3">
+
+    <!-- Open Graph / WhatsApp / Facebook / Telegram -->
+    <meta property="og:locale" content="es_AR">
+    <meta property="og:type" content="<?= e($ogType) ?>">
+    <meta property="og:site_name" content="<?= e($nombreTienda) ?>">
+    <meta property="og:title" content="<?= e($ogTitle) ?>">
+    <meta property="og:description" content="<?= e($ogDesc) ?>">
+    <meta property="og:url" content="<?= e($seoCanon) ?>">
+    <meta property="og:image" content="<?= e($ogImage) ?>">
+    <meta property="og:image:alt" content="<?= e($ogTitle) ?>">
+    <?php if (!empty($seoMeta['isProduct']) && !empty($seoMeta['priceAmount'])): ?>
+        <meta property="product:price:amount" content="<?= e($seoMeta['priceAmount']) ?>">
+        <meta property="product:price:currency" content="ARS">
+    <?php endif; ?>
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= e($ogTitle) ?>">
+    <meta name="twitter:description" content="<?= e($ogDesc) ?>">
+    <meta name="twitter:image" content="<?= e($ogImage) ?>">
+
+    <?php if (!empty($jsonLd)): ?>
+        <script type="application/ld+json"><?= json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+    <?php endif; ?>
 
     <!-- Google Fonts: Syne, Oswald & Inter -->
     <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
@@ -791,6 +834,13 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                         <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">16:9 Banner</button>
                     </div>
 
+                    <div class="flex flex-wrap gap-1.5" id="store-plaque-themes">
+                        <button type="button" data-theme="obsidian" onclick="selectStorePlaqueTheme('obsidian')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🖤 Obsidian Oro</button>
+                        <button type="button" data-theme="bahia" onclick="selectStorePlaqueTheme('bahia')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">⚡ Bahía Azul</button>
+                        <button type="button" data-theme="flash" onclick="selectStorePlaqueTheme('flash')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🔥 Flash</button>
+                        <button type="button" data-theme="clean" onclick="selectStorePlaqueTheme('clean')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🤍 Blanco Pro</button>
+                    </div>
+
                     <div id="store-plaque-gallery" class="hidden flex gap-1.5 overflow-x-auto pb-1"></div>
 
                     <div class="flex items-center justify-between gap-2 text-[11px] bg-pureBlack border border-pantherBorder rounded-xl px-3 py-1.5">
@@ -824,12 +874,13 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                         <button type="button" onclick="shareStoreNetwork('telegram')" class="py-2 rounded-xl bg-[#229ED9]/20 border border-[#229ED9]/40 text-xs font-semibold text-white">✈️ Telegram</button>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <button type="button" onclick="downloadStorePlaque()" class="py-2.5 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-bold text-xs uppercase transition">⬇ Descargar PNG HD</button>
-                        <button type="button" onclick="copyStorePlaqueImg()" class="py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-bold text-xs uppercase transition">🖼️ Copiar Imagen</button>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button type="button" onclick="downloadStorePlaque('image/png')" class="py-2.5 px-2 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-bold text-[11px] uppercase transition">⬇ PNG HD</button>
+                        <button type="button" onclick="downloadStorePlaque('image/jpeg')" class="py-2.5 px-2 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/40 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">⚡ JPG Liviano</button>
+                        <button type="button" onclick="copyStorePlaqueImg()" class="py-2.5 px-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-bold text-[11px] uppercase transition">🖼️ Copiar Img</button>
                     </div>
 
-                    <button type="button" onclick="copyShareLink()" class="w-full py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-300 hover:text-amberBright font-semibold text-xs uppercase tracking-wider transition">🔗 Copiar Enlace del Producto</button>
+                    <button type="button" onclick="copyShareLink()" class="w-full py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-300 hover:text-amberBright font-semibold text-xs uppercase tracking-wider transition">🔗 Copiar Enlace con Vista Previa</button>
                 </div>
             </div>
         </div>
@@ -1260,8 +1311,8 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
             <div class="space-y-3">
                 <div id="footer-logo-slot" class="flex items-center gap-3"></div>
-                <p class="text-zinc-400 leading-relaxed"><?= e($subtitulo) ?>. Control de calidad profesional, entregas rápidas en toda Argentina y asesoramiento personalizado.</p>
-                <p class="text-[11px] font-mono text-amberGold">@<?= e($usuarioSocial) ?></p>
+                <p class="text-zinc-400 leading-relaxed"><?= e($subtitulo) ?>. Especialistas en botines Nike, Adidas, Puma e indumentaria oficial en Bahía Blanca, con envíos a toda Argentina.</p>
+                <p class="text-[11px] font-mono text-amberGold">@<?= e($usuarioSocial) ?> · Bahía Blanca, AR</p>
             </div>
 
             <div class="space-y-2">
@@ -1297,9 +1348,10 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=3"></script>
+    <script src="public/assets/js/social-plaque.js?v=4"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
+        const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
         const CFG = BOOT.config || {};
         const WA_PHONE = CFG.waPhone || '5491155443322';
 
@@ -1337,7 +1389,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             promoCode: '', promoPct: 0, customShippingCost: null,
             reelFilter: 'Todos', activeReelIdx: 0, reelPlaying: true, reelSpeed: 1, reelMuted: false, reelSelectedSize: '', reelTimer: null, reelProgress: 0, lastTapTime: 0, touchStartY: 0,
             activeProduct: null, modalColor: null, modalSize: null, modalQty: 1, modalImgIdx: 0, touchZoomed: false,
-            shareProductId: null,
+            shareProductId: null, shareTheme: 'obsidian',
             payMethod: CFG.mpActivo ? 'mp' : 'transfer', mpInstallments: CFG.cuotas || 6, mpSubTab: 'card', receiptFile: null, lastOrderInfo: null
         };
 
@@ -1390,11 +1442,20 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             updateCartUI();
             setupEvents();
 
-            if (window.location.hash && window.location.hash.startsWith('#producto-')) {
-                const pid = window.location.hash.replace('#producto-', '');
-                if (PRODUCTS.some(p => p.id === pid)) {
-                    setTimeout(() => { dismissSplash(); openProductModal(pid); }, 300);
-                }
+            const urlParams = new URLSearchParams(window.location.search);
+            const qpId = urlParams.get('producto') || urlParams.get('p') || '';
+            let targetProdId = INITIAL_SHARED_PRODUCT_ID || '';
+            if (!targetProdId && qpId) {
+                const match = PRODUCTS.find(p => String(p.id) === String(qpId) || String(p.dbId) === String(qpId));
+                if (match) targetProdId = match.id;
+            }
+            if (!targetProdId && window.location.hash && window.location.hash.startsWith('#producto-')) {
+                const hid = window.location.hash.replace('#producto-', '');
+                const match = PRODUCTS.find(p => String(p.id) === String(hid) || String(p.dbId) === String(hid));
+                if (match) targetProdId = match.id;
+            }
+            if (targetProdId && PRODUCTS.some(p => p.id === targetProdId)) {
+                setTimeout(() => { dismissSplash(); openProductModal(targetProdId); }, 250);
             }
         });
 
@@ -1549,13 +1610,20 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 const idx = REELS.findIndex(x => x.id === r.id);
                 const p = PRODUCTS.find(x => x.id === r.productId);
                 if (!p) return '';
+                const bgSrc = r.img || (p.images && p.images[0]) || '';
+                const mediaHtml = bgSrc
+                    ? `<img src="${bgSrc}" loading="lazy" decoding="async" alt="${p.name}" onerror="this.style.opacity='0.2'" class="reel-bg-img absolute inset-0 w-full h-full object-cover">`
+                    : (r.video ? `<video src="${r.video}#t=0.2" muted playsinline preload="metadata" class="reel-bg-img absolute inset-0 w-full h-full object-cover"></video>` : '');
                 return `
                     <article onclick="openReelModal(${idx})" class="reel-card snap-start shrink-0 w-[62vw] sm:w-[220px] lg:w-[230px] aspect-[9/16] relative rounded-2xl overflow-hidden bg-pantherCard border border-pantherBorder hover:border-amberGold/70 cursor-pointer group">
-                        <img src="${r.img}" alt="${p.name}" onerror="this.style.opacity='0.2'" class="reel-bg-img absolute inset-0 w-full h-full object-cover">
+                        ${mediaHtml}
                         <div class="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/92"></div>
                         <div class="relative z-10 p-3 flex items-center justify-between gap-1">
                             <span class="px-2 py-0.5 rounded bg-black/65 border border-white/15 text-[8px] font-bold uppercase text-amberBright truncate">${r.category}</span>
-                            <span class="px-1.5 py-0.5 rounded bg-black/65 text-[9px] text-white">${r.duration}</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${r.video ? '<span class="px-1.5 py-0.5 rounded bg-emeraldDeal text-pureBlack text-[8px] font-extrabold uppercase">VIDEO</span>' : ''}
+                                <span class="px-1.5 py-0.5 rounded bg-black/65 text-[9px] text-white">${r.duration}</span>
+                            </div>
                         </div>
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <div class="w-11 h-11 rounded-full bg-black/55 border border-white/25 flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-amberGold group-hover:text-pureBlack transition-all">▶</div>
@@ -1665,12 +1733,23 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
         function jumpToReel(i) { state.activeReelIdx = i; updateReelModalContent(); startReelTimer(); }
         function startReelTimer() {
             clearInterval(state.reelTimer); state.reelProgress = 0; updatePlayPauseIcons();
+            const vid = document.getElementById('reel-modal-video');
+            if (vid) {
+                vid.loop = REELS.length <= 1;
+                vid.onended = () => { if (state.reelPlaying && REELS.length > 1) nextReel(); };
+            }
             state.reelTimer = setInterval(() => {
                 if (!state.reelPlaying || !REELS.length) return;
-                state.reelProgress += (100 / 60) * state.reelSpeed;
+                if (vid && !vid.classList.contains('hidden')) {
+                    if (vid.duration && Number.isFinite(vid.duration) && vid.duration > 0) {
+                        state.reelProgress = (vid.currentTime / vid.duration) * 100;
+                    }
+                } else {
+                    state.reelProgress += (100 / 60) * state.reelSpeed;
+                }
                 const bar = document.getElementById(`reel-bar-${state.activeReelIdx}`);
                 if (bar) bar.style.width = `${Math.min(100, state.reelProgress)}%`;
-                if (state.reelProgress >= 100) nextReel();
+                if (state.reelProgress >= 100 && (!vid || vid.classList.contains('hidden'))) nextReel();
             }, 100);
         }
         function cycleReelSpeed() {
@@ -2041,6 +2120,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
         function openShareModal(pid) {
             state.shareProductId = pid;
             state.shareFormat = state.shareFormat || 'story';
+            state.shareTheme = state.shareTheme || 'obsidian';
             state.shareFit = state.shareFit || 'contain';
             const p = PRODUCTS.find(x => x.id === pid);
             state.shareImageUrl = (p && p.images && p.images[0]) ? p.images[0] : '';
@@ -2048,6 +2128,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             renderStorePlaqueGallery(p);
             document.getElementById('share-modal').classList.remove('hidden');
             setStorePlaqueFit(state.shareFit, false);
+            selectStorePlaqueTheme(state.shareTheme, false);
             selectStorePlaqueFormat(state.shareFormat, true);
         }
         function closeShareModal() { document.getElementById('share-modal').classList.add('hidden'); }
@@ -2073,13 +2154,25 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             renderStorePlaqueGallery(p);
             renderStorePlaque();
         }
-        function getSharePayload() {
-            const p = PRODUCTS.find(x => x.id === state.shareProductId) || { id: '', name: CFG.nombreTienda, listPrice: 0, images: [], badges: [], specs: [], colors: [], sizes: [] };
-            const url = `${window.location.href.split('#')[0]}#producto-${p.id}`;
+        function getSharePayload(network = 'instagram') {
+            const p = PRODUCTS.find(x => x.id === state.shareProductId) || { id: '', dbId: 0, name: CFG.nombreTienda, listPrice: 0, images: [], badges: [], specs: [], colors: [], sizes: [] };
+            const baseOrigin = window.location.origin + window.location.pathname;
+            const pidNum = p.dbId || p.id;
+            const url = pidNum ? `${baseOrigin}?producto=${encodeURIComponent(pidNum)}` : baseOrigin;
             const text = window.PantherPlaqueEngine
-                ? PantherPlaqueEngine.buildDefaultCaption(p, CFG, url)
+                ? PantherPlaqueEngine.buildPlatformCaption(network, p, CFG, url)
                 : `Mirá *${p.name}* en ${CFG.nombreTienda}\n${url}`;
             return { p, url, text };
+        }
+        function selectStorePlaqueTheme(themeKey, doRender = true) {
+            state.shareTheme = themeKey;
+            document.querySelectorAll('#store-plaque-themes .store-theme-btn').forEach((btn) => {
+                const active = btn.dataset.theme === themeKey;
+                btn.className = `store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold transition ${active
+                    ? 'bg-amberGold text-pureBlack border-amberBright'
+                    : 'bg-pureBlack text-zinc-300 border-pantherBorder hover:border-amberGold'}`;
+            });
+            if (doRender) renderStorePlaque();
         }
         function selectStorePlaqueFormat(fmt, doRender = true) {
             state.shareFormat = fmt;
@@ -2110,6 +2203,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 cfg: CFG,
                 colorsMap: COLORS_MAP,
                 formatKey: state.shareFormat || 'story',
+                themeKey: state.shareTheme || 'obsidian',
                 imageUrl: state.shareImageUrl || '',
                 fitMode: state.shareFit || 'contain',
                 zoom: 1,
@@ -2117,17 +2211,19 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 watermarkLogo: true,
                 showPrice: true,
                 showSpecs: true,
+                showLocationBadge: true,
             }).catch(() => {
                 showToast('No se pudo generar la placa para este producto.');
             });
             return state.shareRenderPromise;
         }
-        async function downloadStorePlaque() {
+        async function downloadStorePlaque(mimeType = 'image/png') {
             if (!window.PantherPlaqueEngine) return;
             await (state.shareRenderPromise || Promise.resolve());
             const { p } = getSharePayload();
-            await PantherPlaqueEngine.downloadPlaque(document.getElementById('store-plaque-canvas'), p, state.shareFormat || 'story');
-            showToast('Placa PNG HD descargada');
+            const quality = mimeType === 'image/jpeg' ? 0.88 : 1.0;
+            await PantherPlaqueEngine.downloadPlaque(document.getElementById('store-plaque-canvas'), p, state.shareFormat || 'story', mimeType, quality);
+            showToast(mimeType === 'image/jpeg' ? 'Placa JPG liviana descargada' : 'Placa PNG HD descargada');
         }
         async function copyStorePlaqueImg() {
             if (!window.PantherPlaqueEngine) return;
@@ -2137,7 +2233,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
         }
         async function shareStoreNetwork(net) {
             await (state.shareRenderPromise || Promise.resolve());
-            const { p, url, text } = getSharePayload();
+            const { p, url, text } = getSharePayload(net);
             if (window.PantherPlaqueEngine) {
                 await PantherPlaqueEngine.shareToNetwork({
                     network: net,

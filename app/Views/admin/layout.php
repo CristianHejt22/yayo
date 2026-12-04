@@ -166,6 +166,7 @@
         </main>
     </div>
 
+    <script src="public/assets/js/media-optimizer.js?v=1"></script>
     <script>
         function toggleAdminSidebar(open) {
             const sb = document.getElementById('admin-sidebar');

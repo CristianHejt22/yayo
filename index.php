@@ -46,11 +46,20 @@ require_once 'core/Helpers.php';
 require_once 'core/DbSessionHandler.php';
 require_once 'core/Controller.php';
 
+if ($reqUriPath === '/sitemap.xml') {
+    $_GET['c'] = 'Home';
+    $_GET['a'] = 'sitemap';
+} elseif ($reqUriPath === '/robots.txt') {
+    $_GET['c'] = 'Home';
+    $_GET['a'] = 'robots';
+}
+
 $controller = isset($_GET['c']) ? preg_replace('/[^a-zA-Z0-9]/', '', $_GET['c']) : 'Home';
 $action     = isset($_GET['a']) ? preg_replace('/[^a-zA-Z0-9_]/', '', $_GET['a']) : 'index';
 
-// Compresión HTTP gzip en vistas HTML/JSON (no en streams binarios media/media_proxy)
-$isBinaryMediaAction = ($controller === 'Home' && ($action === 'media' || $action === 'media_proxy'));
+// Compresión HTTP gzip en vistas HTML/JSON (no en streams binarios media/media_proxy ni bots XML/TXT)
+$isBinaryMediaAction = ($controller === 'Home' && in_array($action, ['media', 'media_proxy'], true));
+$isStatelessBotRoute = ($controller === 'Home' && in_array($action, ['media', 'media_proxy', 'sitemap', 'robots'], true));
 if (
     !$isBinaryMediaAction
     && !headers_sent()
@@ -62,7 +71,7 @@ if (
 }
 
 // Registrar sesión persistente en BD sin consultas previas SHOW TABLES (elimina round-trip extra)
-if (!$isBinaryMediaAction) {
+if (!$isStatelessBotRoute) {
     $dbBoot = (new Database())->tryConnect();
     if ($dbBoot !== null) {
         session_set_save_handler(new DbSessionHandler($dbBoot), true);

@@ -512,70 +512,23 @@ $currTipo  = $producto['tipo'] ?? 'botines';
         });
     }
 
-    async function optimizeLargeImageFile(file, maxBytes = 900 * 1024, maxDim = 1600) {
-        if (!file || file.size <= maxBytes || file.type === 'image/gif' || !file.type.startsWith('image/')) {
-            return file;
-        }
-        try {
-            const dataUrl = await new Promise((res, rej) => {
-                const r = new FileReader();
-                r.onload = () => res(r.result);
-                r.onerror = rej;
-                r.readAsDataURL(file);
-            });
-            const img = await new Promise((res, rej) => {
-                const i = new Image();
-                i.onload = () => res(i);
-                i.onerror = rej;
-                i.src = dataUrl;
-            });
-            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const outType = (file.type === 'image/png' || file.type === 'image/webp') ? 'image/webp' : 'image/jpeg';
-            const outExt = outType === 'image/webp' ? '.webp' : '.jpg';
-            const blob = await new Promise((res) => canvas.toBlob(res, outType, 0.86));
-            if (!blob || blob.size >= file.size) return file;
-            const newName = file.name.replace(/\.[^.]+$/, '') + outExt;
-            return new File([blob], newName, { type: outType, lastModified: Date.now() });
-        } catch (e) {
-            return file;
-        }
-    }
-
     (function bindProductFormSubmit() {
         const form = document.getElementById('product-main-form');
         if (!form) return;
         let optimizedDone = false;
         form.addEventListener('submit', async (e) => {
-            if (optimizedDone || typeof DataTransfer === 'undefined') return;
+            if (optimizedDone || !window.BagMediaOptimizer) return;
             const mainInp = document.getElementById('img-file-input');
             const galInp = document.getElementById('gal-files-input');
-            const allFiles = [
-                ...(mainInp && mainInp.files ? Array.from(mainInp.files) : []),
-                ...(galInp && galInp.files ? Array.from(galInp.files) : []),
-            ];
-            if (!allFiles.some(f => f.size > 900 * 1024 && f.type !== 'image/gif')) return;
+            const needsOpt = [mainInp, galInp].some((inp) => inp && inp.files && Array.from(inp.files).some(f => f.size > 380 * 1024 && f.type !== 'image/gif'));
+            if (!needsOpt) return;
 
             e.preventDefault();
             const btn = document.getElementById('product-submit-btn');
             if (btn) { btn.disabled = true; btn.textContent = 'OPTIMIZANDO IMÁGENES...'; }
             try {
-                if (mainInp && mainInp.files && mainInp.files.length) {
-                    const dt = new DataTransfer();
-                    dt.items.add(await optimizeLargeImageFile(mainInp.files[0]));
-                    mainInp.files = dt.files;
-                }
-                if (galInp && galInp.files && galInp.files.length) {
-                    const dt = new DataTransfer();
-                    for (const f of Array.from(galInp.files)) {
-                        dt.items.add(await optimizeLargeImageFile(f));
-                    }
-                    galInp.files = dt.files;
-                }
+                if (mainInp && mainInp.files && mainInp.files.length) await BagMediaOptimizer.optimizeInput(mainInp);
+                if (galInp && galInp.files && galInp.files.length) await BagMediaOptimizer.optimizeInput(galInp);
             } finally {
                 optimizedDone = true;
                 form.submit();

@@ -149,31 +149,39 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
 
             <?php if (isServerless()): ?>
                 <div class="p-3 rounded-xl bg-amberGold/10 border border-amberGold/40 text-xs text-amberBright">
-                    Modo producción Vercel detectado: usá <strong>URLs de imagen</strong> (ImgBB, Cloudinary, S3, Unsplash), ya que Vercel no conserva archivos subidos al disco local.
+                    Modo producción Vercel activo: podés subir imágenes directamente (se guardan en la Base de Datos Cloud hasta 4 MB) o pegar URLs externas (ImgBB, Cloudinary, S3, Unsplash).
                 </div>
             <?php endif; ?>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Subir Archivo Principal</label>
-                    <input type="file" name="imagen_file" accept="image/*" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-zinc-300">
+                    <input type="file" name="imagen_file" id="img-file-input" accept="image/*" onchange="previewLocalMainFile(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-zinc-300">
                     <p class="text-[10px] text-zinc-500 mt-1">Se prioriza el archivo subido sobre la URL si elegís ambos.</p>
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">O pegar URL de Imagen Principal</label>
                     <input type="text" name="imagen_url" id="img-url-input" value="<?= e($producto['imagen_principal'] ?? '') ?>" placeholder="https://images.unsplash.com/..."
-                           oninput="document.getElementById('main-img-preview').src = this.value"
+                           oninput="previewMainImgUrl(this.value)"
                            class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amberGold">
                 </div>
             </div>
 
             <?php $currImg = resolveMediaUrl($producto['imagen_principal'] ?? ''); ?>
-            <div class="flex items-center gap-4 p-3 rounded-2xl bg-pureBlack border border-pantherBorder">
-                <img id="main-img-preview" src="<?= e($currImg) ?>" onerror="this.style.opacity='0.2'" class="w-20 h-20 rounded-xl object-cover bg-pantherCard shrink-0">
-                <div class="text-xs text-zinc-400">
-                    <p class="font-bold text-white">Vista previa Imagen Principal</p>
-                    <p class="text-[11px] truncate max-w-md"><?= e($currImg ?: 'Sin imagen asignada aún') ?></p>
+            <div class="flex flex-wrap items-center justify-between gap-4 p-3 rounded-2xl bg-pureBlack border border-pantherBorder">
+                <div class="flex items-center gap-4 min-w-0">
+                    <img id="main-img-preview" src="<?= e($currImg) ?>" onload="this.style.opacity='1'" onerror="this.style.opacity='0.2'" class="w-20 h-20 rounded-xl object-contain bg-pantherCard shrink-0 border border-pantherBorder">
+                    <div class="text-xs text-zinc-400 min-w-0">
+                        <p class="font-bold text-white">Vista previa Imagen Principal</p>
+                        <p id="main-img-label" class="text-[11px] truncate max-w-md"><?= e($currImg ?: 'Sin imagen asignada aún') ?></p>
+                    </div>
                 </div>
+                <?php if ($isEdit && $currImg !== ''): ?>
+                    <label class="flex items-center gap-2 text-[11px] text-red-400 cursor-pointer shrink-0">
+                        <input type="checkbox" name="remove_imagen_principal" value="1" class="accent-red-500">
+                        <span>Quitar imagen actual</span>
+                    </label>
+                <?php endif; ?>
             </div>
 
             <?php if (!empty($imagenes)): ?>
@@ -290,6 +298,26 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
             const match = opt.dataset.tipo === tipo;
             opt.classList.toggle('text-zinc-500', !match);
         });
+    }
+
+    function previewMainImgUrl(val) {
+        const img = document.getElementById('main-img-preview');
+        const lbl = document.getElementById('main-img-label');
+        const clean = (val || '').trim();
+        img.src = clean;
+        lbl.textContent = clean || 'Sin imagen asignada aún';
+    }
+
+    function previewLocalMainFile(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            document.getElementById('main-img-preview').src = e.target.result;
+            document.getElementById('main-img-preview').style.opacity = '1';
+            document.getElementById('main-img-label').textContent = 'Archivo seleccionado: ' + file.name;
+        };
+        reader.readAsDataURL(file);
     }
 
     updatePricePreview();

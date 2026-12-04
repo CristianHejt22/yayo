@@ -68,29 +68,36 @@ $studioBoot = [
                 </select>
             </div>
 
-            <!-- Fotos de galería del producto -->
-            <div id="admin-plaque-gallery-wrap">
-                <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 mb-2">Foto del producto</label>
-                <div id="admin-plaque-gallery" class="flex gap-2 overflow-x-auto pb-1"></div>
+            <!-- Fotos de galería del producto + carga rápida de foto local -->
+            <div class="space-y-2">
+                <div id="admin-plaque-gallery-wrap">
+                    <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 mb-2">Foto del producto</label>
+                    <div id="admin-plaque-gallery" class="flex gap-2 overflow-x-auto pb-1"></div>
+                </div>
+                <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-pureBlack border border-dashed border-pantherBorder hover:border-amberGold cursor-pointer text-[11px] text-zinc-300">
+                    <span>📷 Usar foto propia desde tu dispositivo</span>
+                    <span class="px-2 py-0.5 rounded bg-pantherCard text-amberBright font-bold text-[10px]">Elegir archivo</span>
+                    <input type="file" id="admin-custom-photo" accept="image/*" onchange="uploadTempPlaquePhoto(this)" class="hidden">
+                </label>
             </div>
 
             <!-- Formatos -->
             <div>
                 <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold mb-2">2. Tamaño / Formato Social</label>
                 <div class="grid grid-cols-2 gap-2" id="admin-plaque-formats">
-                    <button type="button" data-format="story" onclick="selectAdminFormat('story')" class="fmt-btn p-2.5 rounded-xl border text-left transition">
+                    <button type="button" data-format="story" onclick="selectAdminFormat('story')" class="fmt-btn p-2.5 rounded-xl border text-left">
                         <p class="font-bold text-xs">📱 Historia / Reel (9:16)</p>
                         <p class="text-[10px] opacity-75">1080 × 1920 px · IG/TikTok/WA</p>
                     </button>
-                    <button type="button" data-format="portrait" onclick="selectAdminFormat('portrait')" class="fmt-btn p-2.5 rounded-xl border text-left transition">
+                    <button type="button" data-format="portrait" onclick="selectAdminFormat('portrait')" class="fmt-btn p-2.5 rounded-xl border text-left">
                         <p class="font-bold text-xs">📸 Post Vertical (4:5)</p>
                         <p class="text-[10px] opacity-75">1080 × 1350 px · IG Feed Pro</p>
                     </button>
-                    <button type="button" data-format="post" onclick="selectAdminFormat('post')" class="fmt-btn p-2.5 rounded-xl border text-left transition">
+                    <button type="button" data-format="post" onclick="selectAdminFormat('post')" class="fmt-btn p-2.5 rounded-xl border text-left">
                         <p class="font-bold text-xs">🟩 Post Cuadrado (1:1)</p>
                         <p class="text-[10px] opacity-75">1080 × 1080 px · IG / FB / WA</p>
                     </button>
-                    <button type="button" data-format="landscape" onclick="selectAdminFormat('landscape')" class="fmt-btn p-2.5 rounded-xl border text-left transition">
+                    <button type="button" data-format="landscape" onclick="selectAdminFormat('landscape')" class="fmt-btn p-2.5 rounded-xl border text-left">
                         <p class="font-bold text-xs">🖼️ Banner / Portada (16:9)</p>
                         <p class="text-[10px] opacity-75">1920 × 1080 px · FB / X / Web</p>
                     </button>
@@ -186,13 +193,15 @@ $studioBoot = [
         </div>
     </div>
 
-    <script src="public/assets/js/social-plaque.js?v=1"></script>
+    <script src="public/assets/js/social-plaque.js?v=2"></script>
     <script>
         const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
         const plaqueState = {
             formatKey: 'story',
             fitMode: 'contain',
             imageUrl: '',
+            customPhotoUrl: '',
+            renderPromise: Promise.resolve(),
         };
 
         function getActiveAdminProduct() {
@@ -211,9 +220,26 @@ $studioBoot = [
             el.classList.remove('hidden');
         }
 
+        function uploadTempPlaquePhoto(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                plaqueState.customPhotoUrl = e.target.result;
+                plaqueState.imageUrl = plaqueState.customPhotoUrl;
+                renderAdminGallery();
+                renderAdminPlaque();
+                showAdminStatus('Foto local cargada en la vista previa de placa.');
+            };
+            reader.readAsDataURL(file);
+        }
+
         function renderAdminGallery() {
             const p = getActiveAdminProduct();
-            const imgs = (p && p.images) ? p.images : [];
+            const imgs = [...((p && p.images) ? p.images : [])];
+            if (plaqueState.customPhotoUrl && !imgs.includes(plaqueState.customPhotoUrl)) {
+                imgs.unshift(plaqueState.customPhotoUrl);
+            }
             const wrap = document.getElementById('admin-plaque-gallery-wrap');
             const box = document.getElementById('admin-plaque-gallery');
             if (!imgs.length) {
@@ -267,51 +293,56 @@ $studioBoot = [
         }
 
         function onAdminProductChange() {
+            plaqueState.customPhotoUrl = '';
             plaqueState.imageUrl = '';
+            const customInp = document.getElementById('admin-custom-photo');
+            if (customInp) customInp.value = '';
             renderAdminGallery();
             resetAdminCaption();
             renderAdminPlaque();
         }
 
-        async function renderAdminPlaque() {
+        function renderAdminPlaque() {
             const p = getActiveAdminProduct();
-            if (!p) return;
+            if (!p) return Promise.resolve();
             const zoomPct = Number(document.getElementById('admin-plaque-zoom').value || 100);
             document.getElementById('admin-zoom-val').textContent = `${zoomPct}%`;
             const ind = document.getElementById('admin-rendering-ind');
             ind.classList.remove('hidden');
-            try {
-                await PantherPlaqueEngine.renderPlaque(document.getElementById('admin-plaque-canvas'), {
-                    product: p,
-                    cfg: STUDIO.config,
-                    colorsMap: STUDIO.colorsMap,
-                    formatKey: plaqueState.formatKey,
-                    imageUrl: plaqueState.imageUrl,
-                    fitMode: plaqueState.fitMode,
-                    zoom: zoomPct / 100,
-                    ctaText: document.getElementById('admin-plaque-cta').value,
-                    showLogo: document.getElementById('admin-opt-logo').checked,
-                    watermarkLogo: document.getElementById('admin-opt-watermark').checked,
-                    showPrice: document.getElementById('admin-opt-price').checked,
-                    showSpecs: document.getElementById('admin-opt-specs').checked,
-                });
-            } finally {
+            plaqueState.renderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('admin-plaque-canvas'), {
+                product: p,
+                cfg: STUDIO.config,
+                colorsMap: STUDIO.colorsMap,
+                formatKey: plaqueState.formatKey,
+                imageUrl: plaqueState.imageUrl,
+                fitMode: plaqueState.fitMode,
+                zoom: zoomPct / 100,
+                ctaText: document.getElementById('admin-plaque-cta').value,
+                showLogo: document.getElementById('admin-opt-logo').checked,
+                watermarkLogo: document.getElementById('admin-opt-watermark').checked,
+                showPrice: document.getElementById('admin-opt-price').checked,
+                showSpecs: document.getElementById('admin-opt-specs').checked,
+            }).finally(() => {
                 ind.classList.add('hidden');
-            }
+            });
+            return plaqueState.renderPromise;
         }
 
         async function downloadAdminPlaque() {
+            await plaqueState.renderPromise;
             const p = getActiveAdminProduct();
             await PantherPlaqueEngine.downloadPlaque(document.getElementById('admin-plaque-canvas'), p, plaqueState.formatKey);
             showAdminStatus('Placa HD descargada lista para publicar.');
         }
 
         async function copyAdminPlaque() {
+            await plaqueState.renderPromise;
             const ok = await PantherPlaqueEngine.copyPlaqueImage(document.getElementById('admin-plaque-canvas'));
             showAdminStatus(ok ? 'Imagen copiada al portapapeles.' : 'Tu navegador no permite copiar imágenes directas; usá Descargar PNG HD.');
         }
 
         async function shareAdminNetwork(net) {
+            await plaqueState.renderPromise;
             const p = getActiveAdminProduct();
             const caption = document.getElementById('admin-plaque-caption').value;
             await PantherPlaqueEngine.shareToNetwork({

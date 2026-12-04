@@ -41,7 +41,7 @@ function resolveMediaUrl(?string $path): string {
     if ($path === '') {
         return '';
     }
-    if (preg_match('#^(https?://|data:|/)#i', $path)) {
+    if (preg_match('#^(https?://|data:|/|\?c=)#i', $path)) {
         return $path;
     }
     if (strpos($path, 'public/') === 0) {
@@ -59,37 +59,126 @@ function isServerless(): bool {
     return false;
 }
 
-function uploadMediaFile(array $fileInput, string $subdir, array $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']): ?string {
-    if (empty($fileInput['name']) || ($fileInput['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+function storeMediaInDatabase(string $tmpFile, string $origName, string $ext, ?string &$errorMsg = null): ?string {
+    $bytes = @file_get_contents($tmpFile);
+    if ($bytes === false || $bytes === '') {
+        $errorMsg = 'No se pudo leer el archivo subido.';
+        return null;
+    }
+    if (strlen($bytes) > 4 * 1024 * 1024) {
+        $errorMsg = 'La imagen supera los 4 MB permitidos para guardado en base de datos.';
         return null;
     }
 
-    if (isServerless() && !is_writable('public')) {
+    $mimeMap = [
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png'  => 'image/png',
+        'webp' => 'image/webp',
+        'gif'  => 'image/gif',
+        'avif' => 'image/avif',
+        'pdf'  => 'application/pdf',
+        'mp4'  => 'video/mp4',
+        'webm' => 'video/webm',
+        'mov'  => 'video/quicktime',
+    ];
+    $mime = $mimeMap[$ext] ?? 'application/octet-stream';
+    if (function_exists('finfo_open')) {
+        $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $detected = @finfo_file($finfo, $tmpFile);
+            @finfo_close($finfo);
+            if (is_string($detected) && $detected !== '' && $detected !== 'application/octet-stream') {
+                $mime = $detected;
+            }
+        }
+    }
+
+    if (!class_exists('Database')) {
+        $errorMsg = 'Servicio de base de datos no disponible para multimedia.';
+        return null;
+    }
+
+    $pdo = (new Database())->tryConnect();
+    if ($pdo === null) {
+        $errorMsg = 'No hay conexión a la base de datos para guardar el archivo.';
+        return null;
+    }
+
+    try {
+        Database::ensureSchemaUpgrades($pdo);
+        $safeBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($origName));
+        $safeBase = substr($safeBase ?: ('archivo.' . $ext), 0, 160);
+
+        $stmt = $pdo->prepare('INSERT INTO media_assets (nombre_archivo, mime_type, size_bytes, contenido) VALUES (:nom, :mime, :sz, :bin)');
+        $stmt->bindValue(':nom', $safeBase, PDO::PARAM_STR);
+        $stmt->bindValue(':mime', $mime, PDO::PARAM_STR);
+        $stmt->bindValue(':sz', strlen($bytes), PDO::PARAM_INT);
+        $stmt->bindValue(':bin', $bytes, PDO::PARAM_LOB);
+        $stmt->execute();
+
+        $id = (int)$pdo->lastInsertId();
+        return $id > 0 ? '?c=Home&a=media&id=' . $id : null;
+    } catch (Throwable $e) {
+        $errorMsg = 'Error al guardar archivo en BD: ' . $e->getMessage();
+        return null;
+    }
+}
+
+function uploadMediaFile(
+    array $fileInput,
+    string $subdir,
+    array $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'],
+    ?string &$errorMsg = null
+): ?string {
+    $errCode = (int)($fileInput['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($errCode === UPLOAD_ERR_NO_FILE || empty($fileInput['name'])) {
+        return null;
+    }
+
+    if ($errCode !== UPLOAD_ERR_OK) {
+        $errorMsg = ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE)
+            ? 'El archivo supera el tamaño máximo permitido por PHP (' . ini_get('upload_max_filesize') . ').'
+            : 'Error al subir archivo (código ' . $errCode . ').';
+        return null;
+    }
+
+    if (empty($fileInput['tmp_name']) || !is_uploaded_file($fileInput['tmp_name'])) {
+        $errorMsg = 'Archivo temporal inválido.';
         return null;
     }
 
     $ext = strtolower(pathinfo($fileInput['name'], PATHINFO_EXTENSION));
     if (!in_array($ext, $allowedExts, true)) {
+        $errorMsg = 'Formato no permitido (.' . $ext . '). Usá: ' . implode(', ', $allowedExts) . '.';
         return null;
     }
 
+    $size = (int)($fileInput['size'] ?? 0);
+    if ($size <= 0 || $size > 8 * 1024 * 1024) {
+        $errorMsg = 'El archivo debe pesar menos de 8 MB.';
+        return null;
+    }
+
+    // En Vercel (filesystem solo lectura) guardar directo en BD media_assets
+    if (isServerless() && !is_writable('public')) {
+        return storeMediaInDatabase($fileInput['tmp_name'], $fileInput['name'], $ext, $errorMsg);
+    }
+
     $targetDir = 'public/assets/uploads/' . trim($subdir, '/');
-    if (!is_dir($targetDir)) {
-        if (!@mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
-            return null;
+    if (is_dir($targetDir) || (@mkdir($targetDir, 0775, true) || is_dir($targetDir))) {
+        $safeBase = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($fileInput['name'], PATHINFO_FILENAME));
+        $safeBase = substr($safeBase ?: 'archivo', 0, 40);
+        $filename = date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '_' . $safeBase . '.' . $ext;
+        $destPath = $targetDir . '/' . $filename;
+
+        if (@move_uploaded_file($fileInput['tmp_name'], $destPath)) {
+            return $destPath;
         }
     }
 
-    $safeBase = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($fileInput['name'], PATHINFO_FILENAME));
-    $safeBase = substr($safeBase ?: 'archivo', 0, 40);
-    $filename = date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '_' . $safeBase . '.' . $ext;
-    $destPath = $targetDir . '/' . $filename;
-
-    if (@move_uploaded_file($fileInput['tmp_name'], $destPath)) {
-        return $destPath;
-    }
-
-    return null;
+    // Fallback automático a BD si el disco local no permitió escritura
+    return storeMediaInDatabase($fileInput['tmp_name'], $fileInput['name'], $ext, $errorMsg);
 }
 
 function setFlash(string $type, string $message): void {

@@ -134,6 +134,7 @@ $suggestedSizes = ($producto['tipo'] ?? 'botines') === 'ropa'
 
             <form action="?c=Admin&a=variante_save" method="POST" class="space-y-3">
                 <input type="hidden" name="producto_id" value="<?= (int)$producto['id'] ?>">
+                <input type="hidden" name="batch_mode" value="1">
 
                 <?php if (!empty($colores)): ?>
                     <select name="color_id" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">

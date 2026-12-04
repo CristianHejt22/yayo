@@ -46,7 +46,15 @@ class ProductoModel {
     }
 
     public function createProducto(array $data): int {
-        $codigo = trim($data['codigo'] ?? '') ?: strtoupper(($data['tipo'] ?? 'botines') === 'ropa' ? 'ROPA-' : 'BOT-') . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+        $codigo = trim($data['codigo'] ?? '');
+        if ($codigo === '') {
+            $prefix = ($data['tipo'] ?? 'botines') === 'ropa' ? 'ROPA-' : 'BOT-';
+            do {
+                $codigo = strtoupper($prefix . substr(bin2hex(random_bytes(3)), 0, 6));
+                $chk = $this->db->prepare('SELECT id FROM productos WHERE codigo = :c LIMIT 1');
+                $chk->execute([':c' => $codigo]);
+            } while ($chk->fetchColumn());
+        }
 
         $sql = 'INSERT INTO productos (codigo, tipo, categoria_id, nombre, marca, descripcion, precio_lista, es_oferta, calificacion, badges_json, specs_json, imagen_principal, estado_publicacion, destacado)
                 VALUES (:codigo, :tipo, :categoria_id, :nombre, :marca, :descripcion, :precio_lista, :es_oferta, :calificacion, :badges_json, :specs_json, :imagen_principal, :estado_publicacion, :destacado)';
@@ -58,7 +66,7 @@ class ProductoModel {
             ':nombre' => trim($data['nombre']),
             ':marca' => trim($data['marca'] ?? ''),
             ':descripcion' => trim($data['descripcion'] ?? ''),
-            ':precio_lista' => (float)($data['precio_lista'] ?? 0),
+            ':precio_lista' => max(0, (float)($data['precio_lista'] ?? 0)),
             ':es_oferta' => !empty($data['es_oferta']) ? 1 : 0,
             ':calificacion' => max(1.0, min(5.0, (float)($data['calificacion'] ?? 5.0))),
             ':badges_json' => json_encode(array_values($data['badges'] ?? []), JSON_UNESCAPED_UNICODE),
@@ -94,7 +102,7 @@ class ProductoModel {
             ':nombre' => trim($data['nombre']),
             ':marca' => trim($data['marca'] ?? ''),
             ':descripcion' => trim($data['descripcion'] ?? ''),
-            ':precio_lista' => (float)($data['precio_lista'] ?? 0),
+            ':precio_lista' => max(0, (float)($data['precio_lista'] ?? 0)),
             ':es_oferta' => !empty($data['es_oferta']) ? 1 : 0,
             ':calificacion' => max(1.0, min(5.0, (float)($data['calificacion'] ?? 5.0))),
             ':badges_json' => json_encode(array_values($data['badges'] ?? []), JSON_UNESCAPED_UNICODE),
@@ -104,9 +112,9 @@ class ProductoModel {
             ':id' => $id,
         ];
 
-        if (!empty($data['imagen_principal'])) {
+        if (array_key_exists('imagen_principal', $data) && $data['imagen_principal'] !== null) {
             $sql .= ', imagen_principal = :imagen_principal';
-            $params[':imagen_principal'] = trim($data['imagen_principal']);
+            $params[':imagen_principal'] = trim((string)$data['imagen_principal']);
         }
 
         $sql .= ' WHERE id = :id';

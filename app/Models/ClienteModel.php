@@ -9,13 +9,13 @@ class ClienteModel {
     }
 
     public function getClientes(): array {
-        $sql = 'SELECT c.*,
+        $sql = "SELECT c.*,
                        COUNT(p.id) AS total_pedidos,
-                       COALESCE(SUM(CASE WHEN p.estado_pago = "pagado" THEN p.total ELSE 0 END), 0) AS total_gastado
+                       COALESCE(SUM(CASE WHEN p.estado_pago = 'pagado' THEN p.total ELSE 0 END), 0) AS total_gastado
                 FROM clientes c
                 LEFT JOIN pedidos p ON c.id = p.cliente_id
                 GROUP BY c.id
-                ORDER BY c.fecha_registro DESC';
+                ORDER BY c.fecha_registro DESC";
         return $this->db->query($sql)->fetchAll();
     }
 

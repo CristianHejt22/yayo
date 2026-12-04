@@ -31,9 +31,30 @@ class TaxonomyModel {
         return $stmt->fetch();
     }
 
+    private function ensureUniqueCategoriaSlug(string $baseSlug, ?int $ignoreId = null): string {
+        $slug = $baseSlug ?: 'categoria';
+        $candidate = $slug;
+        $n = 2;
+        while (true) {
+            if ($ignoreId !== null) {
+                $stmt = $this->db->prepare('SELECT id FROM categorias WHERE slug = :s AND id <> :id LIMIT 1');
+                $stmt->execute([':s' => $candidate, ':id' => $ignoreId]);
+            } else {
+                $stmt = $this->db->prepare('SELECT id FROM categorias WHERE slug = :s LIMIT 1');
+                $stmt->execute([':s' => $candidate]);
+            }
+            if (!$stmt->fetchColumn()) {
+                return $candidate;
+            }
+            $candidate = $slug . '-' . $n;
+            $n++;
+        }
+    }
+
     public function createCategoria(array $data): bool {
         $nombre = trim($data['nombre'] ?? '');
-        $slug = trim($data['slug'] ?? '') ?: slugify($nombre);
+        $rawSlug = trim($data['slug'] ?? '') ?: slugify($nombre);
+        $slug = $this->ensureUniqueCategoriaSlug(slugify($rawSlug));
         $stmt = $this->db->prepare('INSERT INTO categorias (tipo, nombre, slug, descripcion, orden, activo) VALUES (:tipo, :nombre, :slug, :desc, :orden, :activo)');
         return $stmt->execute([
             ':tipo'   => ($data['tipo'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines',
@@ -47,7 +68,8 @@ class TaxonomyModel {
 
     public function updateCategoria(int $id, array $data): bool {
         $nombre = trim($data['nombre'] ?? '');
-        $slug = trim($data['slug'] ?? '') ?: slugify($nombre);
+        $rawSlug = trim($data['slug'] ?? '') ?: slugify($nombre);
+        $slug = $this->ensureUniqueCategoriaSlug(slugify($rawSlug), $id);
         $stmt = $this->db->prepare('UPDATE categorias SET tipo = :tipo, nombre = :nombre, slug = :slug, descripcion = :desc, orden = :orden, activo = :activo WHERE id = :id');
         return $stmt->execute([
             ':tipo'   => ($data['tipo'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines',

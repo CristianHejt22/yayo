@@ -36,7 +36,7 @@ class VarianteModel {
 
         $sql = 'INSERT INTO producto_variantes (producto_id, talle, color_id, color_nombre, color_hex, stock, sku)
                 VALUES (:pid, :talle, :cid, :cnombre, :chex, :stock, :sku)
-                ON DUPLICATE KEY UPDATE stock = stock + VALUES(stock), color_hex = VALUES(color_hex), sku = COALESCE(NULLIF(VALUES(sku), ""), sku)';
+                ON DUPLICATE KEY UPDATE stock = stock + VALUES(stock), color_id = COALESCE(VALUES(color_id), color_id), color_hex = VALUES(color_hex), sku = COALESCE(NULLIF(VALUES(sku), \'\'), sku)';
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([
             ':pid'     => (int)$data['producto_id'],

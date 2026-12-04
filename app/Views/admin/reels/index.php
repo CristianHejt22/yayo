@@ -63,7 +63,7 @@
             </div>
             <?php if (isServerless()): ?>
                 <div class="p-2.5 rounded-xl bg-amberGold/10 border border-amberGold/40 text-[11px] text-amberBright">
-                    En Vercel usá <strong>URLs externas</strong> para portada y video MP4.
+                    En Vercel podés subir la portada (se guarda en Base de Datos Cloud) o pegar URL externa para portada y video MP4.
                 </div>
             <?php endif; ?>
 

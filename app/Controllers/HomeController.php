@@ -210,6 +210,41 @@ class HomeController extends Controller {
     }
 
     /**
+     * Sirve imágenes/archivos subidos almacenados en la tabla media_assets (BD).
+     */
+    public function media(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(404);
+            exit('Recurso no encontrado');
+        }
+
+        $pdo = (new Database())->getConnection();
+        Database::ensureSchemaUpgrades($pdo);
+        $stmt = $pdo->prepare('SELECT mime_type, size_bytes, contenido FROM media_assets WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row || $row['contenido'] === null || $row['contenido'] === '') {
+            http_response_code(404);
+            exit('Archivo no encontrado');
+        }
+
+        $mime = strtolower(trim((string)$row['mime_type']));
+        $safeMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'application/pdf', 'video/mp4', 'video/webm', 'video/quicktime'];
+        if (!in_array($mime, $safeMimes, true)) {
+            $mime = 'application/octet-stream';
+        }
+
+        header('Content-Type: ' . $mime);
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: public, max-age=31536000, immutable');
+        header('Content-Length: ' . strlen($row['contenido']));
+        echo $row['contenido'];
+        exit;
+    }
+
+    /**
      * Proxy seguro same-origin para renderizar imágenes externas en Canvas sin bloqueo CORS.
      */
     public function media_proxy(): void {
@@ -220,13 +255,22 @@ class HomeController extends Controller {
         }
 
         $parts = parse_url($rawUrl);
-        $host = $parts['host'] ?? '';
-        if ($host === '') {
+        $host = strtolower($parts['host'] ?? '');
+        $port = isset($parts['port']) ? (int)$parts['port'] : null;
+        if ($host === '' || ($port !== null && !in_array($port, [80, 443], true))) {
             http_response_code(400);
-            exit('Host inválido');
+            exit('Host o puerto inválido');
+        }
+
+        if ($host === 'localhost' || $host === '::1') {
+            http_response_code(403);
+            exit('Destino bloqueado');
         }
 
         $ips = @gethostbynamel($host) ?: [];
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $ips[] = $host;
+        }
         foreach ($ips as $ip) {
             if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
                 http_response_code(403);
@@ -243,10 +287,12 @@ class HomeController extends Controller {
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS      => 3,
-            CURLOPT_TIMEOUT        => 8,
-            CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; BotinesAltaGamaMediaProxy/1.0)',
+            CURLOPT_MAXREDIRS      => 4,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_ENCODING       => '',
+            CURLOPT_HTTPHEADER     => ['Accept: image/webp,image/avif,image/png,image/jpeg,image/*,*/*;q=0.8'],
+            CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         ]);
         $body = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -254,12 +300,13 @@ class HomeController extends Controller {
         curl_close($ch);
 
         $allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
-        if ($body === false || $status >= 400 || strlen($body) > 8 * 1024 * 1024 || !in_array($mime, $allowed, true)) {
+        if ($body === false || $body === '' || $status >= 400 || strlen($body) > 8 * 1024 * 1024 || !in_array($mime, $allowed, true)) {
             http_response_code(404);
             exit('No se pudo obtener la imagen');
         }
 
         header('Content-Type: ' . ($mime === 'image/jpg' ? 'image/jpeg' : $mime));
+        header('X-Content-Type-Options: nosniff');
         header('Cache-Control: public, max-age=86400');
         echo $body;
         exit;

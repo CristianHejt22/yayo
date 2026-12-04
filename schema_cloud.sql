@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS productos (
     calificacion DECIMAL(3,1) NOT NULL DEFAULT 5.0,
     badges_json TEXT,
     specs_json TEXT,
-    imagen_principal VARCHAR(500) DEFAULT '',
+    imagen_principal TEXT DEFAULT NULL,
     estado_publicacion ENUM('activo', 'pausado', 'oculto') NOT NULL DEFAULT 'activo',
     destacado TINYINT(1) NOT NULL DEFAULT 0,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS productos (
 CREATE TABLE IF NOT EXISTS producto_imagenes (
     id INT AUTO_INCREMENT PRIMARY KEY,
     producto_id INT NOT NULL,
-    url_imagen VARCHAR(500) NOT NULL,
+    url_imagen TEXT NOT NULL,
     orden INT NOT NULL DEFAULT 0,
     FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -162,8 +162,8 @@ CREATE TABLE IF NOT EXISTS reels (
     duracion VARCHAR(20) NOT NULL DEFAULT '0:15',
     vistas INT NOT NULL DEFAULT 0,
     likes INT NOT NULL DEFAULT 0,
-    imagen_portada VARCHAR(500) NOT NULL,
-    video_url VARCHAR(500) DEFAULT '',
+    imagen_portada TEXT NOT NULL,
+    video_url TEXT DEFAULT NULL,
     orden INT NOT NULL DEFAULT 0,
     activo TINYINT(1) NOT NULL DEFAULT 1,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS pedidos (
     estado_envio ENUM('preparacion', 'control_calidad', 'despachado', 'entregado', 'retira_local') NOT NULL DEFAULT 'preparacion',
     tracking_paso TINYINT NOT NULL DEFAULT 1,
     eta_envio VARCHAR(150) NOT NULL DEFAULT 'Despacho en 24hs hábiles',
-    comprobante_archivo VARCHAR(255) DEFAULT NULL,
+    comprobante_archivo TEXT DEFAULT NULL,
     datos_extra TEXT DEFAULT NULL,
     fecha_pedido TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT
@@ -287,6 +287,16 @@ CREATE TABLE IF NOT EXISTS app_sessions (
     data MEDIUMTEXT NOT NULL,
     last_access TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     KEY idx_sessions_last_access (last_access)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 22. Archivos Multimedia en Base de Datos
+CREATE TABLE IF NOT EXISTS media_assets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_archivo VARCHAR(180) NOT NULL,
+    mime_type VARCHAR(80) NOT NULL,
+    size_bytes INT NOT NULL DEFAULT 0,
+    contenido LONGBLOB NOT NULL,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO usuarios_admin (nombre, email, password_hash, rol, activo) VALUES

@@ -776,11 +776,13 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 <!-- Vista Previa Placa -->
                 <div class="lg:col-span-6 space-y-3">
                     <div class="flex flex-wrap gap-1.5" id="store-plaque-formats">
-                        <button type="button" data-fmt="story" onclick="selectStorePlaqueFormat('story')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">9:16 Historia/Reel</button>
-                        <button type="button" data-fmt="portrait" onclick="selectStorePlaqueFormat('portrait')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">4:5 Vertical IG</button>
-                        <button type="button" data-fmt="post" onclick="selectStorePlaqueFormat('post')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">1:1 Cuadrado</button>
-                        <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">16:9 Banner</button>
+                        <button type="button" data-fmt="story" onclick="selectStorePlaqueFormat('story')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">9:16 Historia/Reel</button>
+                        <button type="button" data-fmt="portrait" onclick="selectStorePlaqueFormat('portrait')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">4:5 Vertical IG</button>
+                        <button type="button" data-fmt="post" onclick="selectStorePlaqueFormat('post')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">1:1 Cuadrado</button>
+                        <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">16:9 Banner</button>
                     </div>
+
+                    <div id="store-plaque-gallery" class="hidden flex gap-1.5 overflow-x-auto pb-1"></div>
 
                     <div class="flex items-center justify-between gap-2 text-[11px] bg-pureBlack border border-pantherBorder rounded-xl px-3 py-1.5">
                         <span id="store-plaque-dims" class="text-amberBright font-semibold">1080 × 1920 px</span>
@@ -1150,7 +1152,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=1"></script>
+    <script src="public/assets/js/social-plaque.js?v=2"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const CFG = BOOT.config || {};
@@ -1896,12 +1898,36 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             state.shareFormat = state.shareFormat || 'story';
             state.shareFit = state.shareFit || 'contain';
             const p = PRODUCTS.find(x => x.id === pid);
+            state.shareImageUrl = (p && p.images && p.images[0]) ? p.images[0] : '';
             document.getElementById('share-product-name').textContent = p ? p.name : (CFG.nombreTienda || 'BOTINES ALTA GAMA');
+            renderStorePlaqueGallery(p);
             document.getElementById('share-modal').classList.remove('hidden');
             setStorePlaqueFit(state.shareFit, false);
             selectStorePlaqueFormat(state.shareFormat, true);
         }
         function closeShareModal() { document.getElementById('share-modal').classList.add('hidden'); }
+        function renderStorePlaqueGallery(p) {
+            const box = document.getElementById('store-plaque-gallery');
+            if (!box) return;
+            const imgs = (p && p.images) ? p.images : [];
+            if (imgs.length <= 1) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.innerHTML = imgs.map((src) => `
+                <button type="button" onclick="selectStorePlaqueImage('${src.replace(/'/g, "\\'")}')"
+                    class="w-11 h-11 rounded-lg overflow-hidden border-2 shrink-0 bg-pureBlack ${state.shareImageUrl === src ? 'border-amberGold' : 'border-pantherBorder opacity-60 hover:opacity-100'}">
+                    <img src="${src}" class="w-full h-full object-contain">
+                </button>`).join('');
+        }
+        function selectStorePlaqueImage(url) {
+            state.shareImageUrl = url;
+            const { p } = getSharePayload();
+            renderStorePlaqueGallery(p);
+            renderStorePlaque();
+        }
         function getSharePayload() {
             const p = PRODUCTS.find(x => x.id === state.shareProductId) || { id: '', name: CFG.nombreTienda, listPrice: 0, images: [], badges: [], specs: [], colors: [], sizes: [] };
             const url = `${window.location.href.split('#')[0]}#producto-${p.id}`;
@@ -1914,7 +1940,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             state.shareFormat = fmt;
             document.querySelectorAll('#store-plaque-formats .store-fmt-btn').forEach((btn) => {
                 const active = btn.dataset.fmt === fmt;
-                btn.className = `store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${active
+                btn.className = `store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold ${active
                     ? 'bg-amberGold text-pureBlack border-amberBright'
                     : 'bg-pureBlack text-zinc-300 border-pantherBorder hover:border-amberGold'}`;
             });
@@ -1929,13 +1955,14 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             if (doRender) renderStorePlaque();
         }
         function renderStorePlaque() {
-            if (!window.PantherPlaqueEngine) return;
+            if (!window.PantherPlaqueEngine) return Promise.resolve();
             const { p } = getSharePayload();
-            PantherPlaqueEngine.renderPlaque(document.getElementById('store-plaque-canvas'), {
+            state.shareRenderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('store-plaque-canvas'), {
                 product: p,
                 cfg: CFG,
                 colorsMap: COLORS_MAP,
                 formatKey: state.shareFormat || 'story',
+                imageUrl: state.shareImageUrl || '',
                 fitMode: state.shareFit || 'contain',
                 zoom: 1,
                 showLogo: true,
@@ -1943,19 +1970,23 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 showPrice: true,
                 showSpecs: true,
             });
+            return state.shareRenderPromise;
         }
         async function downloadStorePlaque() {
             if (!window.PantherPlaqueEngine) return;
+            await (state.shareRenderPromise || Promise.resolve());
             const { p } = getSharePayload();
             await PantherPlaqueEngine.downloadPlaque(document.getElementById('store-plaque-canvas'), p, state.shareFormat || 'story');
             showToast('Placa PNG HD descargada');
         }
         async function copyStorePlaqueImg() {
             if (!window.PantherPlaqueEngine) return;
+            await (state.shareRenderPromise || Promise.resolve());
             const ok = await PantherPlaqueEngine.copyPlaqueImage(document.getElementById('store-plaque-canvas'));
             showToast(ok ? 'Imagen de placa copiada al portapapeles' : 'Usá Descargar PNG HD en este navegador');
         }
         async function shareStoreNetwork(net) {
+            await (state.shareRenderPromise || Promise.resolve());
             const { p, url, text } = getSharePayload();
             if (window.PantherPlaqueEngine) {
                 await PantherPlaqueEngine.shareToNetwork({
@@ -1970,6 +2001,12 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 });
             }
         }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const sm = document.getElementById('share-modal');
+                if (sm && !sm.classList.contains('hidden')) closeShareModal();
+            }
+        });
         function copyShareLink() { const { url } = getSharePayload(); copyText(url, 'Enlace del producto copiado'); }
 
         function openDualSizeGuide(tab = 'botines') { switchSizeGuideTab(tab); document.getElementById('size-guide-modal').classList.remove('hidden'); }

@@ -40,6 +40,14 @@ class AdminController extends Controller {
         exit;
     }
 
+    private function formatDbError(PDOException $e, string $context): string {
+        $msg = $e->getMessage();
+        if ($e->getCode() === '23000' || strpos($msg, '1062') !== false) {
+            return $context . ': ya existe un registro con ese código, nombre o identificador único.';
+        }
+        return $context . ': ' . $msg;
+    }
+
     private function renderAdmin(string $view, string $section, string $title, array $data = []): void {
         $data['config']        = $data['config'] ?? $this->configModel->getConfig();
         $data['currentAdmin']  = $_SESSION['admin_user'] ?? null;
@@ -121,13 +129,29 @@ class AdminController extends Controller {
 
     public function producto_create(): void {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $data = $this->extractProductInput(true);
-            $newId = $this->productoModel->createProducto($data);
-            if ($newId > 0) {
-                $this->productoModel->syncTecnologias($newId, (array)($_POST['tecnologias'] ?? []));
-                $this->handleGalleryUploadsAndUrls($newId);
-                setFlash('success', 'Producto creado correctamente. Ahora podés agregar sus talles y colores.');
-                $this->redirect('?c=Admin&a=variantes&producto_id=' . $newId);
+            $uploadWarnings = [];
+            $data = $this->extractProductInput(true, $uploadWarnings);
+            if (trim($data['nombre']) === '') {
+                setFlash('error', 'El nombre del producto es obligatorio.');
+                $this->redirect('?c=Admin&a=producto_create');
+            }
+
+            try {
+                $newId = $this->productoModel->createProducto($data);
+                if ($newId > 0) {
+                    $this->productoModel->syncTecnologias($newId, (array)($_POST['tecnologias'] ?? []));
+                    $this->handleGalleryUploadsAndUrls($newId, $uploadWarnings);
+                    $msg = 'Producto creado correctamente. Ahora podés agregar sus talles y colores.';
+                    if (!empty($uploadWarnings)) {
+                        setFlash('error', $msg . ' Aviso imágenes: ' . implode(' ', $uploadWarnings));
+                    } else {
+                        setFlash('success', $msg);
+                    }
+                    $this->redirect('?c=Admin&a=variantes&producto_id=' . $newId);
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al crear producto'));
+                $this->redirect('?c=Admin&a=producto_create');
             }
             setFlash('error', 'No se pudo crear el producto.');
             $this->redirect('?c=Admin&a=producto_create');
@@ -151,11 +175,25 @@ class AdminController extends Controller {
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $data = $this->extractProductInput(false);
-            $this->productoModel->updateProducto($id, $data);
-            $this->productoModel->syncTecnologias($id, (array)($_POST['tecnologias'] ?? []));
-            $this->handleGalleryUploadsAndUrls($id);
-            setFlash('success', 'Producto actualizado.');
+            $uploadWarnings = [];
+            $data = $this->extractProductInput(false, $uploadWarnings);
+            if (trim($data['nombre']) === '') {
+                setFlash('error', 'El nombre del producto es obligatorio.');
+                $this->redirect('?c=Admin&a=producto_edit&id=' . $id);
+            }
+
+            try {
+                $this->productoModel->updateProducto($id, $data);
+                $this->productoModel->syncTecnologias($id, (array)($_POST['tecnologias'] ?? []));
+                $this->handleGalleryUploadsAndUrls($id, $uploadWarnings);
+                if (!empty($uploadWarnings)) {
+                    setFlash('error', 'Producto guardado, pero con aviso en imágenes: ' . implode(' ', $uploadWarnings));
+                } else {
+                    setFlash('success', 'Producto actualizado correctamente.');
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al actualizar producto'));
+            }
             $this->redirect('?c=Admin&a=producto_edit&id=' . $id);
         }
 
@@ -187,10 +225,28 @@ class AdminController extends Controller {
         $this->redirect('?c=Admin&a=productos');
     }
 
-    private function extractProductInput(bool $isCreate): array {
-        $uploadedMain = !empty($_FILES['imagen_file']) ? uploadMediaFile($_FILES['imagen_file'], 'productos') : null;
+    private function extractProductInput(bool $isCreate, array &$warnings = []): array {
+        $uploadErr = null;
+        $uploadedMain = !empty($_FILES['imagen_file'])
+            ? uploadMediaFile($_FILES['imagen_file'], 'productos', ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], $uploadErr)
+            : null;
+        if ($uploadErr !== null) {
+            $warnings[] = $uploadErr;
+        }
+
+        $removeMain = !empty($_POST['remove_imagen_principal']);
         $urlMain = trim($_POST['imagen_url'] ?? '');
-        $imagenPrincipal = $uploadedMain ?: $urlMain;
+
+        if ($removeMain && $uploadedMain === null) {
+            $imagenPrincipal = '';
+        } elseif ($uploadedMain !== null) {
+            $imagenPrincipal = $uploadedMain;
+        } elseif (!$isCreate && $uploadErr !== null && $urlMain === '') {
+            // Preservar imagen existente si falló la subida nueva
+            $imagenPrincipal = null;
+        } else {
+            $imagenPrincipal = $urlMain;
+        }
 
         $badgesRaw = trim($_POST['badges_texto'] ?? '');
         $badges = $badgesRaw !== ''
@@ -215,13 +271,13 @@ class AdminController extends Controller {
             'calificacion'       => $_POST['calificacion'] ?? 5.0,
             'badges'             => $badges,
             'specs'              => $specs,
-            'imagen_principal'   => $imagenPrincipal ?: ($isCreate ? '' : ''),
+            'imagen_principal'   => $imagenPrincipal,
             'estado_publicacion' => $_POST['estado_publicacion'] ?? 'activo',
             'destacado'          => !empty($_POST['destacado']),
         ];
     }
 
-    private function handleGalleryUploadsAndUrls(int $producto_id): void {
+    private function handleGalleryUploadsAndUrls(int $producto_id, array &$warnings = []): void {
         if (!empty($_FILES['galeria_files']['name']) && is_array($_FILES['galeria_files']['name'])) {
             $total = count($_FILES['galeria_files']['name']);
             for ($i = 0; $i < $total; $i++) {
@@ -232,8 +288,12 @@ class AdminController extends Controller {
                     'error'    => $_FILES['galeria_files']['error'][$i],
                     'size'     => $_FILES['galeria_files']['size'][$i],
                 ];
-                if ($path = uploadMediaFile($single, 'productos')) {
+                $galErr = null;
+                $path = uploadMediaFile($single, 'productos', ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], $galErr);
+                if ($path) {
                     $this->productoModel->addImagen($producto_id, $path, $i);
+                } elseif ($galErr !== null) {
+                    $warnings[] = $single['name'] . ': ' . $galErr;
                 }
             }
         }
@@ -273,33 +333,44 @@ class AdminController extends Controller {
         $producto_id = (int)($_POST['producto_id'] ?? 0);
         $variante_id = (int)($_POST['id'] ?? 0);
 
-        $loteTalles = (array)($_POST['talles_lote'] ?? []);
-        if ($variante_id === 0 && !empty($loteTalles) && is_array($loteTalles)) {
-            $count = 0;
-            $baseSku = trim($_POST['sku'] ?? '');
-            foreach ($loteTalles as $talle) {
-                $t = trim($talle);
-                if ($t === '') {
-                    continue;
-                }
-                $this->varianteModel->createVariante([
-                    'producto_id'  => $producto_id,
-                    'talle'        => $t,
-                    'color_id'     => $_POST['color_id'] ?? null,
-                    'color_nombre' => $_POST['color_nombre'] ?? 'Negro',
-                    'color_hex'    => $_POST['color_hex'] ?? '#111115',
-                    'stock'        => $_POST['stock'] ?? 0,
-                    'sku'          => $baseSku !== '' ? ($baseSku . '-' . strtoupper($t)) : '',
-                ]);
-                $count++;
+        if (!empty($_POST['batch_mode'])) {
+            $loteTalles = array_values(array_filter(array_map('trim', (array)($_POST['talles_lote'] ?? []))));
+            if (empty($loteTalles)) {
+                setFlash('error', 'Seleccioná al menos un talle para generar el lote.');
+                $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
             }
-            setFlash('success', "Se generaron/actualizaron {$count} variantes.");
+
+            try {
+                $count = 0;
+                $baseSku = trim($_POST['sku'] ?? '');
+                foreach ($loteTalles as $t) {
+                    $this->varianteModel->createVariante([
+                        'producto_id'  => $producto_id,
+                        'talle'        => $t,
+                        'color_id'     => $_POST['color_id'] ?? null,
+                        'color_nombre' => $_POST['color_nombre'] ?? 'Negro',
+                        'color_hex'    => $_POST['color_hex'] ?? '#111115',
+                        'stock'        => $_POST['stock'] ?? 0,
+                        'sku'          => $baseSku !== '' ? ($baseSku . '-' . strtoupper($t)) : '',
+                    ]);
+                    $count++;
+                }
+                setFlash('success', "Se generaron/actualizaron {$count} variantes.");
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al generar lote de variantes'));
+            }
+            $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
+        }
+
+        $talleSingle = trim($_POST['talle'] ?? '');
+        if ($talleSingle === '') {
+            setFlash('error', 'El talle es obligatorio.');
             $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
         }
 
         $data = [
             'producto_id'  => $producto_id,
-            'talle'        => $_POST['talle'] ?? '',
+            'talle'        => $talleSingle,
             'color_id'     => $_POST['color_id'] ?? null,
             'color_nombre' => $_POST['color_nombre'] ?? 'Negro',
             'color_hex'    => $_POST['color_hex'] ?? '#111115',
@@ -307,12 +378,16 @@ class AdminController extends Controller {
             'sku'          => $_POST['sku'] ?? '',
         ];
 
-        if ($variante_id > 0) {
-            $this->varianteModel->updateVariante($variante_id, $data);
-            setFlash('success', 'Variante actualizada.');
-        } else {
-            $this->varianteModel->createVariante($data);
-            setFlash('success', 'Variante agregada.');
+        try {
+            if ($variante_id > 0) {
+                $this->varianteModel->updateVariante($variante_id, $data);
+                setFlash('success', 'Variante actualizada.');
+            } else {
+                $this->varianteModel->createVariante($data);
+                setFlash('success', 'Variante agregada.');
+            }
+        } catch (PDOException $e) {
+            setFlash('error', $this->formatDbError($e, 'No se pudo guardar la variante'));
         }
         $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
     }
@@ -347,12 +422,16 @@ class AdminController extends Controller {
                 'orden'       => $_POST['orden'] ?? 0,
                 'activo'      => !empty($_POST['activo']),
             ];
-            if ($id > 0) {
-                $this->taxonomyModel->updateCategoria($id, $data);
-                setFlash('success', 'Categoría actualizada.');
-            } else {
-                $this->taxonomyModel->createCategoria($data);
-                setFlash('success', 'Categoría creada.');
+            try {
+                if ($id > 0) {
+                    $this->taxonomyModel->updateCategoria($id, $data);
+                    setFlash('success', 'Categoría actualizada.');
+                } else {
+                    $this->taxonomyModel->createCategoria($data);
+                    setFlash('success', 'Categoría creada.');
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar categoría'));
             }
         }
         $this->redirect('?c=Admin&a=taxonomias#categorias');
@@ -376,12 +455,16 @@ class AdminController extends Controller {
                 'orden'     => $_POST['orden'] ?? 0,
                 'activo'    => !empty($_POST['activo']),
             ];
-            if ($id > 0) {
-                $this->taxonomyModel->updateColor($id, $data);
-                setFlash('success', 'Color actualizado.');
-            } else {
-                $this->taxonomyModel->createColor($data);
-                setFlash('success', 'Color creado.');
+            try {
+                if ($id > 0) {
+                    $this->taxonomyModel->updateColor($id, $data);
+                    setFlash('success', 'Color actualizado.');
+                } else {
+                    $this->taxonomyModel->createColor($data);
+                    setFlash('success', 'Color creado.');
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar color'));
             }
         }
         $this->redirect('?c=Admin&a=taxonomias#colores');
@@ -404,12 +487,16 @@ class AdminController extends Controller {
                 'orden'  => $_POST['orden'] ?? 0,
                 'activo' => !empty($_POST['activo']),
             ];
-            if ($id > 0) {
-                $this->taxonomyModel->updateTecnologia($id, $data);
-                setFlash('success', 'Tecnología actualizada.');
-            } else {
-                $this->taxonomyModel->createTecnologia($data);
-                setFlash('success', 'Tecnología agregada.');
+            try {
+                if ($id > 0) {
+                    $this->taxonomyModel->updateTecnologia($id, $data);
+                    setFlash('success', 'Tecnología actualizada.');
+                } else {
+                    $this->taxonomyModel->createTecnologia($data);
+                    setFlash('success', 'Tecnología agregada.');
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar tecnología'));
             }
         }
         $this->redirect('?c=Admin&a=taxonomias#tecnologias');
@@ -450,12 +537,16 @@ class AdminController extends Controller {
                 'orden'                => $_POST['orden'] ?? 0,
                 'activo'               => !empty($_POST['activo']),
             ];
-            if ($id > 0) {
-                $this->contenidoModel->updateSlide($id, $data);
-                setFlash('success', 'Slide actualizado.');
-            } else {
-                $this->contenidoModel->createSlide($data);
-                setFlash('success', 'Slide agregado al Hero.');
+            try {
+                if ($id > 0) {
+                    $this->contenidoModel->updateSlide($id, $data);
+                    setFlash('success', 'Slide actualizado.');
+                } else {
+                    $this->contenidoModel->createSlide($data);
+                    setFlash('success', 'Slide agregado al Hero.');
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar slide'));
             }
         }
         $this->redirect('?c=Admin&a=sliders');
@@ -481,8 +572,14 @@ class AdminController extends Controller {
     public function reel_save(): void {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)($_POST['id'] ?? 0);
-            $imgFile = !empty($_FILES['imagen_file']) ? uploadMediaFile($_FILES['imagen_file'], 'reels') : null;
-            $vidFile = !empty($_FILES['video_file']) ? uploadMediaFile($_FILES['video_file'], 'reels', ['mp4', 'webm', 'mov']) : null;
+            $imgErr = null;
+            $vidErr = null;
+            $imgFile = !empty($_FILES['imagen_file'])
+                ? uploadMediaFile($_FILES['imagen_file'], 'reels', ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], $imgErr)
+                : null;
+            $vidFile = !empty($_FILES['video_file'])
+                ? uploadMediaFile($_FILES['video_file'], 'reels', ['mp4', 'webm', 'mov'], $vidErr)
+                : null;
 
             $data = [
                 'producto_id'    => $_POST['producto_id'] ?? 0,
@@ -496,12 +593,22 @@ class AdminController extends Controller {
                 'activo'         => !empty($_POST['activo']),
             ];
 
-            if ($id > 0) {
-                $this->contenidoModel->updateReel($id, $data);
-                setFlash('success', 'Reel actualizado.');
-            } else {
-                $this->contenidoModel->createReel($data);
-                setFlash('success', 'Reel creado.');
+            try {
+                if ($id > 0) {
+                    $this->contenidoModel->updateReel($id, $data);
+                    $msg = 'Reel actualizado.';
+                } else {
+                    $this->contenidoModel->createReel($data);
+                    $msg = 'Reel creado.';
+                }
+                $warns = array_filter([$imgErr, $vidErr]);
+                if (!empty($warns)) {
+                    setFlash('error', $msg . ' Aviso archivos: ' . implode(' ', $warns));
+                } else {
+                    setFlash('success', $msg);
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar reel'));
             }
         }
         $this->redirect('?c=Admin&a=reels');
@@ -717,12 +824,16 @@ class AdminController extends Controller {
                 'fecha_expiracion'     => $_POST['fecha_expiracion'] ?? null,
                 'activo'               => !empty($_POST['activo']),
             ];
-            if ($id > 0) {
-                $this->cuponModel->update($id, $data);
-                setFlash('success', 'Cupón actualizado.');
-            } else {
-                $this->cuponModel->create($data);
-                setFlash('success', 'Cupón creado.');
+            try {
+                if ($id > 0) {
+                    $this->cuponModel->update($id, $data);
+                    setFlash('success', 'Cupón actualizado.');
+                } else {
+                    $this->cuponModel->create($data);
+                    setFlash('success', 'Cupón creado.');
+                }
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar cupón'));
             }
         }
         $this->redirect('?c=Admin&a=cupones');
@@ -826,21 +937,25 @@ class AdminController extends Controller {
                 'activo'   => !empty($_POST['activo']),
                 'password' => $_POST['password'] ?? '',
             ];
-            if ($id > 0) {
-                $this->usuarioModel->update($id, $data);
-                if (($_SESSION['admin_user']['id'] ?? 0) === $id) {
-                    $_SESSION['admin_user']['nombre'] = $data['nombre'];
-                    $_SESSION['admin_user']['email']  = $data['email'];
-                    $_SESSION['admin_user']['rol']    = $data['rol'];
+            try {
+                if ($id > 0) {
+                    $this->usuarioModel->update($id, $data);
+                    if (($_SESSION['admin_user']['id'] ?? 0) === $id) {
+                        $_SESSION['admin_user']['nombre'] = $data['nombre'];
+                        $_SESSION['admin_user']['email']  = $data['email'];
+                        $_SESSION['admin_user']['rol']    = $data['rol'];
+                    }
+                    setFlash('success', 'Usuario administrador actualizado.');
+                } else {
+                    if (empty($data['password'])) {
+                        setFlash('error', 'Debés definir una contraseña para el nuevo usuario.');
+                        $this->redirect('?c=Admin&a=usuarios');
+                    }
+                    $this->usuarioModel->create($data);
+                    setFlash('success', 'Usuario administrador creado.');
                 }
-                setFlash('success', 'Usuario administrador actualizado.');
-            } else {
-                if (empty($data['password'])) {
-                    setFlash('error', 'Debés definir una contraseña para el nuevo usuario.');
-                    $this->redirect('?c=Admin&a=usuarios');
-                }
-                $this->usuarioModel->create($data);
-                setFlash('success', 'Usuario administrador creado.');
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar usuario'));
             }
         }
         $this->redirect('?c=Admin&a=usuarios');

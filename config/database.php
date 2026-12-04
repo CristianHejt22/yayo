@@ -4,6 +4,7 @@
 class Database {
     private static ?PDO $sharedConn = null;
     private static ?string $lastError = null;
+    private static bool $schemaChecked = false;
     private string $host = 'localhost';
     private string $port = '3306';
     private string $db_name = 'tienda_calzado';
@@ -185,6 +186,7 @@ class Database {
             $this->conn = new PDO($dsn, $this->username, $this->password, $this->buildPdoOptions($this->forceSsl));
             self::$sharedConn = $this->conn;
             self::$lastError = null;
+            self::ensureSchemaUpgrades($this->conn);
             return $this->conn;
         } catch (PDOException $e) {
             $msg = $e->getMessage();
@@ -200,6 +202,7 @@ class Database {
                     $this->conn = new PDO($dsn, $this->username, $this->password, $this->buildPdoOptions(true));
                     self::$sharedConn = $this->conn;
                     self::$lastError = null;
+                    self::ensureSchemaUpgrades($this->conn);
                     return $this->conn;
                 } catch (PDOException $e2) {
                     $msg = $e2->getMessage();
@@ -209,6 +212,52 @@ class Database {
             error_log("Database connection error ({$this->host}:{$this->port}/{$this->db_name}): {$msg}");
             self::$lastError = $msg;
             return null;
+        }
+    }
+
+    /**
+     * Adapta tablas existentes de forma idempotente (media_assets + columnas URL TEXT).
+     */
+    public static function ensureSchemaUpgrades(PDO $pdo): void {
+        if (self::$schemaChecked) {
+            return;
+        }
+        self::$schemaChecked = true;
+
+        try {
+            $hasMedia = (bool)$pdo->query("SHOW TABLES LIKE 'media_assets'")->fetchColumn();
+            if ($hasMedia) {
+                return;
+            }
+            $hasProductos = (bool)$pdo->query("SHOW TABLES LIKE 'productos'")->fetchColumn();
+            if (!$hasProductos) {
+                return;
+            }
+
+            $pdo->exec(
+                'CREATE TABLE IF NOT EXISTS media_assets (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    nombre_archivo VARCHAR(180) NOT NULL,
+                    mime_type VARCHAR(80) NOT NULL,
+                    size_bytes INT NOT NULL DEFAULT 0,
+                    contenido LONGBLOB NOT NULL,
+                    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+            );
+
+            foreach ([
+                'ALTER TABLE productos MODIFY COLUMN imagen_principal TEXT DEFAULT NULL',
+                'ALTER TABLE producto_imagenes MODIFY COLUMN url_imagen TEXT NOT NULL',
+                'ALTER TABLE reels MODIFY COLUMN imagen_portada TEXT NOT NULL',
+                'ALTER TABLE reels MODIFY COLUMN video_url TEXT DEFAULT NULL',
+                'ALTER TABLE pedidos MODIFY COLUMN comprobante_archivo TEXT DEFAULT NULL',
+            ] as $alterSql) {
+                try {
+                    $pdo->exec($alterSql);
+                } catch (Throwable $ignored) {
+                }
+            }
+        } catch (Throwable $ignored) {
         }
     }
 

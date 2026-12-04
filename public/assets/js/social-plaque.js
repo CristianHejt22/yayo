@@ -83,22 +83,29 @@
             return imageCache.get(url);
         }
 
-        try {
-            const sameOrigin = isSameOriginUrl(url);
-            const img = await loadSingleImage(url, !sameOrigin);
-            imageCache.set(url, img);
-            return img;
-        } catch (firstErr) {
-            if (/^https?:\/\//i.test(url)) {
-                const proxied = `?c=Home&a=media_proxy&url=${encodeURIComponent(url)}`;
+        const isExternalHttp = /^https?:\/\//i.test(url) && !isSameOriginUrl(url);
+        if (isExternalHttp) {
+            const proxied = `?c=Home&a=media_proxy&url=${encodeURIComponent(url)}`;
+            try {
+                const img = await loadSingleImage(proxied, false);
+                imageCache.set(url, img);
+                return img;
+            } catch (proxyErr) {
                 try {
-                    const img = await loadSingleImage(proxied, false);
+                    const img = await loadSingleImage(url, true);
                     imageCache.set(url, img);
                     return img;
-                } catch (proxyErr) {
+                } catch (directErr) {
                     return null;
                 }
             }
+        }
+
+        try {
+            const img = await loadSingleImage(url, false);
+            imageCache.set(url, img);
+            return img;
+        } catch (err) {
             return null;
         }
     }
@@ -409,32 +416,39 @@
         return boxH;
     }
 
-    function drawColorSwatches(ctx, product, colorsMap, x, y, scale = 1) {
+    function drawColorSwatches(ctx, product, colorsMap, x, y, scale = 1, maxW = 700) {
         const colors = Array.isArray(product.colors) ? product.colors.slice(0, 6) : [];
-        if (!colors.length) return 0;
+        const sizes = Array.isArray(product.sizes) ? product.sizes.slice(0, 6) : [];
+        if (!colors.length && !sizes.length) return 0;
+
         const r = Math.round(13 * scale);
         let cx = x + r;
         const cy = y + r;
-        colors.forEach((cName, idx) => {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(cx, cy, r, 0, Math.PI * 2);
-            ctx.fillStyle = (colorsMap && colorsMap[cName]) || '#26262C';
-            ctx.fill();
-            ctx.strokeStyle = idx === 0 ? '#F5A623' : 'rgba(255,255,255,0.35)';
-            ctx.lineWidth = Math.max(2, 2.5 * scale);
-            ctx.stroke();
-            ctx.restore();
-            cx += r * 2 + Math.round(10 * scale);
-        });
+        if (colors.length) {
+            colors.forEach((cName, idx) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fillStyle = (colorsMap && colorsMap[cName]) || '#26262C';
+                ctx.fill();
+                ctx.strokeStyle = idx === 0 ? '#F5A623' : 'rgba(255,255,255,0.35)';
+                ctx.lineWidth = Math.max(2, 2.5 * scale);
+                ctx.stroke();
+                ctx.restore();
+                cx += r * 2 + Math.round(10 * scale);
+            });
+        } else {
+            cx = x;
+        }
 
-        const sizes = Array.isArray(product.sizes) ? product.sizes.slice(0, 6) : [];
         if (sizes.length) {
+            const textX = colors.length ? cx + Math.round(8 * scale) : x;
+            const availW = Math.max(80, (x + maxW) - textX);
             ctx.save();
             ctx.font = `600 ${Math.round(18 * scale)}px Inter, system-ui, sans-serif`;
             ctx.fillStyle = '#A1A1AA';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`Talles: ${sizes.join(' · ')}`, cx + Math.round(10 * scale), cy + 1);
+            ctx.fillText(`Talles: ${sizes.join(' · ')}`, textX, cy + 1, availW);
             ctx.restore();
         }
         return r * 2;
@@ -549,7 +563,7 @@
             });
 
             ry += 12;
-            const swH = drawColorSwatches(ctx, product, colorsMap, rightX, ry, 1.05);
+            const swH = drawColorSwatches(ctx, product, colorsMap, rightX, ry, 1.05, rightW);
             if (swH > 0) ry += swH + 22;
 
             if (showSpecs && Array.isArray(product.specs) && product.specs.length) {
@@ -607,8 +621,10 @@
                 curY += headerH + (isPost ? 22 : 28);
             }
 
-            // Altura dinámica para el escenario de foto según proporción
-            const stageH = isStory ? 750 : (isPost ? 420 : 530);
+            // Altura dinámica para el escenario de foto según proporción y visibilidad del precio
+            const priceScale = isPost ? 0.78 : (isStory ? 1.05 : 0.92);
+            const priceExtraSpace = showPrice ? 0 : Math.round(148 * priceScale);
+            const stageH = (isStory ? 750 : (isPost ? 420 : 530)) + priceExtraSpace;
             drawImageStage(ctx, prodImg, logoImg, product, cfg, {
                 x: innerX,
                 y: curY,
@@ -652,7 +668,7 @@
             curY += isPost ? 8 : 14;
 
             // Colores & Talles
-            const swH = drawColorSwatches(ctx, product, colorsMap, innerX, curY, isPost ? 0.85 : 1.0);
+            const swH = drawColorSwatches(ctx, product, colorsMap, innerX, curY, isPost ? 0.85 : 1.0, innerW);
             if (swH > 0) curY += swH + (isPost ? 14 : 22);
 
             // Especificaciones en Story y Portrait
@@ -674,7 +690,6 @@
             // Footer CTA fijo abajo + Pricing box justo arriba
             const btnH = isPost ? 56 : 70;
             const btnY = cardY + cardH - btnH - (isPost ? 24 : 34);
-            const priceScale = isPost ? 0.78 : (isStory ? 1.05 : 0.92);
             const priceBoxH = Math.round(168 * priceScale);
             const priceY = btnY - priceBoxH - (isPost ? 16 : 24);
 

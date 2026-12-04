@@ -11,7 +11,21 @@ class VarianteModel {
     public function getVariantesByProducto(int $producto_id): array {
         $stmt = $this->db->prepare('SELECT * FROM producto_variantes WHERE producto_id = :pid ORDER BY color_nombre ASC, talle ASC, id ASC');
         $stmt->execute([':pid' => $producto_id]);
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        $sizeRank = ['XS' => 1, 'S' => 2, 'M' => 3, 'L' => 4, 'XL' => 5, 'XXL' => 6, 'XXXL' => 7, 'ÚNICO' => 8, 'UNICO' => 8];
+        usort($rows, static function (array $a, array $b) use ($sizeRank): int {
+            $cmpColor = strnatcasecmp((string)$a['color_nombre'], (string)$b['color_nombre']);
+            if ($cmpColor !== 0) {
+                return $cmpColor;
+            }
+            $ta = strtoupper(trim((string)$a['talle']));
+            $tb = strtoupper(trim((string)$b['talle']));
+            if (isset($sizeRank[$ta], $sizeRank[$tb])) {
+                return $sizeRank[$ta] <=> $sizeRank[$tb];
+            }
+            return strnatcasecmp($ta, $tb);
+        });
+        return $rows;
     }
 
     public function getVarianteById(int $id) {
@@ -20,7 +34,7 @@ class VarianteModel {
         return $stmt->fetch();
     }
 
-    public function createVariante(array $data): bool {
+    public function createVariante(array $data, bool $replaceStock = false): bool {
         $colorNombre = trim($data['color_nombre'] ?? '');
         $colorHex = trim($data['color_hex'] ?? '#111115');
         $colorId = !empty($data['color_id']) ? (int)$data['color_id'] : null;
@@ -33,10 +47,14 @@ class VarianteModel {
                 $colorHex = $cRow['hex_color'];
             }
         }
+        if ($colorNombre === '') {
+            $colorNombre = 'Único';
+        }
 
-        $sql = 'INSERT INTO producto_variantes (producto_id, talle, color_id, color_nombre, color_hex, stock, sku)
+        $stockExpr = $replaceStock ? 'VALUES(stock)' : 'stock + VALUES(stock)';
+        $sql = "INSERT INTO producto_variantes (producto_id, talle, color_id, color_nombre, color_hex, stock, sku)
                 VALUES (:pid, :talle, :cid, :cnombre, :chex, :stock, :sku)
-                ON DUPLICATE KEY UPDATE stock = stock + VALUES(stock), color_id = COALESCE(VALUES(color_id), color_id), color_hex = VALUES(color_hex), sku = COALESCE(NULLIF(VALUES(sku), \'\'), sku)';
+                ON DUPLICATE KEY UPDATE stock = {$stockExpr}, color_id = COALESCE(VALUES(color_id), color_id), color_hex = VALUES(color_hex), sku = COALESCE(NULLIF(VALUES(sku), ''), sku)";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([
             ':pid'     => (int)$data['producto_id'],
@@ -47,6 +65,42 @@ class VarianteModel {
             ':stock'   => max(0, (int)($data['stock'] ?? 0)),
             ':sku'     => trim($data['sku'] ?? '') ?: null,
         ]);
+    }
+
+    public function bulkUpdateStock(int $productoId, array $rows): int {
+        if ($productoId <= 0 || empty($rows)) {
+            return 0;
+        }
+        $stmt = $this->db->prepare('UPDATE producto_variantes SET stock = :stock, sku = :sku WHERE id = :id AND producto_id = :pid');
+        $updated = 0;
+        $startedTx = !$this->db->inTransaction();
+        if ($startedTx) {
+            $this->db->beginTransaction();
+        }
+        try {
+            foreach ($rows as $varId => $info) {
+                $id = (int)$varId;
+                if ($id <= 0 || !is_array($info)) {
+                    continue;
+                }
+                $stmt->execute([
+                    ':stock' => max(0, (int)($info['stock'] ?? 0)),
+                    ':sku'   => trim((string)($info['sku'] ?? '')) ?: null,
+                    ':id'    => $id,
+                    ':pid'   => $productoId,
+                ]);
+                $updated++;
+            }
+            if ($startedTx) {
+                $this->db->commit();
+            }
+            return $updated;
+        } catch (Throwable $e) {
+            if ($startedTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function updateVariante(int $id, array $data): bool {

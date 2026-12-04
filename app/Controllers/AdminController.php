@@ -29,8 +29,24 @@ class AdminController extends Controller {
         }
     }
 
+    private function isJsonRequest(): bool {
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        $xhr    = $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '';
+        return stripos($accept, 'application/json') !== false || strcasecmp($xhr, 'XMLHttpRequest') === 0;
+    }
+
+    private function jsonResponse(array $payload, int $status = 200): void {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     private function requireAuth(): void {
         if (empty($_SESSION['admin_user']['id'])) {
+            if ($this->isJsonRequest()) {
+                $this->jsonResponse(['ok' => false, 'error' => 'Sesión expirada. Recargá e iniciá sesión nuevamente.'], 401);
+            }
             $this->redirect('?c=Admin&a=login');
         }
     }
@@ -124,15 +140,19 @@ class AdminController extends Controller {
     // ==================== PRODUCTOS & GALERÍA ====================
     public function productos(): void {
         $filters = [
-            'tipo'   => $_GET['tipo'] ?? '',
-            'estado' => $_GET['estado'] ?? '',
-            'oferta' => !empty($_GET['oferta']),
-            'search' => $_GET['q'] ?? '',
+            'tipo'         => $_GET['tipo'] ?? '',
+            'categoria_id' => (int)($_GET['categoria_id'] ?? 0),
+            'estado'       => $_GET['estado'] ?? '',
+            'stock'        => $_GET['stock'] ?? '',
+            'oferta'       => !empty($_GET['oferta']),
+            'search'       => $_GET['q'] ?? '',
+            'orden'        => $_GET['orden'] ?? 'recientes',
         ];
         $productos = $this->productoModel->getProductos($filters);
         $this->renderAdmin('admin/productos/index', 'productos', 'Catálogo de Productos', [
-            'productos' => $productos,
-            'filters'   => $filters,
+            'productos'  => $productos,
+            'categorias' => $this->taxonomyModel->getCategorias(),
+            'filters'    => $filters,
         ]);
     }
 
@@ -150,13 +170,17 @@ class AdminController extends Controller {
                 if ($newId > 0) {
                     $this->productoModel->syncTecnologias($newId, (array)($_POST['tecnologias'] ?? []));
                     $this->handleGalleryUploadsAndUrls($newId, $uploadWarnings);
-                    $msg = 'Producto creado correctamente. Ahora podés agregar sus talles y colores.';
+                    $createdVars = $this->createInitialVariantsFromPost($newId);
+                    $defaultNext = $createdVars > 0 ? 'catalog' : 'variantes';
+                    $msg = $createdVars > 0
+                        ? "Producto creado correctamente con {$createdVars} variante(s) y stock inicial."
+                        : 'Producto creado correctamente. Ahora podés agregar sus talles y colores.';
                     if (!empty($uploadWarnings)) {
                         setFlash('error', $msg . ' Aviso imágenes: ' . implode(' ', $uploadWarnings));
                     } else {
                         setFlash('success', $msg);
                     }
-                    $this->redirect('?c=Admin&a=variantes&producto_id=' . $newId);
+                    $this->redirect($this->resolveProductAfterRedirect($newId, $defaultNext));
                 }
             } catch (PDOException $e) {
                 setFlash('error', $this->formatDbError($e, 'Error al crear producto'));
@@ -167,11 +191,13 @@ class AdminController extends Controller {
         }
 
         $this->renderAdmin('admin/productos/form', 'productos', 'Nuevo Producto', [
-            'producto'    => null,
-            'categorias'  => $this->taxonomyModel->getCategorias(),
-            'tecnologias' => $this->taxonomyModel->getTecnologias(),
+            'producto'        => null,
+            'categorias'      => $this->taxonomyModel->getCategorias(),
+            'tecnologias'     => $this->taxonomyModel->getTecnologias(),
+            'colores'         => $this->taxonomyModel->getColores(true),
             'selectedTechIds' => [],
-            'imagenes'    => [],
+            'imagenes'        => [],
+            'variantes'       => [],
         ]);
     }
 
@@ -202,17 +228,103 @@ class AdminController extends Controller {
                 }
             } catch (PDOException $e) {
                 setFlash('error', $this->formatDbError($e, 'Error al actualizar producto'));
+                $this->redirect('?c=Admin&a=producto_edit&id=' . $id);
             }
-            $this->redirect('?c=Admin&a=producto_edit&id=' . $id);
+            $this->redirect($this->resolveProductAfterRedirect($id, 'stay'));
         }
 
         $this->renderAdmin('admin/productos/form', 'productos', 'Editar Producto', [
             'producto'        => $producto,
             'categorias'      => $this->taxonomyModel->getCategorias(),
             'tecnologias'     => $this->taxonomyModel->getTecnologias(),
+            'colores'         => $this->taxonomyModel->getColores(true),
             'selectedTechIds' => $this->productoModel->getTecnologiaIds($id),
             'imagenes'        => $this->productoModel->getImagenes($id),
+            'variantes'       => $this->varianteModel->getVariantesByProducto($id),
         ]);
+    }
+
+    public function producto_quick_update(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('?c=Admin&a=productos');
+        }
+        $id = (int)($_POST['id'] ?? 0);
+        try {
+            $ok = $this->productoModel->updateQuickFields($id, $_POST);
+            if ($this->isJsonRequest()) {
+                $cfg = $this->configModel->getConfig();
+                $descPct = (float)($cfg['descuento_transferencia_pct'] ?? 15);
+                $prod = $ok ? $this->productoModel->getProductoById($id) : null;
+                $listPrice = (float)($prod['precio_lista'] ?? 0);
+                $this->jsonResponse([
+                    'ok'                  => (bool)$ok,
+                    'id'                  => $id,
+                    'precio_lista'        => $listPrice,
+                    'precio_transferencia'=> round($listPrice * (1 - ($descPct / 100))),
+                    'estado_publicacion'  => $prod['estado_publicacion'] ?? null,
+                    'es_oferta'           => !empty($prod['es_oferta']) ? 1 : 0,
+                    'destacado'           => !empty($prod['destacado']) ? 1 : 0,
+                ], $ok ? 200 : 400);
+            }
+            setFlash($ok ? 'success' : 'error', $ok ? 'Producto actualizado.' : 'No hubo cambios para aplicar.');
+        } catch (PDOException $e) {
+            if ($this->isJsonRequest()) {
+                $this->jsonResponse(['ok' => false, 'error' => $this->formatDbError($e, 'Error rápido')], 500);
+            }
+            setFlash('error', $this->formatDbError($e, 'Error al actualizar producto'));
+        }
+        $this->redirect('?c=Admin&a=productos');
+    }
+
+    public function producto_bulk(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('?c=Admin&a=productos');
+        }
+        $ids = (array)($_POST['ids'] ?? []);
+        $action = trim($_POST['bulk_action'] ?? '');
+        $percent = (float)($_POST['bulk_percent'] ?? 0);
+        try {
+            $affected = $this->productoModel->bulkUpdate($ids, $action, $percent);
+            if ($affected > 0) {
+                setFlash('success', "Acción en lote aplicada sobre {$affected} producto(s).");
+            } else {
+                setFlash('error', 'Seleccioná al menos un producto y una acción válida.');
+            }
+        } catch (PDOException $e) {
+            setFlash('error', $this->formatDbError($e, 'Error en acción masiva'));
+        }
+        $this->redirect('?c=Admin&a=productos');
+    }
+
+    public function producto_duplicate(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        try {
+            $newId = $this->productoModel->duplicateProducto($id);
+            if ($newId > 0) {
+                setFlash('success', 'Producto duplicado en estado Pausado con su galería, tags y talles. Editá los detalles y activalo.');
+                $this->redirect('?c=Admin&a=producto_edit&id=' . $newId);
+            }
+            setFlash('error', 'No se encontró el producto a duplicar.');
+        } catch (PDOException $e) {
+            setFlash('error', $this->formatDbError($e, 'Error al duplicar producto'));
+        }
+        $this->redirect('?c=Admin&a=productos');
+    }
+
+    public function producto_set_main_image(): void {
+        $imgId = (int)($_GET['img_id'] ?? 0);
+        $prodId = (int)($_GET['producto_id'] ?? 0);
+        if ($imgId > 0 && $prodId > 0) {
+            $imgs = $this->productoModel->getImagenes($prodId);
+            foreach ($imgs as $img) {
+                if ((int)$img['id'] === $imgId && !empty($img['url_imagen'])) {
+                    $this->productoModel->setImagenPrincipal($prodId, $img['url_imagen']);
+                    setFlash('success', 'Imagen principal actualizada desde la galería.');
+                    break;
+                }
+            }
+        }
+        $this->redirect('?c=Admin&a=producto_edit&id=' . $prodId);
     }
 
     public function producto_imagen_delete(): void {
@@ -232,6 +344,70 @@ class AdminController extends Controller {
             setFlash('success', 'Producto eliminado del catálogo.');
         }
         $this->redirect('?c=Admin&a=productos');
+    }
+
+    private function resolveProductAfterRedirect(int $id, string $defaultAction = 'variantes'): string {
+        $after = trim($_POST['after_action'] ?? $defaultAction);
+        switch ($after) {
+            case 'catalog':
+                return '?c=Admin&a=productos';
+            case 'variantes':
+                return '?c=Admin&a=variantes&producto_id=' . $id;
+            case 'placas':
+                return '?c=Admin&a=placas&producto_id=' . $id;
+            case 'new':
+                return '?c=Admin&a=producto_create';
+            default:
+                return '?c=Admin&a=producto_edit&id=' . $id;
+        }
+    }
+
+    private function resolveBatchColorName(?int $colorId, string $fallbackName): string {
+        if ($colorId) {
+            $c = $this->taxonomyModel->getColorById($colorId);
+            if ($c && !empty($c['nombre'])) {
+                return $c['nombre'];
+            }
+        }
+        return trim($fallbackName) ?: 'Único';
+    }
+
+    private function buildBatchSku(string $baseSku, string $colorName, string $size): string {
+        $cleanBase = trim($baseSku);
+        if ($cleanBase === '') {
+            return '';
+        }
+        $colorToken = preg_replace('/[^A-Z0-9]/', '', strtoupper($colorName));
+        $colorToken = substr($colorToken, 0, 4);
+        $sizeToken  = strtoupper(preg_replace('/\s+/', '', trim($size)));
+        return $cleanBase . ($colorToken !== '' ? '-' . $colorToken : '') . '-' . $sizeToken;
+    }
+
+    private function createInitialVariantsFromPost(int $productoId): int {
+        $sizes = array_values(array_unique(array_filter(array_map('trim', (array)($_POST['init_talles'] ?? [])))));
+        if (empty($sizes)) {
+            return 0;
+        }
+        $colorId     = !empty($_POST['init_color_id']) ? (int)$_POST['init_color_id'] : null;
+        $colorNombre = $this->resolveBatchColorName($colorId, (string)($_POST['init_color_nombre'] ?? 'Negro'));
+        $colorHex    = trim($_POST['init_color_hex'] ?? '#111115');
+        $stock       = max(0, (int)($_POST['init_stock'] ?? 5));
+        $baseSku     = trim($_POST['init_sku'] ?? '');
+
+        $count = 0;
+        foreach ($sizes as $t) {
+            $this->varianteModel->createVariante([
+                'producto_id'  => $productoId,
+                'talle'        => $t,
+                'color_id'     => $colorId,
+                'color_nombre' => $colorNombre,
+                'color_hex'    => $colorHex,
+                'stock'        => $stock,
+                'sku'          => $this->buildBatchSku($baseSku, $colorNombre, $t),
+            ], true);
+            $count++;
+        }
+        return $count;
     }
 
     private function extractProductInput(bool $isCreate, array &$warnings = []): array {
@@ -352,19 +528,23 @@ class AdminController extends Controller {
             try {
                 $count = 0;
                 $baseSku = trim($_POST['sku'] ?? '');
+                $colorId = !empty($_POST['color_id']) ? (int)$_POST['color_id'] : null;
+                $colorName = $this->resolveBatchColorName($colorId, (string)($_POST['color_nombre'] ?? 'Negro'));
+                $replaceStock = (($_POST['stock_mode'] ?? 'set') === 'set');
+
                 foreach ($loteTalles as $t) {
                     $this->varianteModel->createVariante([
                         'producto_id'  => $producto_id,
                         'talle'        => $t,
-                        'color_id'     => $_POST['color_id'] ?? null,
-                        'color_nombre' => $_POST['color_nombre'] ?? 'Negro',
+                        'color_id'     => $colorId,
+                        'color_nombre' => $colorName,
                         'color_hex'    => $_POST['color_hex'] ?? '#111115',
                         'stock'        => $_POST['stock'] ?? 0,
-                        'sku'          => $baseSku !== '' ? ($baseSku . '-' . strtoupper($t)) : '',
-                    ]);
+                        'sku'          => $this->buildBatchSku($baseSku, $colorName, $t),
+                    ], $replaceStock);
                     $count++;
                 }
-                setFlash('success', "Se generaron/actualizaron {$count} variantes.");
+                setFlash('success', "Se generaron/actualizaron {$count} variantes ({$colorName}).");
             } catch (PDOException $e) {
                 setFlash('error', $this->formatDbError($e, 'Error al generar lote de variantes'));
             }
@@ -392,11 +572,25 @@ class AdminController extends Controller {
                 $this->varianteModel->updateVariante($variante_id, $data);
                 setFlash('success', 'Variante actualizada.');
             } else {
-                $this->varianteModel->createVariante($data);
+                $this->varianteModel->createVariante($data, false);
                 setFlash('success', 'Variante agregada.');
             }
         } catch (PDOException $e) {
             setFlash('error', $this->formatDbError($e, 'No se pudo guardar la variante'));
+        }
+        $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
+    }
+
+    public function variante_bulk_update(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('?c=Admin&a=productos');
+        }
+        $producto_id = (int)($_POST['producto_id'] ?? 0);
+        try {
+            $updated = $this->varianteModel->bulkUpdateStock($producto_id, (array)($_POST['variantes'] ?? []));
+            setFlash('success', "Stock e inventario actualizado en {$updated} variante(s).");
+        } catch (PDOException $e) {
+            setFlash('error', $this->formatDbError($e, 'Error al guardar stock masivo'));
         }
         $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
     }

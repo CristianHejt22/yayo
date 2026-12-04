@@ -21,6 +21,10 @@ class ProductoModel {
             $sql .= ' AND p.tipo = :tipo';
             $params[':tipo'] = $filters['tipo'];
         }
+        if (!empty($filters['categoria_id']) && (int)$filters['categoria_id'] > 0) {
+            $sql .= ' AND p.categoria_id = :cat_id';
+            $params[':cat_id'] = (int)$filters['categoria_id'];
+        }
         if (!empty($filters['estado']) && in_array($filters['estado'], ['activo', 'pausado', 'oculto'], true)) {
             $sql .= ' AND p.estado_publicacion = :estado';
             $params[':estado'] = $filters['estado'];
@@ -28,12 +32,33 @@ class ProductoModel {
         if (!empty($filters['oferta'])) {
             $sql .= ' AND p.es_oferta = 1';
         }
+        if (!empty($filters['stock'])) {
+            $stockSub = 'COALESCE((SELECT SUM(v2.stock) FROM producto_variantes v2 WHERE v2.producto_id = p.id), 0)';
+            if ($filters['stock'] === 'con_stock') {
+                $sql .= " AND {$stockSub} > 0";
+            } elseif ($filters['stock'] === 'stock_bajo') {
+                $sql .= " AND {$stockSub} BETWEEN 1 AND 5";
+            } elseif ($filters['stock'] === 'sin_stock') {
+                $sql .= " AND {$stockSub} <= 0";
+            }
+        }
         if (!empty($filters['search'])) {
-            $sql .= ' AND (p.nombre LIKE :q OR p.marca LIKE :q OR p.codigo LIKE :q)';
-            $params[':q'] = '%' . trim($filters['search']) . '%';
+            $term = '%' . trim($filters['search']) . '%';
+            $sql .= ' AND (p.nombre LIKE :q1 OR p.marca LIKE :q2 OR p.codigo LIKE :q3)';
+            $params[':q1'] = $term;
+            $params[':q2'] = $term;
+            $params[':q3'] = $term;
         }
 
-        $sql .= ' ORDER BY p.fecha_creacion DESC, p.id DESC';
+        $orderMap = [
+            'recientes'   => 'p.fecha_creacion DESC, p.id DESC',
+            'precio_asc'  => 'p.precio_lista ASC, p.id DESC',
+            'precio_desc' => 'p.precio_lista DESC, p.id DESC',
+            'stock_asc'   => 'stock_total ASC, p.id DESC',
+            'nombre_asc'  => 'p.nombre ASC, p.id DESC',
+        ];
+        $orderBy = $orderMap[$filters['orden'] ?? 'recientes'] ?? $orderMap['recientes'];
+        $sql .= ' ORDER BY ' . $orderBy;
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
@@ -123,6 +148,142 @@ class ProductoModel {
 
     public function deleteProducto(int $id): bool {
         return $this->db->prepare('DELETE FROM productos WHERE id = :id')->execute([':id' => $id]);
+    }
+
+    public function setImagenPrincipal(int $id, string $url): bool {
+        $clean = trim($url);
+        if ($id <= 0 || $clean === '') {
+            return false;
+        }
+        return $this->db->prepare('UPDATE productos SET imagen_principal = :img WHERE id = :id')->execute([
+            ':img' => $clean,
+            ':id'  => $id,
+        ]);
+    }
+
+    public function updateQuickFields(int $id, array $fields): bool {
+        if ($id <= 0) {
+            return false;
+        }
+        $sets = [];
+        $params = [':id' => $id];
+
+        if (isset($fields['estado_publicacion']) && in_array($fields['estado_publicacion'], ['activo', 'pausado', 'oculto'], true)) {
+            $sets[] = 'estado_publicacion = :estado';
+            $params[':estado'] = $fields['estado_publicacion'];
+        }
+        if (array_key_exists('es_oferta', $fields)) {
+            $sets[] = 'es_oferta = :oferta';
+            $params[':oferta'] = !empty($fields['es_oferta']) ? 1 : 0;
+        }
+        if (array_key_exists('destacado', $fields)) {
+            $sets[] = 'destacado = :dest';
+            $params[':dest'] = !empty($fields['destacado']) ? 1 : 0;
+        }
+        if (array_key_exists('precio_lista', $fields) && $fields['precio_lista'] !== '' && is_numeric($fields['precio_lista'])) {
+            $sets[] = 'precio_lista = :precio';
+            $params[':precio'] = max(0, round((float)$fields['precio_lista']));
+        }
+
+        if (empty($sets)) {
+            return false;
+        }
+        $sql = 'UPDATE productos SET ' . implode(', ', $sets) . ' WHERE id = :id';
+        return $this->db->prepare($sql)->execute($params);
+    }
+
+    public function bulkUpdate(array $ids, string $action, float $percent = 0.0): int {
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($x) => $x > 0)));
+        if (empty($cleanIds)) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($cleanIds), '?'));
+
+        switch ($action) {
+            case 'activar':
+            case 'pausar':
+            case 'ocultar':
+                $stateMap = ['activar' => 'activo', 'pausar' => 'pausado', 'ocultar' => 'oculto'];
+                $stmt = $this->db->prepare("UPDATE productos SET estado_publicacion = ? WHERE id IN ({$ph})");
+                $stmt->execute(array_merge([$stateMap[$action]], $cleanIds));
+                return $stmt->rowCount();
+            case 'oferta_on':
+            case 'oferta_off':
+                $val = $action === 'oferta_on' ? 1 : 0;
+                $stmt = $this->db->prepare("UPDATE productos SET es_oferta = ? WHERE id IN ({$ph})");
+                $stmt->execute(array_merge([$val], $cleanIds));
+                return $stmt->rowCount();
+            case 'destacado_on':
+            case 'destacado_off':
+                $val = $action === 'destacado_on' ? 1 : 0;
+                $stmt = $this->db->prepare("UPDATE productos SET destacado = ? WHERE id IN ({$ph})");
+                $stmt->execute(array_merge([$val], $cleanIds));
+                return $stmt->rowCount();
+            case 'ajuste_precio':
+                $pct = max(-90.0, min(500.0, $percent));
+                if (abs($pct) < 0.01) {
+                    return 0;
+                }
+                $factor = 1.0 + ($pct / 100.0);
+                $stmt = $this->db->prepare("UPDATE productos SET precio_lista = GREATEST(0, ROUND(precio_lista * ?)) WHERE id IN ({$ph})");
+                $stmt->execute(array_merge([$factor], $cleanIds));
+                return $stmt->rowCount();
+            case 'eliminar':
+                $stmt = $this->db->prepare("DELETE FROM productos WHERE id IN ({$ph})");
+                $stmt->execute($cleanIds);
+                return $stmt->rowCount();
+            default:
+                return 0;
+        }
+    }
+
+    public function duplicateProducto(int $id): int {
+        $src = $this->getProductoById($id);
+        if (!$src) {
+            return 0;
+        }
+        $startedTx = !$this->db->inTransaction();
+        if ($startedTx) {
+            $this->db->beginTransaction();
+        }
+        try {
+            $newId = $this->createProducto([
+                'codigo'             => '',
+                'tipo'               => $src['tipo'] ?? 'botines',
+                'categoria_id'       => $src['categoria_id'] ?? null,
+                'nombre'             => mb_substr(trim((string)$src['nombre']), 0, 185) . ' (Copia)',
+                'marca'              => $src['marca'] ?? '',
+                'descripcion'        => $src['descripcion'] ?? '',
+                'precio_lista'       => $src['precio_lista'] ?? 0,
+                'es_oferta'          => !empty($src['es_oferta']),
+                'calificacion'       => $src['calificacion'] ?? 5.0,
+                'badges'             => json_decode($src['badges_json'] ?: '[]', true) ?: [],
+                'specs'              => json_decode($src['specs_json'] ?: '[]', true) ?: [],
+                'imagen_principal'   => $src['imagen_principal'] ?? '',
+                'estado_publicacion' => 'pausado',
+                'destacado'          => !empty($src['destacado']),
+            ]);
+            if ($newId > 0) {
+                $this->db->prepare('INSERT INTO producto_tecnologias (producto_id, tecnologia_id) SELECT ?, tecnologia_id FROM producto_tecnologias WHERE producto_id = ?')
+                    ->execute([$newId, $id]);
+                $this->db->prepare('INSERT INTO producto_imagenes (producto_id, url_imagen, orden) SELECT ?, url_imagen, orden FROM producto_imagenes WHERE producto_id = ?')
+                    ->execute([$newId, $id]);
+                $this->db->prepare("INSERT INTO producto_variantes (producto_id, talle, color_id, color_nombre, color_hex, stock, sku)
+                                    SELECT ?, talle, color_id, color_nombre, color_hex, stock,
+                                           CASE WHEN sku IS NOT NULL AND sku <> '' THEN CONCAT(LEFT(sku, 80), '-C', ?) ELSE NULL END
+                                    FROM producto_variantes WHERE producto_id = ?")
+                    ->execute([$newId, $newId, $id]);
+            }
+            if ($startedTx) {
+                $this->db->commit();
+            }
+            return $newId;
+        } catch (Throwable $e) {
+            if ($startedTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     // --- GALERÍA MULTI-IMAGEN ---

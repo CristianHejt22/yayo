@@ -24,8 +24,11 @@ class PedidoModel {
             $params[':ee'] = $filters['estado_envio'];
         }
         if (!empty($filters['search'])) {
-            $sql .= ' AND (p.codigo_tracking LIKE :q OR c.nombre LIKE :q OR c.email LIKE :q)';
-            $params[':q'] = '%' . trim($filters['search']) . '%';
+            $term = '%' . trim($filters['search']) . '%';
+            $sql .= ' AND (p.codigo_tracking LIKE :q1 OR c.nombre LIKE :q2 OR c.email LIKE :q3)';
+            $params[':q1'] = $term;
+            $params[':q2'] = $term;
+            $params[':q3'] = $term;
         }
 
         $sql .= ' ORDER BY p.fecha_pedido DESC, p.id DESC';

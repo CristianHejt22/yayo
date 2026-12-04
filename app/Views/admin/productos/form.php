@@ -5,36 +5,39 @@ $badgesArr = $isEdit ? (json_decode($producto['badges_json'] ?: '[]', true) ?: [
 $specsArr  = $isEdit ? (json_decode($producto['specs_json'] ?: '[]', true) ?: []) : [];
 $descPct   = (float)($config['descuento_transferencia_pct'] ?? 15);
 $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
+$currTipo  = $producto['tipo'] ?? 'botines';
 ?>
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
     <div>
-        <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-amberGold"><?= $isEdit ? 'Editar Ficha Técnica' : 'Alta de Producto' ?></p>
+        <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-amberGold"><?= $isEdit ? 'Editar Ficha Técnica' : 'Alta Rápida de Producto' ?></p>
         <h2 class="font-brand font-bold italic text-2xl text-white uppercase"><?= $isEdit ? e($producto['nombre']) : 'Crear Nuevo Producto' ?></h2>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
         <?php if ($isEdit): ?>
-            <a href="?c=Admin&a=variantes&producto_id=<?= (int)$producto['id'] ?>" class="px-4 py-2 rounded-full bg-emeraldDeal/15 border border-emeraldDeal/40 text-emeraldDeal font-bold text-xs uppercase hover:bg-emeraldDeal hover:text-pureBlack transition">Gestionar Talles & Stock</a>
+            <a href="?c=Admin&a=placas&producto_id=<?= (int)$producto['id'] ?>" class="px-4 py-2 rounded-full bg-purple-500/15 border border-purple-500/40 text-purple-300 font-bold text-xs uppercase hover:bg-purple-500 hover:text-white transition">Crear Placa Redes</a>
+            <a href="?c=Admin&a=variantes&producto_id=<?= (int)$producto['id'] ?>" class="px-4 py-2 rounded-full bg-emeraldDeal/15 border border-emeraldDeal/40 text-emeraldDeal font-bold text-xs uppercase hover:bg-emeraldDeal hover:text-pureBlack transition">Talles & Stock (<?= count($variantes ?? []) ?>)</a>
+            <a href="?c=Admin&a=producto_duplicate&id=<?= (int)$producto['id'] ?>" class="px-4 py-2 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-xs font-semibold text-zinc-200">Duplicar</a>
         <?php endif; ?>
-        <a href="?c=Admin&a=productos" class="px-4 py-2 rounded-full bg-pantherCard border border-pantherBorder text-xs font-semibold text-zinc-300 hover:text-white">← Volver</a>
+        <a href="?c=Admin&a=productos" class="px-4 py-2 rounded-full bg-pantherCard border border-pantherBorder text-xs font-semibold text-zinc-300 hover:text-white">← Catálogo</a>
     </div>
 </div>
 
-<form action="<?= $actionUrl ?>" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<form id="product-main-form" action="<?= $actionUrl ?>" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
     <!-- Columna Principal -->
     <div class="lg:col-span-8 space-y-6">
 
-        <!-- Información Básica -->
+        <!-- 1. Información Básica -->
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-4">
             <h3 class="font-brand font-bold italic text-lg text-amberBright uppercase border-b border-pantherBorder pb-2">1. Información del Producto</h3>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Tipo de Producto *</label>
-                    <select name="tipo" id="prod-tipo" onchange="filterCatOptions()" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amberGold">
-                        <option value="botines" <?= ($producto['tipo'] ?? 'botines') === 'botines' ? 'selected' : '' ?>>Botines</option>
-                        <option value="ropa" <?= ($producto['tipo'] ?? '') === 'ropa' ? 'selected' : '' ?>>Ropa Deportiva</option>
+                    <select name="tipo" id="prod-tipo" onchange="onProdTypeChange()" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                        <option value="botines" <?= $currTipo === 'botines' ? 'selected' : '' ?>>Botines</option>
+                        <option value="ropa" <?= $currTipo === 'ropa' ? 'selected' : '' ?>>Ropa Deportiva</option>
                     </select>
                 </div>
                 <div class="sm:col-span-2">
@@ -46,7 +49,7 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                         <option value="">-- Seleccionar categoría --</option>
                         <?php foreach ($categorias as $cat): ?>
                             <option value="<?= (int)$cat['id'] ?>" data-tipo="<?= e($cat['tipo']) ?>" <?= ((int)($producto['categoria_id'] ?? 0) === (int)$cat['id']) ? 'selected' : '' ?>>
-                                [<?= strtoupper($cat['tipo']) ?>] <?= e($cat['nombre']) ?>
+                                <?= e($cat['nombre']) ?> (<?= strtoupper($cat['tipo']) ?>)
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -61,8 +64,11 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Marca</label>
-                    <input type="text" name="marca" value="<?= e($producto['marca'] ?? '') ?>" placeholder="Adidas, Nike, Puma, Pantera"
+                    <input type="text" name="marca" list="marcas-list" value="<?= e($producto['marca'] ?? '') ?>" placeholder="Adidas, Nike, Puma..."
                            class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amberGold">
+                    <datalist id="marcas-list">
+                        <option value="Adidas"><option value="Nike"><option value="Puma"><option value="Mizuno"><option value="Under Armour"><option value="Pantera">
+                    </datalist>
                 </div>
             </div>
 
@@ -86,7 +92,7 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
             </div>
         </div>
 
-        <!-- Badges, Tecnologías y Especificaciones -->
+        <!-- 2. Badges, Tecnologías y Especificaciones -->
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-5">
             <h3 class="font-brand font-bold italic text-lg text-amberBright uppercase border-b border-pantherBorder pb-2">2. Badges, Tecnologías & Especificaciones</h3>
 
@@ -94,11 +100,7 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Badges de Tarjeta (separados por coma)</label>
                 <input type="text" name="badges_texto" id="badges-input" value="<?= e(implode(', ', $badgesArr)) ?>" placeholder="FG ELITE, HOT, CARBONO, ROPA PRO"
                        class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amberGold">
-                <div class="flex flex-wrap gap-1.5 mt-2">
-                    <?php foreach (['FG ELITE', 'HOT', 'CARBONO', 'NUEVO', 'CUERO', 'SINTÉTICO AG', 'FUTSAL IC', 'ROPA PRO', 'COMPRESIÓN', '2-EN-1'] as $sug): ?>
-                        <button type="button" onclick="appendBadge('<?= e($sug) ?>')" class="px-2 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] text-zinc-300">+ <?= e($sug) ?></button>
-                    <?php endforeach; ?>
-                </div>
+                <div id="badge-suggestions" class="flex flex-wrap gap-1.5 mt-2"></div>
             </div>
 
             <div>
@@ -121,9 +123,12 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
             </div>
 
             <div>
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
                     <label class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Especificaciones Técnicas (Ficha Modal)</label>
-                    <button type="button" onclick="addSpecRow('')" class="px-2.5 py-1 rounded-lg bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold uppercase">+ Agregar línea</button>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="applySpecTemplate()" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-300 text-[10px] font-bold">⚡ Plantilla rápida</button>
+                        <button type="button" onclick="addSpecRow('')" class="px-2.5 py-1 rounded-lg bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold uppercase">+ Agregar línea</button>
+                    </div>
                 </div>
                 <div id="specs-container" class="space-y-2">
                     <?php if (!empty($specsArr)): foreach ($specsArr as $sp): ?>
@@ -143,19 +148,22 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
             </div>
         </div>
 
-        <!-- Imagen Principal & Galería -->
+        <!-- 3. Imagen Principal & Galería -->
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-5">
-            <h3 class="font-brand font-bold italic text-lg text-amberBright uppercase border-b border-pantherBorder pb-2">3. Imagen Principal & Galería Zoom 2.2x</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pantherBorder pb-2">
+                <h3 class="font-brand font-bold italic text-lg text-amberBright uppercase">3. Imagen Principal & Galería Zoom 2.2x</h3>
+                <span class="text-[10px] text-emeraldDeal font-semibold">Auto-optimización de fotos grandes activa</span>
+            </div>
 
             <?php if (isServerless()): ?>
                 <div class="p-3 rounded-xl bg-amberGold/10 border border-amberGold/40 text-xs text-amberBright">
-                    Modo producción Vercel activo: podés subir imágenes directamente (se guardan en la Base de Datos Cloud hasta 4 MB) o pegar URLs externas (ImgBB, Cloudinary, S3, Unsplash).
+                    Modo nube Vercel activo: las imágenes subidas se optimizan automáticamente antes de enviarse para evitar límites de tamaño y quedar rápidas en BD Cloud.
                 </div>
             <?php endif; ?>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Subir Archivo Principal</label>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Subir Foto Principal</label>
                     <input type="file" name="imagen_file" id="img-file-input" accept="image/*" onchange="previewLocalMainFile(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-zinc-300">
                     <p class="text-[10px] text-zinc-500 mt-1">Se prioriza el archivo subido sobre la URL si elegís ambos.</p>
                 </div>
@@ -170,7 +178,10 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
             <?php $currImg = resolveMediaUrl($producto['imagen_principal'] ?? ''); ?>
             <div class="flex flex-wrap items-center justify-between gap-4 p-3 rounded-2xl bg-pureBlack border border-pantherBorder">
                 <div class="flex items-center gap-4 min-w-0">
-                    <img id="main-img-preview" src="<?= e($currImg) ?>" onload="this.style.opacity='1'" onerror="this.style.opacity='0.2'" class="w-20 h-20 rounded-xl object-contain bg-pantherCard shrink-0 border border-pantherBorder">
+                    <div class="w-20 h-20 rounded-xl bg-pantherCard shrink-0 border border-pantherBorder overflow-hidden flex items-center justify-center">
+                        <img id="main-img-preview" src="<?= e($currImg) ?>" onload="this.style.opacity='1'" onerror="this.style.opacity='0.2'" class="w-full h-full object-contain <?= $currImg === '' ? 'hidden' : '' ?>">
+                        <span id="main-img-empty" class="text-[10px] font-bold text-zinc-600 uppercase <?= $currImg !== '' ? 'hidden' : '' ?>">SIN IMG</span>
+                    </div>
                     <div class="text-xs text-zinc-400 min-w-0">
                         <p class="font-bold text-white">Vista previa Imagen Principal</p>
                         <p id="main-img-label" class="text-[11px] truncate max-w-md"><?= e($currImg ?: 'Sin imagen asignada aún') ?></p>
@@ -189,11 +200,16 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                     <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2">Miniaturas actuales de la galería</p>
                     <div class="flex flex-wrap gap-3">
                         <?php foreach ($imagenes as $img): ?>
-                            <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-pantherBorder bg-pureBlack group">
-                                <img src="<?= e(resolveMediaUrl($img['url_imagen'])) ?>" class="w-full h-full object-cover">
-                                <a href="?c=Admin&a=producto_imagen_delete&img_id=<?= (int)$img['id'] ?>&producto_id=<?= (int)$producto['id'] ?>"
-                                   onclick="return confirm('¿Quitar esta imagen?');"
-                                   class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center opacity-90 hover:opacity-100">✕</a>
+                            <div class="relative w-24 rounded-xl overflow-hidden border border-pantherBorder bg-pureBlack p-1 space-y-1">
+                                <img src="<?= e(resolveMediaUrl($img['url_imagen'])) ?>" class="w-full h-20 rounded-lg object-cover">
+                                <div class="flex gap-1">
+                                    <a href="?c=Admin&a=producto_set_main_image&img_id=<?= (int)$img['id'] ?>&producto_id=<?= (int)$producto['id'] ?>"
+                                       title="Establecer como Principal"
+                                       class="flex-1 text-center py-0.5 rounded bg-amberGold/15 hover:bg-amberGold text-amberBright hover:text-pureBlack text-[9px] font-bold">Principal</a>
+                                    <a href="?c=Admin&a=producto_imagen_delete&img_id=<?= (int)$img['id'] ?>&producto_id=<?= (int)$producto['id'] ?>"
+                                       onclick="return confirm('¿Quitar esta imagen?');"
+                                       class="px-1.5 py-0.5 rounded bg-red-600/80 hover:bg-red-600 text-white text-[9px] font-bold">✕</a>
+                                </div>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -202,8 +218,9 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-pantherBorder">
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Agregar Múltiples Archivos a Galería</label>
-                    <input type="file" name="galeria_files[]" accept="image/*" multiple class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-zinc-300">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Agregar Múltiples Fotos a Galería</label>
+                    <input type="file" name="galeria_files[]" id="gal-files-input" accept="image/*" multiple onchange="previewGalleryFiles(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-zinc-300">
+                    <div id="gal-local-previews" class="flex flex-wrap gap-2 mt-2"></div>
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">O URLs extra (una por línea)</label>
@@ -211,6 +228,79 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                 </div>
             </div>
         </div>
+
+        <!-- 4. Talles & Stock Iniciales (Alta en 1 paso) o Resumen (Edición) -->
+        <?php if (!$isEdit): ?>
+            <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pantherBorder pb-2">
+                    <div>
+                        <h3 class="font-brand font-bold italic text-lg text-emeraldDeal uppercase">4. Talles & Stock Inicial (Carga en 1 Paso)</h3>
+                        <p class="text-[11px] text-zinc-400">Opcional: tildá los talles disponibles ahora y creá el producto listo para vender.</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="toggleAllInitSizes(true)" class="px-2.5 py-1 rounded-lg bg-emeraldDeal/15 border border-emeraldDeal/40 text-emeraldDeal text-[10px] font-bold">Todos</button>
+                        <button type="button" onclick="toggleAllInitSizes(false)" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder text-zinc-300 text-[10px] font-bold">Ninguno</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Color Inicial</label>
+                        <?php if (!empty($colores)): ?>
+                            <select name="init_color_id" id="init-color-sel" onchange="toggleInitCustomColor(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
+                                <?php foreach ($colores as $c): ?>
+                                    <option value="<?= (int)$c['id'] ?>"><?= e($c['nombre']) ?></option>
+                                <?php endforeach; ?>
+                                <option value="">Otro color...</option>
+                            </select>
+                            <div id="init-custom-color" class="hidden grid grid-cols-3 gap-1.5 mt-1.5">
+                                <input type="text" name="init_color_nombre" value="Negro" placeholder="Color" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-lg px-2 py-1 text-xs text-white">
+                                <input type="color" name="init_color_hex" value="#111115" class="w-full h-8 bg-pureBlack border border-pantherBorder rounded-lg p-0.5">
+                            </div>
+                        <?php else: ?>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <input type="text" name="init_color_nombre" value="Negro" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
+                                <input type="color" name="init_color_hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Stock inicial por talle</label>
+                        <input type="number" name="init_stock" value="5" min="0" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Prefijo SKU (opcional)</label>
+                        <input type="text" name="init_sku" placeholder="Ej: PRED" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs font-mono text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1.5">Seleccioná Talles a Crear</label>
+                    <div id="init-sizes-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+                </div>
+            </div>
+        <?php else: ?>
+            <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pantherBorder pb-2">
+                    <h3 class="font-brand font-bold italic text-lg text-emeraldDeal uppercase">4. Resumen de Talles & Stock (<?= count($variantes ?? []) ?>)</h3>
+                    <a href="?c=Admin&a=variantes&producto_id=<?= (int)$producto['id'] ?>" class="px-3.5 py-1.5 rounded-full bg-emeraldDeal text-pureBlack font-bold text-[11px] uppercase hover:bg-emerald-400 transition">Editar Stock / Agregar Talles →</a>
+                </div>
+                <?php if (!empty($variantes)): ?>
+                    <div class="flex flex-wrap gap-2">
+                        <?php foreach ($variantes as $v): ?>
+                            <div class="px-2.5 py-1.5 rounded-xl bg-pureBlack border border-pantherBorder flex items-center gap-2 text-xs">
+                                <span class="w-2.5 h-2.5 rounded-full border border-white/25" style="background: <?= e($v['color_hex']) ?>"></span>
+                                <span class="font-bold text-white"><?= e($v['talle']) ?></span>
+                                <span class="text-zinc-400 text-[11px]"><?= e($v['color_nombre']) ?></span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold <?= (int)$v['stock'] > 0 ? 'bg-emeraldDeal/20 text-emeraldDeal' : 'bg-red-500/20 text-red-400' ?>"><?= (int)$v['stock'] ?>u</span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <p class="text-xs text-amberBright">Este producto aún no tiene talles ni stock cargados. Hacé clic en "Editar Stock / Agregar Talles" para habilitar la compra.</p>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
 
     <!-- Columna Lateral: Precio, Estado y Submit -->
@@ -225,7 +315,6 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                        class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-2.5 text-base font-display font-bold text-white focus:outline-none focus:border-amberGold">
             </div>
 
-            <!-- Calculadora en vivo -->
             <div class="grid grid-cols-2 gap-2.5">
                 <div class="p-3 rounded-xl bg-emeraldDeal/10 border border-emeraldDeal/35">
                     <p class="text-[9px] font-bold uppercase text-emeraldDeal">Transferencia (-<?= $descPct ?>%)</p>
@@ -246,7 +335,7 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                 </select>
             </div>
 
-            <div class="space-y-2 pt-2">
+            <div class="space-y-2 pt-1">
                 <label class="flex items-center gap-2.5 p-3 rounded-xl bg-pureBlack border border-pantherBorder cursor-pointer text-xs text-white">
                     <input type="checkbox" name="es_oferta" value="1" <?= !empty($producto['es_oferta']) ? 'checked' : '' ?> class="accent-[#F5A623]">
                     <span>🔥 Marcar como <strong>Oferta HOT</strong></span>
@@ -257,9 +346,29 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
                 </label>
             </div>
 
-            <button type="submit" class="w-full py-3.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-[0.18em] transition shadow-[0_0_25px_rgba(245,166,35,0.28)]">
-                <?= $isEdit ? 'GUARDAR CAMBIOS' : 'CREAR PRODUCTO → VARIANTES' ?>
-            </button>
+            <div class="pt-2 border-t border-pantherBorder space-y-2.5">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Después de guardar, ir a:</label>
+                    <select name="after_action" id="after-action-select" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-zinc-200 focus:border-amberGold">
+                        <?php if ($isEdit): ?>
+                            <option value="stay" selected>Seguir en esta ficha</option>
+                            <option value="catalog">Volver al Catálogo de Productos</option>
+                            <option value="variantes">Gestionar Talles & Stock</option>
+                            <option value="placas">Crear Placa Redes Sociales</option>
+                            <option value="new">Crear otro producto nuevo</option>
+                        <?php else: ?>
+                            <option value="catalog" selected>Volver al Catálogo (si tildaste talles)</option>
+                            <option value="variantes">Ir a Matriz Completa de Talles/Colores</option>
+                            <option value="placas">Ir directo a Crear Placa Redes</option>
+                            <option value="new">Guardar y Cargar Otro Producto</option>
+                        <?php endif; ?>
+                    </select>
+                </div>
+
+                <button type="submit" id="product-submit-btn" class="w-full py-3.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-[0.18em] transition shadow-[0_0_25px_rgba(245,166,35,0.28)]">
+                    <?= $isEdit ? 'GUARDAR CAMBIOS' : 'CREAR PRODUCTO' ?>
+                </button>
+            </div>
         </div>
     </div>
 </form>
@@ -267,6 +376,14 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
 <script>
     const DISC_PCT = <?= json_encode($descPct) ?>;
     const CUOTAS_N = <?= json_encode($cuotasN) ?>;
+    const BADGE_PRESETS = {
+        botines: ['FG ELITE', 'HOT', 'CARBONO', 'CUERO K', 'SINTÉTICO AG', 'FUTSAL IC', 'NUEVO', 'EDICIÓN LIMITADA'],
+        ropa: ['ROPA PRO', 'HOT', 'COMPRESIÓN', '2-EN-1', 'TÉRMICO', 'DRI-FIT', 'EDICIÓN LIMITADA']
+    };
+    const SIZE_PRESETS = {
+        botines: ['38', '39', '40', '41', '42', '43', '44', '45'],
+        ropa: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Único']
+    };
 
     function updatePricePreview() {
         const val = Number(document.getElementById('price-list-input').value || 0);
@@ -274,6 +391,13 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
         const cu = Math.round(val / CUOTAS_N);
         document.getElementById('preview-transfer').textContent = '$' + tr.toLocaleString('es-AR');
         document.getElementById('preview-cuota').textContent = '$' + cu.toLocaleString('es-AR');
+    }
+
+    function renderBadgeSuggestions(tipo) {
+        const box = document.getElementById('badge-suggestions');
+        if (!box) return;
+        const list = BADGE_PRESETS[tipo] || BADGE_PRESETS.botines;
+        box.innerHTML = list.map(s => `<button type="button" onclick="appendBadge('${s}')" class="px-2 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] text-zinc-300">+ ${s}</button>`).join('');
     }
 
     function appendBadge(tag) {
@@ -286,8 +410,22 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
     function addSpecRow(val) {
         const row = document.createElement('div');
         row.className = 'flex gap-2';
-        row.innerHTML = `<input type="text" name="specs[]" value="${val}" placeholder="Ej: Peso: 198g" class="flex-1 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amberGold"><button type="button" onclick="this.parentElement.remove()" class="px-3 rounded-xl bg-red-500/15 text-red-400 text-xs font-bold">✕</button>`;
+        row.innerHTML = `<input type="text" name="specs[]" value="" placeholder="Ej: Peso: 198g" class="flex-1 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amberGold"><button type="button" onclick="this.parentElement.remove()" class="px-3 rounded-xl bg-red-500/15 text-red-400 text-xs font-bold">✕</button>`;
+        row.querySelector('input').value = val || '';
         document.getElementById('specs-container').appendChild(row);
+    }
+
+    function applySpecTemplate() {
+        const tipo = document.getElementById('prod-tipo').value;
+        const templates = tipo === 'ropa'
+            ? ['Tejido técnico respirable de secado rápido', 'Corte anatómico deportivo / Costuras planas', 'Uso ideal: Entrenamiento y partido']
+            : ['Capellada ligera de control optimizado', 'Suela de tracción multidireccional', 'Plantilla anatómica antideslizante', 'Peso aproximado: 198 g'];
+        const box = document.getElementById('specs-container');
+        const existing = Array.from(box.querySelectorAll('input[name="specs[]"]')).map(i => i.value.trim()).filter(Boolean);
+        if (!existing.length) box.innerHTML = '';
+        templates.forEach((line) => {
+            if (!existing.includes(line)) addSpecRow(line);
+        });
     }
 
     function filterCatOptions() {
@@ -296,15 +434,51 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
         Array.from(sel.options).forEach(opt => {
             if (!opt.value) return;
             const match = opt.dataset.tipo === tipo;
-            opt.classList.toggle('text-zinc-500', !match);
+            opt.hidden = !match;
+            opt.disabled = !match && !opt.selected;
         });
+        const currOpt = sel.options[sel.selectedIndex];
+        if (currOpt && currOpt.value && currOpt.dataset.tipo !== tipo) {
+            sel.value = '';
+        }
+    }
+
+    function renderInitSizesGrid(tipo) {
+        const grid = document.getElementById('init-sizes-grid');
+        if (!grid) return;
+        const sizes = SIZE_PRESETS[tipo] || SIZE_PRESETS.botines;
+        grid.innerHTML = sizes.map(s => `
+            <label class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-emeraldDeal cursor-pointer text-xs font-bold text-zinc-200">
+                <input type="checkbox" name="init_talles[]" value="${s}" class="init-size-cb accent-[#10B981]">
+                <span>${s}</span>
+            </label>`).join('');
+    }
+
+    function toggleAllInitSizes(checked) {
+        document.querySelectorAll('.init-size-cb').forEach(cb => { cb.checked = checked; });
+    }
+
+    function toggleInitCustomColor(sel) {
+        const box = document.getElementById('init-custom-color');
+        if (!box) return;
+        box.classList.toggle('hidden', !!sel.value);
+    }
+
+    function onProdTypeChange() {
+        const tipo = document.getElementById('prod-tipo').value;
+        filterCatOptions();
+        renderBadgeSuggestions(tipo);
+        renderInitSizesGrid(tipo);
     }
 
     function previewMainImgUrl(val) {
         const img = document.getElementById('main-img-preview');
+        const empty = document.getElementById('main-img-empty');
         const lbl = document.getElementById('main-img-label');
         const clean = (val || '').trim();
         img.src = clean;
+        img.classList.toggle('hidden', !clean);
+        if (empty) empty.classList.toggle('hidden', !!clean);
         lbl.textContent = clean || 'Sin imagen asignada aún';
     }
 
@@ -313,13 +487,102 @@ $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
         if (!file) return;
         const reader = new FileReader();
         reader.onload = (e) => {
-            document.getElementById('main-img-preview').src = e.target.result;
-            document.getElementById('main-img-preview').style.opacity = '1';
-            document.getElementById('main-img-label').textContent = 'Archivo seleccionado: ' + file.name;
+            const img = document.getElementById('main-img-preview');
+            const empty = document.getElementById('main-img-empty');
+            img.src = e.target.result;
+            img.style.opacity = '1';
+            img.classList.remove('hidden');
+            if (empty) empty.classList.add('hidden');
+            document.getElementById('main-img-label').textContent = 'Archivo seleccionado: ' + file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
         };
         reader.readAsDataURL(file);
     }
 
+    function previewGalleryFiles(input) {
+        const box = document.getElementById('gal-local-previews');
+        if (!box) return;
+        box.innerHTML = '';
+        Array.from(input.files || []).forEach((f) => {
+            const url = URL.createObjectURL(f);
+            const img = document.createElement('img');
+            img.src = url;
+            img.className = 'w-14 h-14 rounded-lg object-cover border border-amberGold/40 bg-pureBlack';
+            img.onload = () => URL.revokeObjectURL(url);
+            box.appendChild(img);
+        });
+    }
+
+    async function optimizeLargeImageFile(file, maxBytes = 900 * 1024, maxDim = 1600) {
+        if (!file || file.size <= maxBytes || file.type === 'image/gif' || !file.type.startsWith('image/')) {
+            return file;
+        }
+        try {
+            const dataUrl = await new Promise((res, rej) => {
+                const r = new FileReader();
+                r.onload = () => res(r.result);
+                r.onerror = rej;
+                r.readAsDataURL(file);
+            });
+            const img = await new Promise((res, rej) => {
+                const i = new Image();
+                i.onload = () => res(i);
+                i.onerror = rej;
+                i.src = dataUrl;
+            });
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const outType = (file.type === 'image/png' || file.type === 'image/webp') ? 'image/webp' : 'image/jpeg';
+            const outExt = outType === 'image/webp' ? '.webp' : '.jpg';
+            const blob = await new Promise((res) => canvas.toBlob(res, outType, 0.86));
+            if (!blob || blob.size >= file.size) return file;
+            const newName = file.name.replace(/\.[^.]+$/, '') + outExt;
+            return new File([blob], newName, { type: outType, lastModified: Date.now() });
+        } catch (e) {
+            return file;
+        }
+    }
+
+    (function bindProductFormSubmit() {
+        const form = document.getElementById('product-main-form');
+        if (!form) return;
+        let optimizedDone = false;
+        form.addEventListener('submit', async (e) => {
+            if (optimizedDone || typeof DataTransfer === 'undefined') return;
+            const mainInp = document.getElementById('img-file-input');
+            const galInp = document.getElementById('gal-files-input');
+            const allFiles = [
+                ...(mainInp && mainInp.files ? Array.from(mainInp.files) : []),
+                ...(galInp && galInp.files ? Array.from(galInp.files) : []),
+            ];
+            if (!allFiles.some(f => f.size > 900 * 1024 && f.type !== 'image/gif')) return;
+
+            e.preventDefault();
+            const btn = document.getElementById('product-submit-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'OPTIMIZANDO IMÁGENES...'; }
+            try {
+                if (mainInp && mainInp.files && mainInp.files.length) {
+                    const dt = new DataTransfer();
+                    dt.items.add(await optimizeLargeImageFile(mainInp.files[0]));
+                    mainInp.files = dt.files;
+                }
+                if (galInp && galInp.files && galInp.files.length) {
+                    const dt = new DataTransfer();
+                    for (const f of Array.from(galInp.files)) {
+                        dt.items.add(await optimizeLargeImageFile(f));
+                    }
+                    galInp.files = dt.files;
+                }
+            } finally {
+                optimizedDone = true;
+                form.submit();
+            }
+        });
+    })();
+
     updatePricePreview();
-    filterCatOptions();
+    onProdTypeChange();
 </script>

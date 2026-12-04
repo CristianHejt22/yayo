@@ -186,7 +186,6 @@ class Database {
             $this->conn = new PDO($dsn, $this->username, $this->password, $this->buildPdoOptions($this->forceSsl));
             self::$sharedConn = $this->conn;
             self::$lastError = null;
-            self::ensureSchemaUpgrades($this->conn);
             return $this->conn;
         } catch (PDOException $e) {
             $msg = $e->getMessage();
@@ -202,7 +201,6 @@ class Database {
                     $this->conn = new PDO($dsn, $this->username, $this->password, $this->buildPdoOptions(true));
                     self::$sharedConn = $this->conn;
                     self::$lastError = null;
-                    self::ensureSchemaUpgrades($this->conn);
                     return $this->conn;
                 } catch (PDOException $e2) {
                     $msg = $e2->getMessage();

@@ -502,7 +502,12 @@
         const H = preset.height;
 
         if (document.fonts && document.fonts.ready) {
-            try { await document.fonts.ready; } catch (e) {}
+            try {
+                await Promise.race([
+                    document.fonts.ready,
+                    new Promise((resolve) => setTimeout(resolve, 450)),
+                ]);
+            } catch (e) {}
         }
 
         const chosenImg = imageUrl || (product.images && product.images[0]) || '';

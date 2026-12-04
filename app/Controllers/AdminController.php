@@ -42,8 +42,17 @@ class AdminController extends Controller {
 
     private function formatDbError(PDOException $e, string $context): string {
         $msg = $e->getMessage();
-        if ($e->getCode() === '23000' || strpos($msg, '1062') !== false) {
+        $code = (string)$e->getCode();
+        if ($code === '23000' || strpos($msg, '1062') !== false) {
             return $context . ': ya existe un registro con ese código, nombre o identificador único.';
+        }
+        if ($code === '22001' || $code === '42S02' || strpos($msg, '1406') !== false || strpos($msg, 'Data too long') !== false) {
+            try {
+                Database::ensureSchemaUpgrades((new Database())->getConnection());
+                return $context . ': la estructura de base de datos se actualizó automáticamente para admitir contenido extenso; intentá guardar nuevamente.';
+            } catch (Throwable $ignore) {
+                return $context . ': error de esquema o longitud de datos (' . $msg . ').';
+            }
         }
         return $context . ': ' . $msg;
     }
@@ -697,10 +706,11 @@ class AdminController extends Controller {
 
     // ==================== GUÍA DE TALLES & AYUDA FAQ ====================
     public function ayuda(): void {
+        $allTalles = $this->contenidoModel->getGuiasTalles(null);
         $this->renderAdmin('admin/ayuda/index', 'ayuda', 'Guía de Talles & Ayuda FAQ', [
             'faqs'         => $this->contenidoModel->getFaqs(),
-            'tallesBotines'=> $this->contenidoModel->getGuiasTalles('botines'),
-            'tallesRopa'   => $this->contenidoModel->getGuiasTalles('ropa'),
+            'tallesBotines'=> array_values(array_filter($allTalles, static fn($t) => ($t['tipo'] ?? '') === 'botines')),
+            'tallesRopa'   => array_values(array_filter($allTalles, static fn($t) => ($t['tipo'] ?? '') === 'ropa')),
         ]);
     }
 
@@ -876,7 +886,7 @@ class AdminController extends Controller {
     // ==================== PLACAS REDES SOCIALES ====================
     public function placas(): void {
         $config = $this->configModel->getConfig();
-        $products = $this->productoModel->getStorefrontCatalog(false);
+        $products = $this->productoModel->getStorefrontCatalog(false, false);
         $colores = $this->taxonomyModel->getColores(false);
         $colorsMap = [];
         foreach ($colores as $c) {
@@ -906,14 +916,19 @@ class AdminController extends Controller {
     // ==================== CONFIGURACIÓN TIENDA & PAGOS ====================
     public function configuracion(): void {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (!empty($_POST['seed_base_structure'])) {
-                $this->configModel->seedRecommendedStructure();
-                setFlash('success', 'Estructura base cargada (Categorías, Colores, Tecnologías, Talles, Anuncios, FAQs y Cupón PANTERA10).');
-                $this->redirect('?c=Admin&a=configuracion');
-            }
+            try {
+                Database::ensureSchemaUpgrades((new Database())->getConnection());
+                if (!empty($_POST['seed_base_structure'])) {
+                    $this->configModel->seedRecommendedStructure();
+                    setFlash('success', 'Estructura base cargada (Categorías, Colores, Tecnologías, Talles, Anuncios, FAQs y Cupón PANTERA10).');
+                    $this->redirect('?c=Admin&a=configuracion');
+                }
 
-            $this->configModel->updateConfig($_POST);
-            setFlash('success', 'Configuración guardada correctamente.');
+                $this->configModel->updateConfig($_POST);
+                setFlash('success', 'Configuración guardada correctamente.');
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al actualizar configuración'));
+            }
             $this->redirect('?c=Admin&a=configuracion');
         }
 

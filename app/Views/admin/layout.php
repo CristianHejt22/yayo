@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle ?? 'Panel Admin') ?> | <?= e($config['nombre_tienda'] ?? 'BOTINES ALTA GAMA') ?></title>
     <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png?v=3">
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Oswald:ital,wght@0,600;0,700;1,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -121,6 +123,7 @@
     <!-- Main Container -->
     <div class="flex-1 min-w-0 flex flex-col min-h-screen">
         <!-- Top Header -->
+        <div id="admin-nav-loader" class="fixed top-0 left-0 h-0.5 w-0 bg-gradient-to-r from-amberGold to-amberBright z-[100] pointer-events-none transition-all duration-300 opacity-0"></div>
         <header class="sticky top-0 z-30 glass-nav border-b border-pantherBorder px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
                 <button onclick="toggleAdminSidebar(true)" class="lg:hidden p-2 rounded-xl bg-pantherCard border border-pantherBorder text-zinc-200 hover:border-amberGold">
@@ -129,7 +132,13 @@
                 <h1 class="font-brand font-bold italic text-xl sm:text-2xl text-white uppercase tracking-wide truncate"><?= e($pageTitle ?? 'Panel') ?></h1>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="?c=Admin&a=producto_create" class="hidden md:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack text-[11px] font-extrabold uppercase tracking-wider transition">
+                    + Producto
+                </a>
+                <a href="?c=Admin&a=placas" class="hidden lg:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-pantherCard hover:border-amberGold border border-pantherBorder text-zinc-200 hover:text-amberBright text-[11px] font-bold uppercase tracking-wider transition">
+                    Placas
+                </a>
                 <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-pantherCard border border-pantherBorder">
                     <span class="w-2 h-2 rounded-full bg-emeraldDeal"></span>
                     <span class="text-xs font-medium text-zinc-200"><?= e($currentAdmin['nombre'] ?? 'Admin') ?></span>
@@ -169,6 +178,22 @@
                 bd.classList.add('hidden');
             }
         }
+
+        (function () {
+            const loader = document.getElementById('admin-nav-loader');
+            if (!loader) return;
+            const startLoad = () => {
+                loader.classList.remove('opacity-0');
+                loader.style.width = '68%';
+            };
+            document.addEventListener('click', (e) => {
+                const link = e.target.closest('a[href]');
+                if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+                const href = link.getAttribute('href') || '';
+                if (href.startsWith('?c=Admin')) startLoad();
+            });
+            document.addEventListener('submit', () => startLoad());
+        })();
     </script>
 </body>
 </html>

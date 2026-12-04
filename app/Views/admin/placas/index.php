@@ -193,7 +193,7 @@ $studioBoot = [
         </div>
     </div>
 
-    <script src="public/assets/js/social-plaque.js?v=2"></script>
+    <script src="public/assets/js/social-plaque.js?v=3"></script>
     <script>
         const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
         const plaqueState = {
@@ -305,9 +305,14 @@ $studioBoot = [
         function renderAdminPlaque() {
             const p = getActiveAdminProduct();
             if (!p) return Promise.resolve();
+            const ind = document.getElementById('admin-rendering-ind');
+            if (typeof PantherPlaqueEngine === 'undefined') {
+                if (ind) ind.classList.add('hidden');
+                showAdminStatus('Error: no se pudo cargar el motor de placas (social-plaque.js). Recargá la página.');
+                return Promise.resolve();
+            }
             const zoomPct = Number(document.getElementById('admin-plaque-zoom').value || 100);
             document.getElementById('admin-zoom-val').textContent = `${zoomPct}%`;
-            const ind = document.getElementById('admin-rendering-ind');
             ind.classList.remove('hidden');
             plaqueState.renderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('admin-plaque-canvas'), {
                 product: p,
@@ -322,6 +327,8 @@ $studioBoot = [
                 watermarkLogo: document.getElementById('admin-opt-watermark').checked,
                 showPrice: document.getElementById('admin-opt-price').checked,
                 showSpecs: document.getElementById('admin-opt-specs').checked,
+            }).catch((err) => {
+                showAdminStatus('No se pudo renderizar la placa: ' + ((err && err.message) ? err.message : 'revisá la imagen del producto.'));
             }).finally(() => {
                 ind.classList.add('hidden');
             });

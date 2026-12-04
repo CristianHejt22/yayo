@@ -22,6 +22,8 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png?v=3">
 
     <!-- Google Fonts: Syne, Oswald & Inter -->
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Oswald:ital,wght@0,600;0,700;1,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
@@ -1152,7 +1154,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=2"></script>
+    <script src="public/assets/js/social-plaque.js?v=3"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const CFG = BOOT.config || {};
@@ -1710,7 +1712,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 return `
                     <article class="product-card group bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden flex flex-col">
                         <div onclick="openProductModal('${p.id}')" class="relative aspect-square bg-pureBlack overflow-hidden cursor-pointer">
-                            ${mainImg ? `<img src="${mainImg}" alt="${p.name}" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover">` : ''}
+                            ${mainImg ? `<img src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover">` : ''}
                             <div class="svg-fallback ${mainImg ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-pantherCard to-pureBlack">${mainImg ? '' : getFallbackSVG(p.name, p.category, p.type)}</div>
                             <div class="absolute top-2 left-2 flex flex-col gap-1 max-w-[70%]">
                                 <span class="px-1.5 py-0.5 rounded bg-pureBlack/85 border border-white/15 text-[8px] font-bold uppercase text-white truncate">${firstBadge}</span>
@@ -1876,7 +1878,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             if (!items.length) return;
             document.getElementById('recently-viewed-grid').innerHTML = items.map(p => `
                 <div onclick="openProductModal('${p.id}')" class="shrink-0 w-36 sm:w-44 bg-pantherCard border border-pantherBorder hover:border-amberGold rounded-2xl p-2.5 cursor-pointer transition">
-                    <img src="${(p.images && p.images[0]) || ''}" onerror="this.style.opacity='0.2'" class="w-full aspect-square object-cover rounded-xl bg-pureBlack mb-2">
+                    <img src="${(p.images && p.images[0]) || ''}" loading="lazy" decoding="async" onerror="this.style.opacity='0.2'" class="w-full aspect-square object-cover rounded-xl bg-pureBlack mb-2">
                     <p class="text-xs font-bold text-white truncate">${p.name}</p>
                     <p class="text-xs font-bold text-emeraldDeal">${formatARS(getTransferPrice(p.listPrice))}</p>
                 </div>`).join('');
@@ -1955,7 +1957,10 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
             if (doRender) renderStorePlaque();
         }
         function renderStorePlaque() {
-            if (!window.PantherPlaqueEngine) return Promise.resolve();
+            if (!window.PantherPlaqueEngine) {
+                showToast('Error: no se pudo cargar el generador de placas.');
+                return Promise.resolve();
+            }
             const { p } = getSharePayload();
             state.shareRenderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('store-plaque-canvas'), {
                 product: p,
@@ -1969,6 +1974,8 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                 watermarkLogo: true,
                 showPrice: true,
                 showSpecs: true,
+            }).catch(() => {
+                showToast('No se pudo generar la placa para este producto.');
             });
             return state.shareRenderPromise;
         }

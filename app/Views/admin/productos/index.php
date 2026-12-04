@@ -72,7 +72,7 @@
                             <div class="flex items-center gap-3">
                                 <div class="w-14 h-14 rounded-xl bg-pureBlack border border-pantherBorder overflow-hidden shrink-0 flex items-center justify-center">
                                     <?php if ($imgUrl !== ''): ?>
-                                        <img src="<?= e($imgUrl) ?>" alt="" class="w-full h-full object-cover">
+                                        <img src="<?= e($imgUrl) ?>" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                     <?php else: ?>
                                         <span class="text-[9px] text-zinc-600 font-bold">SIN IMG</span>
                                     <?php endif; ?>

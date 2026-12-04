@@ -160,7 +160,7 @@ class ProductoModel {
     }
 
     // --- HIDRATACIÓN COMPLETA PARA STOREFRONT / PLACAS ---
-    public function getStorefrontCatalog(bool $onlyActive = true): array {
+    public function getStorefrontCatalog(bool $onlyActive = true, bool $withReviews = true): array {
         $sql = "SELECT p.*, c.nombre AS categoria_nombre
                 FROM productos p
                 LEFT JOIN categorias c ON p.categoria_id = c.id";
@@ -201,16 +201,18 @@ class ProductoModel {
         }
 
         // Reseñas aprobadas
-        $stmtRev = $this->db->prepare("SELECT * FROM resenas WHERE producto_id IN ($placeholders) AND aprobado = 1 ORDER BY fecha_creacion DESC");
-        $stmtRev->execute($ids);
         $revsByProd = [];
-        foreach ($stmtRev->fetchAll() as $r) {
-            $revsByProd[$r['producto_id']][] = [
-                'name' => $r['autor'],
-                'stars' => (int)$r['estrellas'],
-                'text' => $r['comentario'],
-                'date' => date('d/m/Y', strtotime($r['fecha_creacion'])),
-            ];
+        if ($withReviews) {
+            $stmtRev = $this->db->prepare("SELECT * FROM resenas WHERE producto_id IN ($placeholders) AND aprobado = 1 ORDER BY fecha_creacion DESC");
+            $stmtRev->execute($ids);
+            foreach ($stmtRev->fetchAll() as $r) {
+                $revsByProd[$r['producto_id']][] = [
+                    'name' => $r['autor'],
+                    'stars' => (int)$r['estrellas'],
+                    'text' => $r['comentario'],
+                    'date' => date('d/m/Y', strtotime($r['fecha_creacion'])),
+                ];
+            }
         }
 
         $catalog = [];

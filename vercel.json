@@ -8,14 +8,16 @@
     "routes": [
         {
             "src": "^/favicon\\.ico$",
-            "dest": "/public/assets/img/panther-logo.png"
+            "dest": "/assets/img/panther-logo.png",
+            "check": true
         },
         {
-            "src": "^/public/(.*)",
-            "dest": "/public/$1"
+            "src": "^/public/(.*)$",
+            "dest": "/$1",
+            "check": true
         },
         {
-            "src": "^/(.*)",
+            "src": "^/(.*)$",
             "dest": "/api/index.php"
         }
     ]

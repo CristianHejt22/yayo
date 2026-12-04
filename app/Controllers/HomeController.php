@@ -18,8 +18,9 @@ class HomeController extends Controller {
 
     public function index(): void {
         $config         = $this->configModel->getConfig();
-        $topAnuncios    = $this->contenidoModel->getAnuncios('top_bar', true);
-        $heroMarquee    = $this->contenidoModel->getAnuncios('hero_marquee', true);
+        $allAnuncios    = $this->contenidoModel->getAnuncios(null, true);
+        $topAnuncios    = array_values(array_filter($allAnuncios, static fn($a) => ($a['ubicacion'] ?? '') === 'top_bar'));
+        $heroMarquee    = array_values(array_filter($allAnuncios, static fn($a) => ($a['ubicacion'] ?? '') === 'hero_marquee'));
         $categorias     = $this->taxonomyModel->getCategorias(true);
         $colores        = $this->taxonomyModel->getColores(true);
         $tecnologias    = $this->taxonomyModel->getTecnologias(true);
@@ -27,8 +28,9 @@ class HomeController extends Controller {
         $slidesRaw      = $this->contenidoModel->getSlides(true);
         $reelsRaw       = $this->contenidoModel->getReels(true);
         $faqs           = $this->contenidoModel->getFaqs(true);
-        $tallesBotines  = $this->contenidoModel->getGuiasTalles('botines');
-        $tallesRopa     = $this->contenidoModel->getGuiasTalles('ropa');
+        $allTalles      = $this->contenidoModel->getGuiasTalles(null);
+        $tallesBotines  = array_values(array_filter($allTalles, static fn($t) => ($t['tipo'] ?? '') === 'botines'));
+        $tallesRopa     = array_values(array_filter($allTalles, static fn($t) => ($t['tipo'] ?? '') === 'ropa'));
 
         $colorsMap = [];
         foreach ($colores as $c) {

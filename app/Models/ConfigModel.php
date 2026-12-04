@@ -3,19 +3,24 @@
 
 class ConfigModel {
     private $db;
+    private static ?array $cachedConfig = null;
 
     public function __construct() {
         $this->db = (new Database())->getConnection();
     }
 
     public function getConfig(): array {
+        if (self::$cachedConfig !== null) {
+            return self::$cachedConfig;
+        }
         $stmt = $this->db->query('SELECT * FROM tienda_config WHERE id = 1 LIMIT 1');
         $row = $stmt->fetch();
         if (!$row) {
             $this->db->exec('INSERT IGNORE INTO tienda_config (id) VALUES (1)');
             $row = $this->db->query('SELECT * FROM tienda_config WHERE id = 1 LIMIT 1')->fetch();
         }
-        return $row ?: [];
+        self::$cachedConfig = $row ?: [];
+        return self::$cachedConfig;
     }
 
     public function updateConfig(array $data): bool {
@@ -45,7 +50,7 @@ class ConfigModel {
                     footer_texto = :footer_texto
                 WHERE id = 1';
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
+        $ok = $stmt->execute([
             ':nombre_tienda' => trim($data['nombre_tienda'] ?? 'BOTINES ALTA GAMA'),
             ':subtitulo_tienda' => trim($data['subtitulo_tienda'] ?? ''),
             ':usuario_social' => trim($data['usuario_social'] ?? 'botines.altagama'),
@@ -70,30 +75,56 @@ class ConfigModel {
             ':mp_access_token' => trim($data['mp_access_token'] ?? ''),
             ':footer_texto' => trim($data['footer_texto'] ?? ''),
         ]);
+        if ($ok) {
+            self::$cachedConfig = null;
+        }
+        return $ok;
     }
 
     public function getDashboardStats(): array {
+        $sql = "SELECT
+            (SELECT COUNT(*) FROM productos) AS productos_total,
+            (SELECT COUNT(*) FROM productos WHERE estado_publicacion = 'activo') AS productos_activos,
+            (SELECT COUNT(*) FROM productos WHERE tipo = 'botines') AS botines_count,
+            (SELECT COUNT(*) FROM productos WHERE tipo = 'ropa') AS ropa_count,
+            (SELECT COUNT(*) FROM producto_variantes WHERE stock <= 0) AS variantes_sin_stock,
+            (SELECT COUNT(*) FROM producto_variantes WHERE stock > 0 AND stock <= 5) AS variantes_stock_bajo,
+            (SELECT COUNT(*) FROM categorias) AS categorias_count,
+            (SELECT COUNT(*) FROM colores) AS colores_count,
+            (SELECT COUNT(*) FROM tecnologias) AS tecnologias_count,
+            (SELECT COUNT(*) FROM hero_slides WHERE activo = 1) AS slides_count,
+            (SELECT COUNT(*) FROM reels WHERE activo = 1) AS reels_count,
+            (SELECT COUNT(*) FROM anuncios WHERE activo = 1) AS anuncios_count,
+            (SELECT COUNT(*) FROM faqs WHERE activo = 1) AS faqs_count,
+            (SELECT COUNT(*) FROM guias_talles) AS talles_guia_count,
+            (SELECT COUNT(*) FROM cupones WHERE activo = 1) AS cupones_activos,
+            (SELECT COUNT(*) FROM pedidos) AS pedidos_total,
+            (SELECT COUNT(*) FROM pedidos WHERE estado_pago = 'pendiente') AS pedidos_pendientes,
+            (SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE estado_pago = 'pagado') AS ingresos_pagados,
+            (SELECT COUNT(*) FROM clientes) AS clientes_total,
+            (SELECT COUNT(*) FROM resenas) AS resenas_total";
+        $row = $this->db->query($sql)->fetch() ?: [];
         return [
-            'productos_total'    => (int)$this->db->query('SELECT COUNT(*) FROM productos')->fetchColumn(),
-            'productos_activos'  => (int)$this->db->query("SELECT COUNT(*) FROM productos WHERE estado_publicacion = 'activo'")->fetchColumn(),
-            'botines_count'      => (int)$this->db->query("SELECT COUNT(*) FROM productos WHERE tipo = 'botines'")->fetchColumn(),
-            'ropa_count'         => (int)$this->db->query("SELECT COUNT(*) FROM productos WHERE tipo = 'ropa'")->fetchColumn(),
-            'variantes_sin_stock'=> (int)$this->db->query('SELECT COUNT(*) FROM producto_variantes WHERE stock <= 0')->fetchColumn(),
-            'variantes_stock_bajo'=> (int)$this->db->query('SELECT COUNT(*) FROM producto_variantes WHERE stock > 0 AND stock <= 5')->fetchColumn(),
-            'categorias_count'   => (int)$this->db->query('SELECT COUNT(*) FROM categorias')->fetchColumn(),
-            'colores_count'      => (int)$this->db->query('SELECT COUNT(*) FROM colores')->fetchColumn(),
-            'tecnologias_count'  => (int)$this->db->query('SELECT COUNT(*) FROM tecnologias')->fetchColumn(),
-            'slides_count'       => (int)$this->db->query('SELECT COUNT(*) FROM hero_slides WHERE activo = 1')->fetchColumn(),
-            'reels_count'        => (int)$this->db->query('SELECT COUNT(*) FROM reels WHERE activo = 1')->fetchColumn(),
-            'anuncios_count'     => (int)$this->db->query('SELECT COUNT(*) FROM anuncios WHERE activo = 1')->fetchColumn(),
-            'faqs_count'         => (int)$this->db->query('SELECT COUNT(*) FROM faqs WHERE activo = 1')->fetchColumn(),
-            'talles_guia_count'  => (int)$this->db->query('SELECT COUNT(*) FROM guias_talles')->fetchColumn(),
-            'cupones_activos'    => (int)$this->db->query('SELECT COUNT(*) FROM cupones WHERE activo = 1')->fetchColumn(),
-            'pedidos_total'      => (int)$this->db->query('SELECT COUNT(*) FROM pedidos')->fetchColumn(),
-            'pedidos_pendientes' => (int)$this->db->query("SELECT COUNT(*) FROM pedidos WHERE estado_pago = 'pendiente'")->fetchColumn(),
-            'ingresos_pagados'   => (float)$this->db->query("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE estado_pago = 'pagado'")->fetchColumn(),
-            'clientes_total'     => (int)$this->db->query('SELECT COUNT(*) FROM clientes')->fetchColumn(),
-            'resenas_total'      => (int)$this->db->query('SELECT COUNT(*) FROM resenas')->fetchColumn(),
+            'productos_total'     => (int)($row['productos_total'] ?? 0),
+            'productos_activos'   => (int)($row['productos_activos'] ?? 0),
+            'botines_count'       => (int)($row['botines_count'] ?? 0),
+            'ropa_count'          => (int)($row['ropa_count'] ?? 0),
+            'variantes_sin_stock' => (int)($row['variantes_sin_stock'] ?? 0),
+            'variantes_stock_bajo'=> (int)($row['variantes_stock_bajo'] ?? 0),
+            'categorias_count'    => (int)($row['categorias_count'] ?? 0),
+            'colores_count'       => (int)($row['colores_count'] ?? 0),
+            'tecnologias_count'   => (int)($row['tecnologias_count'] ?? 0),
+            'slides_count'        => (int)($row['slides_count'] ?? 0),
+            'reels_count'         => (int)($row['reels_count'] ?? 0),
+            'anuncios_count'      => (int)($row['anuncios_count'] ?? 0),
+            'faqs_count'          => (int)($row['faqs_count'] ?? 0),
+            'talles_guia_count'   => (int)($row['talles_guia_count'] ?? 0),
+            'cupones_activos'     => (int)($row['cupones_activos'] ?? 0),
+            'pedidos_total'       => (int)($row['pedidos_total'] ?? 0),
+            'pedidos_pendientes'  => (int)($row['pedidos_pendientes'] ?? 0),
+            'ingresos_pagados'    => (float)($row['ingresos_pagados'] ?? 0),
+            'clientes_total'      => (int)($row['clientes_total'] ?? 0),
+            'resenas_total'       => (int)($row['resenas_total'] ?? 0),
         ];
     }
 

@@ -908,6 +908,19 @@ class AdminController extends Controller {
         ]);
     }
 
+    public function ayuda_seed(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $added = $this->configModel->seedCustomerInfo();
+            $total = ($added['anuncios'] ?? 0) + ($added['guias_talles'] ?? 0) + ($added['faqs'] ?? 0);
+            if ($total > 0) {
+                setFlash('success', "Información al cliente cargada: {$added['guias_talles']} talles, {$added['faqs']} FAQs y {$added['anuncios']} anuncios.");
+            } else {
+                setFlash('success', 'Las guías de talles, preguntas frecuentes y anuncios ya tienen contenido cargado.');
+            }
+        }
+        $this->redirect('?c=Admin&a=ayuda');
+    }
+
     public function faq_save(): void {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)($_POST['id'] ?? 0);
@@ -1004,9 +1017,56 @@ class AdminController extends Controller {
 
     // ==================== CLIENTES ====================
     public function clientes(): void {
+        $search = trim((string)($_GET['q'] ?? ''));
         $this->renderAdmin('admin/clientes/index', 'clientes', 'Clientes Registrados', [
-            'clientes' => $this->clienteModel->getClientes(),
+            'clientes' => $this->clienteModel->getClientes($search),
+            'search'   => $search,
         ]);
+    }
+
+    public function cliente_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('?c=Admin&a=clientes');
+        }
+        $id = (int)($_POST['id'] ?? 0);
+        $data = [
+            'nombre'        => trim($_POST['nombre'] ?? ''),
+            'email'         => trim($_POST['email'] ?? ''),
+            'telefono'      => trim($_POST['telefono'] ?? ''),
+            'dni'           => trim($_POST['dni'] ?? ''),
+            'direccion'     => trim($_POST['direccion'] ?? ''),
+            'codigo_postal' => trim($_POST['codigo_postal'] ?? ''),
+            'localidad'     => trim($_POST['localidad'] ?? ''),
+        ];
+        if ($data['nombre'] === '' || $data['email'] === '') {
+            setFlash('error', 'El nombre y el email del cliente son obligatorios.');
+            $this->redirect('?c=Admin&a=clientes');
+        }
+        try {
+            if ($id > 0) {
+                $this->clienteModel->updateCliente($id, $data);
+                setFlash('success', 'Datos del cliente actualizados correctamente.');
+            } else {
+                $this->clienteModel->createCliente($data);
+                setFlash('success', 'Cliente agregado a la base de datos.');
+            }
+        } catch (PDOException $e) {
+            setFlash('error', $this->formatDbError($e, 'Error al guardar cliente'));
+        }
+        $this->redirect('?c=Admin&a=clientes');
+    }
+
+    public function cliente_delete(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id > 0) {
+            try {
+                $this->clienteModel->deleteCliente($id);
+                setFlash('success', 'Cliente eliminado.');
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'No se puede eliminar un cliente con pedidos vinculados'));
+            }
+        }
+        $this->redirect('?c=Admin&a=clientes');
     }
 
     // ==================== CUPONES ====================

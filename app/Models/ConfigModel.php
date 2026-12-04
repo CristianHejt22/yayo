@@ -129,6 +129,78 @@ class ConfigModel {
     }
 
     /**
+     * Carga solo la información de atención al cliente faltante (anuncios, guías de talles y FAQs)
+     * sin alterar categorías, colores ni productos existentes.
+     */
+    public function seedCustomerInfo(): array {
+        $cfg = $this->getConfig();
+        $freeShip = number_format((float)($cfg['envio_gratis_desde'] ?? 150000), 0, ',', '.');
+        $trPct    = (int)round((float)($cfg['descuento_transferencia_pct'] ?? 15));
+        $cuotas   = max(1, (int)($cfg['cuotas_sin_interes'] ?? 6));
+        $added    = ['anuncios' => 0, 'guias_talles' => 0, 'faqs' => 0];
+
+        if ((int)$this->db->query('SELECT COUNT(*) FROM anuncios')->fetchColumn() === 0) {
+            $anuncios = [
+                ['top_bar', "Envío GRATIS superando \${$freeShip}", '🚚', 'amberGold', 1],
+                ['top_bar', "{$cuotas} Cuotas Sin Interés con Mercado Pago", '💳', 'mpBlue', 2],
+                ['top_bar', "{$trPct}% OFF pagando por Transferencia", '🔥', 'emeraldDeal', 3],
+                ['top_bar', 'Primer cambio de talle 100% GRATIS', '🔄', 'amberBright', 4],
+                ['hero_marquee', 'NUEVA LÍNEA ROPA DEPORTIVA PRO', '', 'amberBright', 1],
+                ['hero_marquee', "{$trPct}% OFF PAGANDO POR TRANSFERENCIA", '', 'emeraldDeal', 2],
+                ['hero_marquee', "{$cuotas} CUOTAS SIN INTERÉS MERCADO PAGO", '', 'mpBlue', 3],
+                ['hero_marquee', 'ENVÍOS A TODO EL PAÍS EN 24/48HS', '', 'amberBright', 4],
+            ];
+            $stmtAnn = $this->db->prepare('INSERT INTO anuncios (ubicacion, texto, icono_emoji, color_punto, orden, activo) VALUES (?, ?, ?, ?, ?, 1)');
+            foreach ($anuncios as $a) {
+                $stmtAnn->execute($a);
+                $added['anuncios']++;
+            }
+        }
+
+        if ((int)$this->db->query('SELECT COUNT(*) FROM guias_talles')->fetchColumn() === 0) {
+            $sizes = [
+                ['botines', '38', '6.5', '39', '24.5 cm', 1],
+                ['botines', '39', '7', '40', '25.0 cm', 2],
+                ['botines', '40', '8', '41', '26.0 cm', 3],
+                ['botines', '41', '8.5', '42', '26.5 cm', 4],
+                ['botines', '42', '9.5', '43', '27.5 cm', 5],
+                ['botines', '43', '10', '44', '28.0 cm', 6],
+                ['botines', '44', '11', '45', '29.0 cm', 7],
+                ['botines', '45', '11.5', '46', '29.5 cm', 8],
+                ['ropa', 'XS', '86-91 cm', '70-75 cm', '67 cm', 1],
+                ['ropa', 'S', '92-97 cm', '76-81 cm', '69 cm', 2],
+                ['ropa', 'M', '98-103 cm', '82-87 cm', '71 cm', 3],
+                ['ropa', 'L', '104-110 cm', '88-94 cm', '74 cm', 4],
+                ['ropa', 'XL', '111-118 cm', '95-102 cm', '76 cm', 5],
+                ['ropa', 'XXL', '119-126 cm', '103-110 cm', '79 cm', 6],
+            ];
+            $stmtGuia = $this->db->prepare('INSERT INTO guias_talles (tipo, col1, col2, col3, col4, orden) VALUES (?, ?, ?, ?, ?, ?)');
+            foreach ($sizes as $s) {
+                $stmtGuia->execute($s);
+                $added['guias_talles']++;
+            }
+        }
+
+        if ((int)$this->db->query('SELECT COUNT(*) FROM faqs')->fetchColumn() === 0) {
+            $faqs = [
+                ['🚚', 'Envíos a todo el país y plazos de entrega', "Despachamos en 24hs hábiles por Andreani / Correo Argentino a domicilio o sucursal. Envío GRATIS en compras desde \${$freeShip}. Tiempo estimado: 24/48hs hábiles en AMBA y 2 a 5 días hábiles al resto del país.", 1],
+                ['🔄', 'Primer cambio de talle 100% GRATIS', 'Tenés 30 días desde que recibís tu compra para cambiar el talle de tus botines o indumentaria sin costo adicional. El producto debe estar sin uso, limpio y en su empaque original.', 2],
+                ['💳', 'Medios de pago, cuotas y transferencia', "Podés pagar con {$trPct}% OFF vía Transferencia Bancaria directa (Alias/CVU visible al finalizar compra) o hasta {$cuotas} cuotas sin interés con Mercado Pago (tarjetas, dinero en cuenta o QR).", 3],
+                ['📏', '¿Cómo elijo correctamente mi talle?', 'Apoyá una hoja contra la pared, pisala descalzo y medí desde el talón hasta el dedo más largo en centímetros. Compará esa medida en nuestra Guía de Talles Oficial. Si estás entre dos talles, elegí el mayor.', 4],
+                ['🛡️', 'Garantía oficial de 90 días', 'Todos nuestros productos pasan por control de calidad previo al despacho y cuentan con 90 días de garantía ante cualquier falla de fabricación en costuras, suela o materiales.', 5],
+                ['📦', '¿Cómo sigo el estado de mi envío?', 'Al confirmar tu pedido recibís el código BAG-XXXX. Podés consultarlo en "Seguir mi Pedido" desde el menú superior y también te enviamos el tracking del correo por WhatsApp/Email.', 6],
+            ];
+            $stmtFaq = $this->db->prepare('INSERT INTO faqs (icono, pregunta, respuesta, orden, activo) VALUES (?, ?, ?, ?, 1)');
+            foreach ($faqs as $f) {
+                $stmtFaq->execute($f);
+                $added['faqs']++;
+            }
+        }
+
+        return $added;
+    }
+
+    /**
      * Herramienta opcional bajo demanda del administrador para cargar taxonomías,
      * guías de talles, anuncios, FAQ y cupón base (sin productos falsos).
      */
@@ -174,56 +246,7 @@ class ConfigModel {
             $stmtTech->execute($t);
         }
 
-        if ((int)$this->db->query('SELECT COUNT(*) FROM anuncios')->fetchColumn() === 0) {
-            $anuncios = [
-                ['top_bar', 'Envío GRATIS superando $150.000', '🚚', 'amberGold', 1],
-                ['top_bar', '6 Cuotas Sin Interés con Mercado Pago', '💳', 'mpBlue', 2],
-                ['top_bar', '15% OFF pagando por Transferencia', '🔥', 'emeraldDeal', 3],
-                ['top_bar', 'Primer cambio de talle 100% GRATIS', '🔄', 'amberBright', 4],
-                ['hero_marquee', 'NUEVA LÍNEA ROPA DEPORTIVA PRO', '', 'amberBright', 1],
-                ['hero_marquee', '15% OFF PAGANDO POR TRANSFERENCIA', '', 'emeraldDeal', 2],
-                ['hero_marquee', '6 CUOTAS SIN INTERÉS MERCADO PAGO', '', 'mpBlue', 3],
-                ['hero_marquee', 'ENVÍOS A TODO EL PAÍS EN 24/48HS', '', 'amberBright', 4],
-            ];
-            $stmtAnn = $this->db->prepare('INSERT INTO anuncios (ubicacion, texto, icono_emoji, color_punto, orden, activo) VALUES (?, ?, ?, ?, ?, 1)');
-            foreach ($anuncios as $a) {
-                $stmtAnn->execute($a);
-            }
-        }
-
-        if ((int)$this->db->query('SELECT COUNT(*) FROM guias_talles')->fetchColumn() === 0) {
-            $sizes = [
-                ['botines', '38', '6.5', '39', '24.5', 1],
-                ['botines', '39', '7', '40', '25.0', 2],
-                ['botines', '40', '8', '41', '26.0', 3],
-                ['botines', '41', '8.5', '42', '26.5', 4],
-                ['botines', '42', '9.5', '43', '27.5', 5],
-                ['botines', '43', '10', '44', '28.0', 6],
-                ['botines', '44', '11', '45', '29.0', 7],
-                ['botines', '45', '11.5', '46', '29.5', 8],
-                ['ropa', 'S', '92-97', '76-81', '69 cm', 1],
-                ['ropa', 'M', '98-103', '82-87', '71 cm', 2],
-                ['ropa', 'L', '104-110', '88-94', '74 cm', 3],
-                ['ropa', 'XL', '111-118', '95-102', '76 cm', 4],
-                ['ropa', 'XXL', '119-126', '103-110', '79 cm', 5],
-            ];
-            $stmtGuia = $this->db->prepare('INSERT INTO guias_talles (tipo, col1, col2, col3, col4, orden) VALUES (?, ?, ?, ?, ?, ?)');
-            foreach ($sizes as $s) {
-                $stmtGuia->execute($s);
-            }
-        }
-
-        if ((int)$this->db->query('SELECT COUNT(*) FROM faqs')->fetchColumn() === 0) {
-            $faqs = [
-                ['🔄', 'Primer cambio de talle 100% GRATIS', 'Tenés 30 días desde que recibís tu compra para cambiar el talle de tus botines o ropa deportiva sin costo adicional.', 1],
-                ['🛡️', 'Garantía de Autenticidad Alta Gama', 'Todos nuestros botines e indumentaria pasan por control de calidad oficial y cuentan con garantía de 90 días por fallas de fabricación.', 2],
-                ['🚚', 'Envíos a todo el país', 'Despacho en 24hs hábiles por Andreani / Correo Argentino. Envío GRATIS superando $150.000.', 3],
-            ];
-            $stmtFaq = $this->db->prepare('INSERT INTO faqs (icono, pregunta, respuesta, orden, activo) VALUES (?, ?, ?, ?, 1)');
-            foreach ($faqs as $f) {
-                $stmtFaq->execute($f);
-            }
-        }
+        $this->seedCustomerInfo();
 
         $stmtCup = $this->db->prepare('INSERT IGNORE INTO cupones (codigo, descripcion, porcentaje_descuento, monto_minimo, activo) VALUES (?, ?, ?, ?, 1)');
         $stmtCup->execute(['PANTERA10', 'Cupón oficial Botines Alta Gama (-10% extra)', 10.00, 0]);

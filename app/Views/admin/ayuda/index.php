@@ -1,4 +1,19 @@
 <div class="space-y-8">
+    <?php if (empty($tallesBotines) || empty($tallesRopa) || empty($faqs)): ?>
+        <div class="bg-amberGold/10 border border-amberGold/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Asistente Rápido de Atención</p>
+                <h2 class="font-brand font-bold italic text-lg text-white uppercase">Falta información visible para clientes</h2>
+                <p class="text-xs text-zinc-300 mt-0.5">Cargá en 1 clic la Guía de Talles Oficial (Botines & Ropa), las 6 Preguntas Frecuentes (Envíos, Cambios, Pagos, Garantía, Talles, Tracking) y anuncios recomendados.</p>
+            </div>
+            <form action="?c=Admin&a=ayuda_seed" method="POST">
+                <button type="submit" class="px-5 py-2.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider whitespace-nowrap transition">
+                    ⚡ Cargar Info Base Clientes
+                </button>
+            </form>
+        </div>
+    <?php endif; ?>
+
     <!-- 1. GUÍA DE TALLES DUAL -->
     <section id="talles" class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-5">
         <div class="border-b border-pantherBorder pb-3">
@@ -6,7 +21,7 @@
             <p class="text-xs text-zinc-400">Alimenta las tablas del Modal Dual de Guía de Talles en la tienda.</p>
         </div>
 
-        <form action="?c=Admin&a=guia_talle_save" method="POST" class="bg-pureBlack border border-pantherBorder rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end">
+        <form action="?c=Admin&a=guia_talle_save" method="POST" class="bg-pureBlack border border-pantherBorder rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 items-end">
             <div>
                 <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Tipo</label>
                 <select name="tipo" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white">

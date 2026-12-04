@@ -8,15 +8,28 @@ class ClienteModel {
         $this->db = (new Database())->getConnection();
     }
 
-    public function getClientes(): array {
+    public function getClientes(?string $search = null): array {
         $sql = "SELECT c.*,
                        COUNT(p.id) AS total_pedidos,
                        COALESCE(SUM(CASE WHEN p.estado_pago = 'pagado' THEN p.total ELSE 0 END), 0) AS total_gastado
                 FROM clientes c
                 LEFT JOIN pedidos p ON c.id = p.cliente_id
-                GROUP BY c.id
-                ORDER BY c.fecha_registro DESC";
-        return $this->db->query($sql)->fetchAll();
+                WHERE 1=1";
+        $params = [];
+        $q = trim((string)($search ?? ''));
+        if ($q !== '') {
+            $term = '%' . $q . '%';
+            $sql .= ' AND (c.nombre LIKE :q1 OR c.email LIKE :q2 OR c.telefono LIKE :q3 OR c.dni LIKE :q4 OR c.localidad LIKE :q5)';
+            $params[':q1'] = $term;
+            $params[':q2'] = $term;
+            $params[':q3'] = $term;
+            $params[':q4'] = $term;
+            $params[':q5'] = $term;
+        }
+        $sql .= ' GROUP BY c.id ORDER BY c.fecha_registro DESC, c.id DESC';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
     }
 
     public function getClienteById(int $id) {
@@ -48,9 +61,10 @@ class ClienteModel {
     }
 
     public function updateCliente(int $id, array $data): bool {
-        $sql = 'UPDATE clientes SET nombre = :nombre, telefono = :telefono, dni = :dni, direccion = :direccion, codigo_postal = :cp, localidad = :localidad WHERE id = :id';
+        $sql = "UPDATE clientes SET nombre = :nombre, email = COALESCE(NULLIF(:email, ''), email), telefono = :telefono, dni = :dni, direccion = :direccion, codigo_postal = :cp, localidad = :localidad WHERE id = :id";
         return $this->db->prepare($sql)->execute([
             ':nombre'    => trim($data['nombre']),
+            ':email'     => trim($data['email'] ?? ''),
             ':telefono'  => trim($data['telefono'] ?? ''),
             ':dni'       => trim($data['dni'] ?? ''),
             ':direccion' => trim($data['direccion'] ?? ''),
@@ -58,5 +72,9 @@ class ClienteModel {
             ':localidad' => trim($data['localidad'] ?? ''),
             ':id'        => $id,
         ]);
+    }
+
+    public function deleteCliente(int $id): bool {
+        return $this->db->prepare('DELETE FROM clientes WHERE id = :id')->execute([':id' => $id]);
     }
 }

@@ -19,6 +19,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($nombreTienda) ?> | <?= e($subtitulo) ?></title>
+    <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png">
 
     <!-- Google Fonts: Syne, Oswald & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1108,18 +1109,7 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
         const WA_PHONE = CFG.waPhone || '5491155443322';
 
         function getPantherSVG(sizeClass = 'w-11 h-11') {
-            return `
-                <svg viewBox="0 0 120 120" class="${sizeClass} shrink-0 drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M22 24 L36 32 C44 26 76 26 84 32 L98 24 L94 44 C104 54 104 72 92 84 L80 96 C72 104 48 104 40 96 L28 84 C16 72 16 54 26 44 Z" fill="#18181D" stroke="#3F3F46" stroke-width="2.2"/>
-                    <path d="M36 34 C48 29 72 29 84 34 L78 44 C68 40 52 40 42 44 Z" fill="#2E2E36"/>
-                    <path d="M34 50 L51 54 L46 59 L35 55 Z" fill="#FFB800"/>
-                    <path d="M86 50 L69 54 L74 59 L85 55 Z" fill="#FFB800"/>
-                    <circle cx="44" cy="54.5" r="2" fill="#050505"/><circle cx="76" cy="54.5" r="2" fill="#050505"/>
-                    <path d="M48 60 L72 60 L66 71 L54 71 Z" fill="#26262C"/><path d="M53 63 L67 63 L60 70 Z" fill="#09090B"/>
-                    <path d="M41 74 C48 70 72 70 79 74 L74 92 C66 98 54 98 46 92 Z" fill="#050505" stroke="#3F3F46" stroke-width="1.5"/>
-                    <path d="M46 74 L51 74 L48.5 85 Z" fill="#FFFFFF"/><path d="M74 74 L69 74 L71.5 85 Z" fill="#FFFFFF"/>
-                    <path d="M49 91 L53 91 L51 84 Z" fill="#F5A623"/><path d="M71 91 L67 91 L69 84 Z" fill="#F5A623"/>
-                </svg>`;
+            return `<img src="public/assets/img/panther-logo.png" alt="BOTINES ALTA GAMA" class="${sizeClass} object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">`;
         }
 
         function getBrandLogoHTML(layout = 'horizontal') {

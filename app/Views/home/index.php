@@ -19,12 +19,12 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($nombreTienda) ?> | <?= e($subtitulo) ?></title>
-    <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png?v=2">
+    <link rel="icon" type="image/png" href="public/assets/img/panther-logo.png?v=3">
 
     <!-- Google Fonts: Syne, Oswald & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Oswald:ital,wght@0,600;0,700;1,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Oswald:ital,wght@0,600;0,700;1,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -711,9 +711,14 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
                         </div>
                         <button id="modal-add-btn" onclick="addFromModalToCart()" class="flex-1 py-3 px-5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-[0.16em] transition disabled:opacity-40">Agregar al Carrito</button>
                     </div>
-                    <button onclick="consultProductWhatsApp()" class="w-full py-2.5 rounded-full bg-waGreen/15 hover:bg-waGreen/25 border border-waGreen/50 text-waGreen font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2">
-                        <span>💬 Consultar este producto por WhatsApp</span>
-                    </button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onclick="consultProductWhatsApp()" class="w-full py-2.5 px-3 rounded-full bg-waGreen/15 hover:bg-waGreen/25 border border-waGreen/50 text-waGreen font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5">
+                            <span>💬 Consultar WhatsApp</span>
+                        </button>
+                        <button onclick="openShareModal(state.activeProduct.id)" class="w-full py-2.5 px-3 rounded-full bg-pureBlack hover:bg-pantherSurface border border-amberGold/50 text-amberBright font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5">
+                            <span>🎨 Placa & Compartir</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2">
@@ -755,24 +760,66 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
 
     <!-- ==================== 9. MODALES PARA CLIENTES ==================== -->
 
-    <!-- Compartir -->
-    <div id="share-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-black/85 backdrop-blur-md" onclick="closeShareModal()"></div>
-        <div class="relative z-10 w-full max-w-md bg-pantherCard border border-pantherBorder rounded-3xl p-6 shadow-2xl space-y-4">
+    <!-- Compartir & Placas para Redes Sociales -->
+    <div id="share-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-5">
+        <div class="absolute inset-0 bg-black/88 backdrop-blur-md" onclick="closeShareModal()"></div>
+        <div class="relative z-10 w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-pantherCard border border-pantherBorder rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-pantherBorder pb-3">
-                <h3 class="font-brand font-bold italic text-xl text-amberBright uppercase">COMPARTIR PRODUCTO</h3>
-                <button onclick="closeShareModal()" class="text-zinc-400 hover:text-white">✕</button>
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-amberGold">Placas para Redes Sociales</p>
+                    <h3 id="share-product-name" class="font-brand font-bold italic text-xl text-white uppercase">COMPARTIR PRODUCTO</h3>
+                </div>
+                <button onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-pureBlack border border-pantherBorder text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
             </div>
-            <p id="share-product-name" class="text-sm font-bold text-white"></p>
-            <div class="grid grid-cols-1 gap-2.5">
-                <button onclick="shareViaWhatsApp()" class="w-full py-3 rounded-xl bg-waGreen hover:bg-emerald-400 text-pureBlack font-bold text-xs uppercase tracking-wider transition">💬 Compartir por WhatsApp</button>
-                <button onclick="shareNativeDevice()" class="w-full py-2.5 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-semibold text-xs uppercase tracking-wider transition">📱 Compartir en el dispositivo</button>
-                <button onclick="copyShareLink()" class="w-full py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-semibold text-xs uppercase tracking-wider transition">🔗 Copiar Enlace Directo</button>
-            </div>
-            <div class="grid grid-cols-3 gap-2 pt-1">
-                <button onclick="shareSocial('fb')" class="py-2 rounded-xl bg-[#1877F2]/20 border border-[#1877F2]/40 text-xs font-semibold text-white">Facebook</button>
-                <button onclick="shareSocial('x')" class="py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">X (Twitter)</button>
-                <button onclick="shareSocial('tg')" class="py-2 rounded-xl bg-[#229ED9]/20 border border-[#229ED9]/40 text-xs font-semibold text-white">Telegram</button>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Vista Previa Placa -->
+                <div class="lg:col-span-6 space-y-3">
+                    <div class="flex flex-wrap gap-1.5" id="store-plaque-formats">
+                        <button type="button" data-fmt="story" onclick="selectStorePlaqueFormat('story')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">9:16 Historia/Reel</button>
+                        <button type="button" data-fmt="portrait" onclick="selectStorePlaqueFormat('portrait')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">4:5 Vertical IG</button>
+                        <button type="button" data-fmt="post" onclick="selectStorePlaqueFormat('post')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">1:1 Cuadrado</button>
+                        <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition">16:9 Banner</button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 text-[11px] bg-pureBlack border border-pantherBorder rounded-xl px-3 py-1.5">
+                        <span id="store-plaque-dims" class="text-amberBright font-semibold">1080 × 1920 px</span>
+                        <div class="flex gap-1">
+                            <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2 py-0.5 rounded-lg font-bold">Encajar</button>
+                            <button type="button" id="store-fit-cover" onclick="setStorePlaqueFit('cover')" class="px-2 py-0.5 rounded-lg font-bold">Cubrir</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-pureBlack border border-pantherBorder rounded-2xl p-3 flex items-center justify-center min-h-[280px]">
+                        <canvas id="store-plaque-canvas" class="max-w-full max-h-[52vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10"></canvas>
+                    </div>
+                </div>
+
+                <!-- Opciones de Compartir Directo -->
+                <div class="lg:col-span-6 space-y-3">
+                    <button type="button" onclick="shareStoreNetwork('native')" class="w-full py-3 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider transition shadow-[0_0_20px_rgba(245,166,35,0.28)]">
+                        📱 Compartir Directo desde Dispositivo (IG / WhatsApp / Apps)
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="shareStoreNetwork('instagram')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#833AB4]/30 via-[#FD1D1D]/25 to-[#F77737]/30 border border-pink-500/40 text-white font-bold text-xs transition">📸 Instagram (Historia/Post)</button>
+                        <button type="button" onclick="shareStoreNetwork('whatsapp')" class="py-2.5 px-3 rounded-xl bg-waGreen hover:bg-emerald-400 text-pureBlack font-bold text-xs transition">💬 WhatsApp</button>
+                        <button type="button" onclick="shareStoreNetwork('facebook')" class="py-2.5 px-3 rounded-xl bg-[#1877F2]/25 border border-[#1877F2]/50 hover:bg-[#1877F2] text-white font-bold text-xs transition">📘 Facebook</button>
+                        <button type="button" onclick="shareStoreNetwork('tiktok')" class="py-2.5 px-3 rounded-xl bg-white/10 border border-white/25 hover:bg-white hover:text-pureBlack text-white font-bold text-xs transition">🎵 TikTok / Reel</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="shareStoreNetwork('x')" class="py-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-white/40 text-xs font-semibold text-white">𝕏 X (Twitter)</button>
+                        <button type="button" onclick="shareStoreNetwork('telegram')" class="py-2 rounded-xl bg-[#229ED9]/20 border border-[#229ED9]/40 text-xs font-semibold text-white">✈️ Telegram</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="downloadStorePlaque()" class="py-2.5 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-bold text-xs uppercase transition">⬇ Descargar PNG HD</button>
+                        <button type="button" onclick="copyStorePlaqueImg()" class="py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-bold text-xs uppercase transition">🖼️ Copiar Imagen</button>
+                    </div>
+
+                    <button type="button" onclick="copyShareLink()" class="w-full py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-300 hover:text-amberBright font-semibold text-xs uppercase tracking-wider transition">🔗 Copiar Enlace del Producto</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1103,13 +1150,14 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
+    <script src="public/assets/js/social-plaque.js?v=1"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const CFG = BOOT.config || {};
         const WA_PHONE = CFG.waPhone || '5491155443322';
 
         function getPantherSVG(sizeClass = 'w-11 h-11') {
-            return `<img src="public/assets/img/panther-logo.png?v=2" alt="BOTINES ALTA GAMA" class="${sizeClass} object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">`;
+            return `<img src="public/assets/img/panther-logo.png?v=3" alt="BOTINES ALTA GAMA" class="${sizeClass} object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">`;
         }
 
         function getBrandLogoHTML(layout = 'horizontal') {
@@ -1845,29 +1893,84 @@ $ropaCats    = array_values(array_filter($categorias, static fn($c) => $c['tipo'
 
         function openShareModal(pid) {
             state.shareProductId = pid;
+            state.shareFormat = state.shareFormat || 'story';
+            state.shareFit = state.shareFit || 'contain';
             const p = PRODUCTS.find(x => x.id === pid);
             document.getElementById('share-product-name').textContent = p ? p.name : (CFG.nombreTienda || 'BOTINES ALTA GAMA');
             document.getElementById('share-modal').classList.remove('hidden');
+            setStorePlaqueFit(state.shareFit, false);
+            selectStorePlaqueFormat(state.shareFormat, true);
         }
         function closeShareModal() { document.getElementById('share-modal').classList.add('hidden'); }
         function getSharePayload() {
-            const p = PRODUCTS.find(x => x.id === state.shareProductId) || { id: '', name: CFG.nombreTienda, listPrice: 0 };
+            const p = PRODUCTS.find(x => x.id === state.shareProductId) || { id: '', name: CFG.nombreTienda, listPrice: 0, images: [], badges: [], specs: [], colors: [], sizes: [] };
             const url = `${window.location.href.split('#')[0]}#producto-${p.id}`;
-            const text = `Mirá *${p.name}* en ${CFG.nombreTienda} 🔥\nLista: ${formatARS(p.listPrice)}\nTransferencia: ${formatARS(getTransferPrice(p.listPrice))}\n${url}`;
+            const text = window.PantherPlaqueEngine
+                ? PantherPlaqueEngine.buildDefaultCaption(p, CFG, url)
+                : `Mirá *${p.name}* en ${CFG.nombreTienda}\n${url}`;
             return { p, url, text };
         }
-        function shareViaWhatsApp() { const { text } = getSharePayload(); window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }
-        function shareNativeDevice() {
+        function selectStorePlaqueFormat(fmt, doRender = true) {
+            state.shareFormat = fmt;
+            document.querySelectorAll('#store-plaque-formats .store-fmt-btn').forEach((btn) => {
+                const active = btn.dataset.fmt === fmt;
+                btn.className = `store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${active
+                    ? 'bg-amberGold text-pureBlack border-amberBright'
+                    : 'bg-pureBlack text-zinc-300 border-pantherBorder hover:border-amberGold'}`;
+            });
+            const preset = window.PantherPlaqueEngine ? (PantherPlaqueEngine.PRESETS[fmt] || PantherPlaqueEngine.PRESETS.story) : { width: 1080, height: 1920 };
+            document.getElementById('store-plaque-dims').textContent = `${preset.width} × ${preset.height} px`;
+            if (doRender) renderStorePlaque();
+        }
+        function setStorePlaqueFit(fit, doRender = true) {
+            state.shareFit = fit;
+            document.getElementById('store-fit-contain').className = `px-2 py-0.5 rounded-lg font-bold ${fit === 'contain' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+            document.getElementById('store-fit-cover').className = `px-2 py-0.5 rounded-lg font-bold ${fit === 'cover' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+            if (doRender) renderStorePlaque();
+        }
+        function renderStorePlaque() {
+            if (!window.PantherPlaqueEngine) return;
+            const { p } = getSharePayload();
+            PantherPlaqueEngine.renderPlaque(document.getElementById('store-plaque-canvas'), {
+                product: p,
+                cfg: CFG,
+                colorsMap: COLORS_MAP,
+                formatKey: state.shareFormat || 'story',
+                fitMode: state.shareFit || 'contain',
+                zoom: 1,
+                showLogo: true,
+                watermarkLogo: true,
+                showPrice: true,
+                showSpecs: true,
+            });
+        }
+        async function downloadStorePlaque() {
+            if (!window.PantherPlaqueEngine) return;
+            const { p } = getSharePayload();
+            await PantherPlaqueEngine.downloadPlaque(document.getElementById('store-plaque-canvas'), p, state.shareFormat || 'story');
+            showToast('Placa PNG HD descargada');
+        }
+        async function copyStorePlaqueImg() {
+            if (!window.PantherPlaqueEngine) return;
+            const ok = await PantherPlaqueEngine.copyPlaqueImage(document.getElementById('store-plaque-canvas'));
+            showToast(ok ? 'Imagen de placa copiada al portapapeles' : 'Usá Descargar PNG HD en este navegador');
+        }
+        async function shareStoreNetwork(net) {
             const { p, url, text } = getSharePayload();
-            if (navigator.share) navigator.share({ title: p.name, text, url }).catch(() => {});
-            else copyShareLink();
+            if (window.PantherPlaqueEngine) {
+                await PantherPlaqueEngine.shareToNetwork({
+                    network: net,
+                    canvas: document.getElementById('store-plaque-canvas'),
+                    product: p,
+                    cfg: CFG,
+                    caption: text,
+                    productUrl: url,
+                    formatKey: state.shareFormat || 'story',
+                    onStatus: (msg) => showToast(msg),
+                });
+            }
         }
         function copyShareLink() { const { url } = getSharePayload(); copyText(url, 'Enlace del producto copiado'); }
-        function shareSocial(net) {
-            const { url, text } = getSharePayload();
-            const map = { fb: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, tg: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}` };
-            window.open(map[net], '_blank');
-        }
 
         function openDualSizeGuide(tab = 'botines') { switchSizeGuideTab(tab); document.getElementById('size-guide-modal').classList.remove('hidden'); }
         function closeDualSizeGuide() { document.getElementById('size-guide-modal').classList.add('hidden'); }

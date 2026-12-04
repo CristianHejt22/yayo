@@ -208,4 +208,60 @@ class HomeController extends Controller {
             'comment' => ['user' => $autor, 'text' => $text, 'time' => 'Ahora'],
         ]);
     }
+
+    /**
+     * Proxy seguro same-origin para renderizar imágenes externas en Canvas sin bloqueo CORS.
+     */
+    public function media_proxy(): void {
+        $rawUrl = trim((string)($_GET['url'] ?? ''));
+        if ($rawUrl === '' || !preg_match('#^https?://#i', $rawUrl)) {
+            http_response_code(400);
+            exit('URL inválida');
+        }
+
+        $parts = parse_url($rawUrl);
+        $host = $parts['host'] ?? '';
+        if ($host === '') {
+            http_response_code(400);
+            exit('Host inválido');
+        }
+
+        $ips = @gethostbynamel($host) ?: [];
+        foreach ($ips as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                http_response_code(403);
+                exit('Destino bloqueado');
+            }
+        }
+
+        if (!function_exists('curl_init')) {
+            http_response_code(501);
+            exit('cURL no disponible');
+        }
+
+        $ch = curl_init($rawUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS      => 3,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; BotinesAltaGamaMediaProxy/1.0)',
+        ]);
+        $body = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $mime = strtolower(trim(explode(';', (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
+        curl_close($ch);
+
+        $allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+        if ($body === false || $status >= 400 || strlen($body) > 8 * 1024 * 1024 || !in_array($mime, $allowed, true)) {
+            http_response_code(404);
+            exit('No se pudo obtener la imagen');
+        }
+
+        header('Content-Type: ' . ($mime === 'image/jpg' ? 'image/jpeg' : $mime));
+        header('Cache-Control: public, max-age=86400');
+        echo $body;
+        exit;
+    }
 }

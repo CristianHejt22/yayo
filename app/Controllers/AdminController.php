@@ -762,6 +762,36 @@ class AdminController extends Controller {
         $this->redirect('?c=Admin&a=resenas');
     }
 
+    // ==================== PLACAS REDES SOCIALES ====================
+    public function placas(): void {
+        $config = $this->configModel->getConfig();
+        $products = $this->productoModel->getStorefrontCatalog(false);
+        $colores = $this->taxonomyModel->getColores(false);
+        $colorsMap = [];
+        foreach ($colores as $c) {
+            $colorsMap[$c['nombre']] = $c['hex_color'];
+        }
+        foreach ($products as $prod) {
+            foreach ($prod['variants'] as $v) {
+                if (!isset($colorsMap[$v['color']])) {
+                    $colorsMap[$v['color']] = $v['hex'] ?: '#111115';
+                }
+            }
+        }
+
+        $selectedId = (string)((int)($_GET['producto_id'] ?? 0));
+        if ($selectedId === '0' && !empty($products)) {
+            $selectedId = (string)$products[0]['id'];
+        }
+
+        $this->renderAdmin('admin/placas/index', 'placas', 'Placas para Redes Sociales', [
+            'config'     => $config,
+            'products'   => $products,
+            'colorsMap'  => $colorsMap,
+            'selectedId' => $selectedId,
+        ]);
+    }
+
     // ==================== CONFIGURACIÓN TIENDA & PAGOS ====================
     public function configuracion(): void {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {

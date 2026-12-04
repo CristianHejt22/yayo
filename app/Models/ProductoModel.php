@@ -151,13 +151,15 @@ class ProductoModel {
         }
     }
 
-    // --- HIDRATACIÓN COMPLETA PARA STOREFRONT ---
-    public function getStorefrontCatalog(): array {
+    // --- HIDRATACIÓN COMPLETA PARA STOREFRONT / PLACAS ---
+    public function getStorefrontCatalog(bool $onlyActive = true): array {
         $sql = "SELECT p.*, c.nombre AS categoria_nombre
                 FROM productos p
-                LEFT JOIN categorias c ON p.categoria_id = c.id
-                WHERE p.estado_publicacion = 'activo'
-                ORDER BY p.destacado DESC, p.fecha_creacion DESC, p.id DESC";
+                LEFT JOIN categorias c ON p.categoria_id = c.id";
+        if ($onlyActive) {
+            $sql .= " WHERE p.estado_publicacion = 'activo'";
+        }
+        $sql .= " ORDER BY p.destacado DESC, p.fecha_creacion DESC, p.id DESC";
         $productos = $this->db->query($sql)->fetchAll();
         if (empty($productos)) {
             return [];

@@ -46,7 +46,10 @@
             <h2 class="font-brand font-bold italic text-lg uppercase text-white">Estado por Secciones de la Tienda</h2>
             <p class="text-xs text-zinc-400">Control rápido de todas las dependencias visuales y funcionales conectadas al Home.</p>
         </div>
-        <a href="?c=Admin&a=configuracion" class="px-3.5 py-2 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-xs font-semibold text-amberBright transition">⚙ Configuración Global</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="?c=Admin&a=placas" class="px-3.5 py-2 rounded-full bg-amberGold/15 border border-amberGold/40 hover:bg-amberGold hover:text-pureBlack text-xs font-bold text-amberBright transition">🎨 Placas Redes Sociales</a>
+            <a href="?c=Admin&a=configuracion" class="px-3.5 py-2 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-xs font-semibold text-amberBright transition">⚙ Configuración Global</a>
+        </div>
     </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">

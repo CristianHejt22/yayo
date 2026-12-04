@@ -115,6 +115,7 @@
                             </span>
                         </td>
                         <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                            <a href="?c=Admin&a=placas&producto_id=<?= (int)$p['id'] ?>" class="inline-block px-2.5 py-1.5 rounded-lg bg-purple-500/15 border border-purple-500/40 text-purple-300 font-bold hover:bg-purple-500 hover:text-white transition" title="Crear placa para Instagram, Reels, WhatsApp o Facebook">Placa Redes</a>
                             <a href="?c=Admin&a=variantes&producto_id=<?= (int)$p['id'] ?>" class="inline-block px-2.5 py-1.5 rounded-lg bg-emeraldDeal/15 border border-emeraldDeal/40 text-emeraldDeal font-bold hover:bg-emeraldDeal hover:text-pureBlack transition">Talles/Stock</a>
                             <a href="?c=Admin&a=producto_edit&id=<?= (int)$p['id'] ?>" class="inline-block px-2.5 py-1.5 rounded-lg bg-amberGold/15 border border-amberGold/40 text-amberBright font-bold hover:bg-amberGold hover:text-pureBlack transition">Editar</a>
                             <a href="?c=Admin&a=producto_delete&id=<?= (int)$p['id'] ?>" onclick="return confirm('¿Eliminar este producto, sus variantes e imágenes?');" class="inline-block px-2.5 py-1.5 rounded-lg bg-red-500/15 border border-red-500/40 text-red-400 font-bold hover:bg-red-500 hover:text-white transition">Eliminar</a>

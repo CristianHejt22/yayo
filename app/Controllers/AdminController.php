@@ -508,6 +508,7 @@ class AdminController extends Controller {
             'producto'  => $producto,
             'variantes' => $this->varianteModel->getVariantesByProducto($producto_id),
             'colores'   => $this->taxonomyModel->getColores(true),
+            'imagenes'  => $this->productoModel->getImagenes($producto_id),
         ]);
     }
 
@@ -840,6 +841,26 @@ class AdminController extends Controller {
         ]);
     }
 
+    public function reel_comentario_save(): void {
+        $reelId = (int)($_POST['reel_id'] ?? 0);
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $autor = trim((string)($_POST['autor'] ?? ''));
+            $comentario = trim((string)($_POST['comentario'] ?? ''));
+            if ($id > 0 && $autor !== '' && $comentario !== '') {
+                $this->contenidoModel->updateReelComentario($id, [
+                    'autor'      => $autor,
+                    'comentario' => $comentario,
+                    'aprobado'   => !empty($_POST['aprobado']),
+                ]);
+                setFlash('success', 'Comentario actualizado.');
+            } else {
+                setFlash('error', 'Completá autor y comentario para guardar.');
+            }
+        }
+        $this->redirect('?c=Admin&a=reel_comentarios&reel_id=' . $reelId);
+    }
+
     public function reel_comentario_toggle(): void {
         $id = (int)($_GET['id'] ?? 0);
         $reelId = (int)($_GET['reel_id'] ?? 0);
@@ -953,15 +974,22 @@ class AdminController extends Controller {
 
     public function guia_talle_save(): void {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->contenidoModel->createGuiaTalle([
+            $id = (int)($_POST['id'] ?? 0);
+            $data = [
                 'tipo'  => $_POST['tipo'] ?? 'botines',
                 'col1'  => $_POST['col1'] ?? '',
                 'col2'  => $_POST['col2'] ?? '',
                 'col3'  => $_POST['col3'] ?? '',
                 'col4'  => $_POST['col4'] ?? '',
                 'orden' => $_POST['orden'] ?? 0,
-            ]);
-            setFlash('success', 'Fila agregada a la Guía de Talles.');
+            ];
+            if ($id > 0) {
+                $this->contenidoModel->updateGuiaTalle($id, $data);
+                setFlash('success', 'Fila actualizada en la Guía de Talles.');
+            } else {
+                $this->contenidoModel->createGuiaTalle($data);
+                setFlash('success', 'Fila agregada a la Guía de Talles.');
+            }
         }
         $this->redirect('?c=Admin&a=ayuda#talles');
     }
@@ -1117,6 +1145,26 @@ class AdminController extends Controller {
         $this->renderAdmin('admin/resenas/index', 'resenas', 'Reseñas Verificadas', [
             'resenas' => $this->contenidoModel->getResenas(),
         ]);
+    }
+
+    public function resena_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $autor = trim((string)($_POST['autor'] ?? ''));
+            $comentario = trim((string)($_POST['comentario'] ?? ''));
+            if ($id > 0 && $autor !== '' && $comentario !== '') {
+                $this->contenidoModel->updateResena($id, [
+                    'autor'      => $autor,
+                    'estrellas'  => (int)($_POST['estrellas'] ?? 5),
+                    'comentario' => $comentario,
+                    'aprobado'   => !empty($_POST['aprobado']),
+                ]);
+                setFlash('success', 'Reseña actualizada.');
+            } else {
+                setFlash('error', 'Completá autor y texto de la reseña.');
+            }
+        }
+        $this->redirect('?c=Admin&a=resenas');
     }
 
     public function resena_toggle(): void {

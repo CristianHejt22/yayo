@@ -620,6 +620,36 @@
         ctx.fillRect(0, 0, w, h);
     }
 
+    function resolveThemeAccent(baseTheme, customAccentHex) {
+        const raw = String(customAccentHex || '').trim();
+        if (!/^#[0-9a-fA-F]{6}$/.test(raw)) return baseTheme;
+        const clean = raw.toUpperCase();
+        const r = parseInt(clean.slice(1, 3), 16);
+        const g = parseInt(clean.slice(3, 5), 16);
+        const b = parseInt(clean.slice(5, 7), 16);
+        const norm = [r, g, b].map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        const lum = 0.2126 * norm[0] + 0.7152 * norm[1] + 0.0722 * norm[2];
+        const ctaText = lum > 0.48 ? '#050505' : '#FFFFFF';
+        const rgba = (a) => `rgba(${r}, ${g}, ${b}, ${a})`;
+        return {
+            ...baseTheme,
+            accentColor: clean,
+            accentBright: clean,
+            glowPrimary: rgba(0.28),
+            beamColor: rgba(0.06),
+            cardBorder: rgba(0.42),
+            stageBorder: rgba(0.35),
+            stageGlow: rgba(0.28),
+            priceBorder: rgba(0.58),
+            ctaBg: clean,
+            ctaBorder: rgba(0.92),
+            ctaText,
+        };
+    }
+
     async function renderPlaque(canvas, params) {
         if (!canvas) return null;
         const {
@@ -628,6 +658,7 @@
             colorsMap = {},
             formatKey = 'story',
             themeKey = 'obsidian',
+            customAccentHex = '',
             imageUrl = '',
             fitMode = 'contain',
             zoom = 1,
@@ -641,7 +672,7 @@
         } = params || {};
 
         const preset = PRESETS[formatKey] || PRESETS.story;
-        const theme = THEMES[themeKey] || THEMES.obsidian;
+        const theme = resolveThemeAccent(THEMES[themeKey] || THEMES.obsidian, customAccentHex);
         canvas.width = preset.width;
         canvas.height = preset.height;
         const ctx = canvas.getContext('2d');

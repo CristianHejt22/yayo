@@ -6,6 +6,16 @@ $totalUnits = 0;
 foreach ($variantes as $v) {
     $totalUnits += max(0, (int)$v['stock']);
 }
+$prodImages = [];
+if (!empty($producto['imagen_principal'])) {
+    $prodImages[] = resolveMediaUrl($producto['imagen_principal']);
+}
+foreach (($imagenes ?? []) as $im) {
+    $u = resolveMediaUrl($im['url_imagen'] ?? '');
+    if ($u !== '' && !in_array($u, $prodImages, true)) {
+        $prodImages[] = $u;
+    }
+}
 ?>
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -97,8 +107,47 @@ foreach ($variantes as $v) {
         </form>
     </div>
 
-    <!-- Generador Rápido en Lote + Formulario Individual -->
+    <!-- Detector Color desde Imagen + Lote + Formulario Individual -->
     <div class="xl:col-span-5 space-y-5">
+        <!-- Detector & Cuentagotas de Color desde Foto del Producto -->
+        <div class="bg-pantherCard border border-amberGold/35 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pantherBorder pb-2">
+                <h3 class="font-brand font-bold italic text-sm text-amberBright uppercase">🎨 Color desde Imagen</h3>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="var-eyedropper-btn" onclick="pickVariantColorScreen()" class="hidden px-2 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">💉 Cuentagotas</button>
+                    <label class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold cursor-pointer text-[10px] font-bold text-amberBright">
+                        Otra foto
+                        <input type="file" id="var-color-file" accept="image/*" data-no-auto-opt="1" onchange="loadVariantColorFile(this)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <?php if (!empty($prodImages)): ?>
+                <div class="flex gap-1.5 overflow-x-auto pb-1">
+                    <?php foreach ($prodImages as $idx => $imgUrl): ?>
+                        <button type="button" onclick="analyzeVariantImage('<?= e($imgUrl) ?>')"
+                            class="w-11 h-11 rounded-lg overflow-hidden border border-pantherBorder hover:border-amberGold shrink-0 bg-pureBlack">
+                            <img src="<?= e($imgUrl) ?>" class="w-full h-full object-contain">
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                <span class="text-zinc-400">Detectados (clic para aplicar al Lote y Variante):</span>
+                <span id="var-picked-color-pill" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-pureBlack border border-amberGold/40 text-amberBright font-mono">
+                    <span id="var-picked-dot" class="w-2.5 h-2.5 rounded-full border border-white/25"></span>
+                    <span id="var-picked-text"></span>
+                </span>
+            </div>
+            <div id="var-detected-swatches" class="flex flex-wrap gap-1.5"></div>
+
+            <div id="var-canvas-wrap" class="hidden space-y-1">
+                <p class="text-[10px] text-zinc-400">O tocá cualquier punto de la imagen para copiar ese tono exacto:</p>
+                <canvas id="var-color-canvas" width="280" height="140" class="w-full rounded-xl border border-pantherBorder cursor-crosshair bg-pureBlack"></canvas>
+            </div>
+        </div>
+
         <!-- Generador Rápido en Lote -->
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 space-y-3.5">
             <div class="flex items-center justify-between border-b border-pantherBorder pb-2">
@@ -115,20 +164,20 @@ foreach ($variantes as $v) {
                 <input type="hidden" name="batch_mode" value="1">
 
                 <?php if (!empty($colores)): ?>
-                    <select name="color_id" onchange="toggleBatchCustomColor(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:border-amberGold">
+                    <select name="color_id" id="batch-color-id" onchange="toggleBatchCustomColor(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:border-amberGold">
                         <?php foreach ($colores as $c): ?>
-                            <option value="<?= (int)$c['id'] ?>"><?= e($c['nombre']) ?> (<?= e($c['hex_color']) ?>)</option>
+                            <option value="<?= (int)$c['id'] ?>" data-nombre="<?= e($c['nombre']) ?>" data-hex="<?= e($c['hex_color']) ?>"><?= e($c['nombre']) ?> (<?= e($c['hex_color']) ?>)</option>
                         <?php endforeach; ?>
                         <option value="">Otro color personalizado...</option>
                     </select>
                     <div id="batch-custom-color" class="hidden grid grid-cols-3 gap-2">
-                        <input type="text" name="color_nombre" value="Negro" placeholder="Color" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
-                        <input type="color" name="color_hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
+                        <input type="text" name="color_nombre" id="batch-color-nombre" value="Negro" placeholder="Color" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
+                        <input type="color" name="color_hex" id="batch-color-hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
                     </div>
                 <?php else: ?>
                     <div class="grid grid-cols-3 gap-2">
-                        <input type="text" name="color_nombre" value="Negro" required placeholder="Color" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
-                        <input type="color" name="color_hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
+                        <input type="text" name="color_nombre" id="batch-color-nombre" value="Negro" required placeholder="Color" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
+                        <input type="color" name="color_hex" id="batch-color-hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
                     </div>
                 <?php endif; ?>
 
@@ -291,4 +340,90 @@ foreach ($variantes as $v) {
         document.getElementById('var-stock').value = '10';
         document.getElementById('var-sku').value = '';
     }
+
+    const VAR_COLOR_IMAGES = <?= json_encode($prodImages, JSON_UNESCAPED_SLASHES) ?>;
+
+    function applyVariantDetectedColor(col) {
+        if (!col || !col.hex) return;
+        const hex = col.hex.toUpperCase();
+        const name = col.nameEs || 'Personalizado';
+
+        const pill = document.getElementById('var-picked-color-pill');
+        if (pill) {
+            pill.classList.remove('hidden');
+            document.getElementById('var-picked-dot').style.backgroundColor = hex;
+            document.getElementById('var-picked-text').textContent = `${name} · ${hex}`;
+        }
+
+        const batchSel = document.getElementById('batch-color-id');
+        if (batchSel) {
+            batchSel.value = '';
+            toggleBatchCustomColor(batchSel);
+        }
+        const bNom = document.getElementById('batch-color-nombre');
+        const bHex = document.getElementById('batch-color-hex');
+        if (bNom) bNom.value = name;
+        if (bHex) bHex.value = hex;
+
+        const varSel = document.getElementById('var-color-id');
+        if (varSel) {
+            varSel.value = '';
+            syncVarColorSelect(varSel);
+        }
+        const vNom = document.getElementById('var-color-nombre');
+        const vHex = document.getElementById('var-color-hex');
+        if (vNom) vNom.value = name;
+        if (vHex) vHex.value = hex;
+    }
+
+    async function analyzeVariantImage(src) {
+        if (!src || !window.BagColorDetector) return;
+        const box = document.getElementById('var-detected-swatches');
+        box.innerHTML = '<span class="text-[10px] text-amberBright">Detectando colores de la foto...</span>';
+        try {
+            const wrap = document.getElementById('var-canvas-wrap');
+            const canvas = document.getElementById('var-color-canvas');
+            wrap.classList.remove('hidden');
+            const [palette] = await Promise.all([
+                BagColorDetector.extractPalette(src, { maxColors: 6 }),
+                BagColorDetector.drawPickerCanvas(canvas, src),
+            ]);
+            BagColorDetector.renderPaletteButtons(box, palette, applyVariantDetectedColor);
+        } catch (err) {
+            box.innerHTML = '<span class="text-[10px] text-red-400">No se pudo leer la imagen.</span>';
+        }
+    }
+
+    function loadVariantColorFile(input) {
+        const file = input.files && input.files[0];
+        if (file) analyzeVariantImage(file);
+    }
+
+    async function pickVariantColorScreen() {
+        if (!window.BagColorDetector) return;
+        try {
+            const col = await BagColorDetector.pickWithEyeDropper();
+            if (col) applyVariantDetectedColor(col);
+        } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.EyeDropper === 'function') {
+            document.getElementById('var-eyedropper-btn')?.classList.remove('hidden');
+        }
+        const canvas = document.getElementById('var-color-canvas');
+        if (canvas) {
+            canvas.addEventListener('click', (evt) => {
+                if (!window.BagColorDetector) return;
+                const picked = BagColorDetector.sampleCanvasAtEvent(canvas, evt);
+                if (picked) applyVariantDetectedColor(picked);
+            });
+        }
+        if (VAR_COLOR_IMAGES && VAR_COLOR_IMAGES.length) {
+            analyzeVariantImage(VAR_COLOR_IMAGES[0]);
+        } else {
+            const box = document.getElementById('var-detected-swatches');
+            if (box) box.innerHTML = '<span class="text-[10px] text-zinc-500">Subí una foto arriba para autodetectar colores.</span>';
+        }
+    });
 </script>

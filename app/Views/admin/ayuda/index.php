@@ -21,19 +21,26 @@
             <p class="text-xs text-zinc-400">Alimenta las tablas del Modal Dual de Guía de Talles en la tienda.</p>
         </div>
 
-        <form action="?c=Admin&a=guia_talle_save" method="POST" class="bg-pureBlack border border-pantherBorder rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 items-end">
+        <div class="flex items-center justify-between gap-2">
+            <span id="gt-mode-label" class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Agregar fila a Guía de Talles</span>
+            <button type="button" id="gt-cancel-btn" onclick="resetGuiaTalle()" class="hidden text-xs font-semibold text-amberBright hover:underline">Cancelar edición</button>
+        </div>
+
+        <form action="?c=Admin&a=guia_talle_save" method="POST" class="bg-pureBlack border border-pantherBorder rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 items-end">
+            <input type="hidden" name="id" id="gt-id" value="0">
             <div>
                 <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Tipo</label>
-                <select name="tipo" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white">
+                <select name="tipo" id="gt-tipo" onchange="syncGuiaTallePlaceholders(this.value)" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white">
                     <option value="botines">Botines (AR/US/EUR/CM)</option>
                     <option value="ropa">Ropa (Talle/Pecho/Cint/Largo)</option>
                 </select>
             </div>
-            <div><label class="block text-[10px] uppercase text-zinc-400 mb-1">Col 1 (AR/Talle)</label><input type="text" name="col1" required placeholder="40 / M" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
-            <div><label class="block text-[10px] uppercase text-zinc-400 mb-1">Col 2 (US/Pecho)</label><input type="text" name="col2" required placeholder="8 / 98-103" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
-            <div><label class="block text-[10px] uppercase text-zinc-400 mb-1">Col 3 (EUR/Cint.)</label><input type="text" name="col3" required placeholder="41 / 82-87" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
-            <div><label class="block text-[10px] uppercase text-zinc-400 mb-1">Col 4 (CM/Largo)</label><input type="text" name="col4" required placeholder="26.0 / 71 cm" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
-            <button type="submit" class="py-2 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase">+ Agregar</button>
+            <div><label id="gt-l1" class="block text-[10px] uppercase text-zinc-400 mb-1">Col 1 (AR/Talle)</label><input type="text" name="col1" id="gt-col1" required placeholder="40" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
+            <div><label id="gt-l2" class="block text-[10px] uppercase text-zinc-400 mb-1">Col 2 (US/Pecho)</label><input type="text" name="col2" id="gt-col2" required placeholder="8" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
+            <div><label id="gt-l3" class="block text-[10px] uppercase text-zinc-400 mb-1">Col 3 (EUR/Cint.)</label><input type="text" name="col3" id="gt-col3" required placeholder="41" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
+            <div><label id="gt-l4" class="block text-[10px] uppercase text-zinc-400 mb-1">Col 4 (CM/Largo)</label><input type="text" name="col4" id="gt-col4" required placeholder="26.0 cm" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
+            <div><label class="block text-[10px] uppercase text-zinc-400 mb-1">Orden</label><input type="number" name="orden" id="gt-orden" value="0" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 text-xs text-white"></div>
+            <button type="submit" id="gt-submit-btn" class="col-span-2 py-2 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase">+ Agregar / Guardar</button>
         </form>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
@@ -41,12 +48,13 @@
                 <h3 class="font-bold text-amberBright uppercase mb-3">Botines (AR / US / EUR / CM)</h3>
                 <div class="space-y-1.5">
                     <?php if (!empty($tallesBotines)): foreach ($tallesBotines as $tb): ?>
-                        <div class="grid grid-cols-5 items-center py-1.5 border-b border-pantherBorder/60 text-center">
+                        <div class="grid grid-cols-6 items-center py-1.5 border-b border-pantherBorder/60 text-center gap-1">
                             <span class="font-bold text-white"><?= e($tb['col1']) ?></span>
                             <span class="text-zinc-300"><?= e($tb['col2']) ?></span>
                             <span class="text-zinc-300"><?= e($tb['col3']) ?></span>
                             <span class="text-amberBright font-semibold"><?= e($tb['col4']) ?></span>
-                            <a href="?c=Admin&a=guia_talle_delete&id=<?= (int)$tb['id'] ?>" class="text-red-400 hover:underline font-bold">✕</a>
+                            <button type="button" onclick='editGuiaTalle(<?= json_encode($tb, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="text-amberBright hover:underline font-bold">Editar</button>
+                            <a href="?c=Admin&a=guia_talle_delete&id=<?= (int)$tb['id'] ?>" onclick="return confirm('¿Eliminar fila de talles?');" class="text-red-400 hover:underline font-bold">✕</a>
                         </div>
                     <?php endforeach; else: ?>
                         <p class="text-zinc-500 text-center py-4">Sin filas de botines.</p>
@@ -58,12 +66,13 @@
                 <h3 class="font-bold text-mpBlue uppercase mb-3">Ropa Deportiva (Talle / Pecho / Cintura / Largo)</h3>
                 <div class="space-y-1.5">
                     <?php if (!empty($tallesRopa)): foreach ($tallesRopa as $tr): ?>
-                        <div class="grid grid-cols-5 items-center py-1.5 border-b border-pantherBorder/60 text-center">
+                        <div class="grid grid-cols-6 items-center py-1.5 border-b border-pantherBorder/60 text-center gap-1">
                             <span class="font-bold text-white"><?= e($tr['col1']) ?></span>
                             <span class="text-zinc-300"><?= e($tr['col2']) ?></span>
                             <span class="text-zinc-300"><?= e($tr['col3']) ?></span>
                             <span class="text-amberBright font-semibold"><?= e($tr['col4']) ?></span>
-                            <a href="?c=Admin&a=guia_talle_delete&id=<?= (int)$tr['id'] ?>" class="text-red-400 hover:underline font-bold">✕</a>
+                            <button type="button" onclick='editGuiaTalle(<?= json_encode($tr, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="text-amberBright hover:underline font-bold">Editar</button>
+                            <a href="?c=Admin&a=guia_talle_delete&id=<?= (int)$tr['id'] ?>" onclick="return confirm('¿Eliminar fila de talles?');" class="text-red-400 hover:underline font-bold">✕</a>
                         </div>
                     <?php endforeach; else: ?>
                         <p class="text-zinc-500 text-center py-4">Sin filas de ropa deportiva.</p>
@@ -121,6 +130,48 @@
 </div>
 
 <script>
+    function syncGuiaTallePlaceholders(tipo) {
+        const isRopa = tipo === 'ropa';
+        document.getElementById('gt-l1').textContent = isRopa ? 'Col 1 (Talle)' : 'Col 1 (AR)';
+        document.getElementById('gt-l2').textContent = isRopa ? 'Col 2 (Pecho)' : 'Col 2 (US)';
+        document.getElementById('gt-l3').textContent = isRopa ? 'Col 3 (Cint.)' : 'Col 3 (EUR)';
+        document.getElementById('gt-l4').textContent = isRopa ? 'Col 4 (Largo)' : 'Col 4 (CM)';
+        document.getElementById('gt-col1').placeholder = isRopa ? 'M' : '40';
+        document.getElementById('gt-col2').placeholder = isRopa ? '98-103 cm' : '8';
+        document.getElementById('gt-col3').placeholder = isRopa ? '82-87 cm' : '41';
+        document.getElementById('gt-col4').placeholder = isRopa ? '71 cm' : '26.0 cm';
+    }
+
+    function editGuiaTalle(row) {
+        document.getElementById('gt-id').value = row.id || 0;
+        const tipo = row.tipo === 'ropa' ? 'ropa' : 'botines';
+        document.getElementById('gt-tipo').value = tipo;
+        syncGuiaTallePlaceholders(tipo);
+        document.getElementById('gt-col1').value = row.col1 || '';
+        document.getElementById('gt-col2').value = row.col2 || '';
+        document.getElementById('gt-col3').value = row.col3 || '';
+        document.getElementById('gt-col4').value = row.col4 || '';
+        document.getElementById('gt-orden').value = row.orden ?? 0;
+        document.getElementById('gt-mode-label').textContent = 'Editando Fila #' + (row.id || '');
+        document.getElementById('gt-submit-btn').textContent = 'Guardar Cambios';
+        document.getElementById('gt-cancel-btn').classList.remove('hidden');
+        document.getElementById('gt-col1').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetGuiaTalle() {
+        document.getElementById('gt-id').value = '0';
+        document.getElementById('gt-tipo').value = 'botines';
+        syncGuiaTallePlaceholders('botines');
+        document.getElementById('gt-col1').value = '';
+        document.getElementById('gt-col2').value = '';
+        document.getElementById('gt-col3').value = '';
+        document.getElementById('gt-col4').value = '';
+        document.getElementById('gt-orden').value = '0';
+        document.getElementById('gt-mode-label').textContent = 'Agregar fila a Guía de Talles';
+        document.getElementById('gt-submit-btn').textContent = '+ Agregar / Guardar';
+        document.getElementById('gt-cancel-btn').classList.add('hidden');
+    }
+
     function editFaq(f) {
         document.getElementById('fq-title').textContent = 'Editar FAQ #' + f.id;
         document.getElementById('fq-id').value = f.id;

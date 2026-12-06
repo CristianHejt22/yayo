@@ -249,20 +249,28 @@ $currTipo  = $producto['tipo'] ?? 'botines';
                         <?php if (!empty($colores)): ?>
                             <select name="init_color_id" id="init-color-sel" onchange="toggleInitCustomColor(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
                                 <?php foreach ($colores as $c): ?>
-                                    <option value="<?= (int)$c['id'] ?>"><?= e($c['nombre']) ?></option>
+                                    <option value="<?= (int)$c['id'] ?>" data-hex="<?= e($c['hex_color']) ?>"><?= e($c['nombre']) ?></option>
                                 <?php endforeach; ?>
                                 <option value="">Otro color...</option>
                             </select>
                             <div id="init-custom-color" class="hidden grid grid-cols-3 gap-1.5 mt-1.5">
-                                <input type="text" name="init_color_nombre" value="Negro" placeholder="Color" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-lg px-2 py-1 text-xs text-white">
-                                <input type="color" name="init_color_hex" value="#111115" class="w-full h-8 bg-pureBlack border border-pantherBorder rounded-lg p-0.5">
+                                <input type="text" name="init_color_nombre" id="init-color-nombre" value="Negro" placeholder="Color" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-lg px-2 py-1 text-xs text-white">
+                                <input type="color" name="init_color_hex" id="init-color-hex" value="#111115" class="w-full h-8 bg-pureBlack border border-pantherBorder rounded-lg p-0.5">
                             </div>
                         <?php else: ?>
                             <div class="grid grid-cols-3 gap-1.5">
-                                <input type="text" name="init_color_nombre" value="Negro" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
-                                <input type="color" name="init_color_hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
+                                <input type="text" name="init_color_nombre" id="init-color-nombre" value="Negro" class="col-span-2 bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
+                                <input type="color" name="init_color_hex" id="init-color-hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
                             </div>
                         <?php endif; ?>
+                        <div class="mt-2 p-2.5 rounded-xl bg-pureBlack border border-pantherBorder space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <button type="button" onclick="detectInitColorFromMain()" class="text-[10px] font-bold text-amberBright hover:underline">🎨 Detectar color de foto</button>
+                                <button type="button" onclick="toggleInitColorCanvas()" class="text-[10px] font-semibold text-zinc-300 hover:text-amberBright">🖌️ Elegir pixel</button>
+                            </div>
+                            <div id="init-detected-swatches" class="flex flex-wrap gap-1"></div>
+                            <canvas id="init-color-canvas" width="220" height="110" class="hidden w-full rounded-lg border border-pantherBorder cursor-crosshair bg-pureBlack"></canvas>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Stock inicial por talle</label>
@@ -464,6 +472,71 @@ $currTipo  = $producto['tipo'] ?? 'botines';
         box.classList.toggle('hidden', !!sel.value);
     }
 
+    function getMainPhotoColorSource() {
+        const fileInp = document.getElementById('img-file-input');
+        if (fileInp && fileInp.files && fileInp.files[0]) return fileInp.files[0];
+        const urlInp = document.getElementById('img-url-input');
+        if (urlInp && urlInp.value.trim()) return urlInp.value.trim();
+        const img = document.getElementById('main-img-preview');
+        return (img && !img.classList.contains('hidden') && img.src) ? img.src : '';
+    }
+
+    function applyInitDetectedColor(col) {
+        if (!col || !col.hex) return;
+        const sel = document.getElementById('init-color-sel');
+        if (sel) {
+            sel.value = '';
+            toggleInitCustomColor(sel);
+        }
+        const nom = document.getElementById('init-color-nombre');
+        const hex = document.getElementById('init-color-hex');
+        if (nom) nom.value = col.nameEs || 'Personalizado';
+        if (hex) hex.value = col.hex;
+    }
+
+    async function detectInitColorFromMain() {
+        if (!window.BagColorDetector) return;
+        const box = document.getElementById('init-detected-swatches');
+        if (!box) return;
+        const src = getMainPhotoColorSource();
+        if (!src) {
+            box.innerHTML = '<span class="text-[10px] text-zinc-500">Cargá primero la imagen principal arriba.</span>';
+            return;
+        }
+        box.innerHTML = '<span class="text-[10px] text-amberBright">Detectando colores...</span>';
+        try {
+            const palette = await BagColorDetector.extractPalette(src, { maxColors: 5 });
+            BagColorDetector.renderPaletteButtons(box, palette, applyInitDetectedColor);
+            const canvas = document.getElementById('init-color-canvas');
+            if (canvas && !canvas.classList.contains('hidden')) {
+                await BagColorDetector.drawPickerCanvas(canvas, src);
+            }
+        } catch (e) {
+            box.innerHTML = '<span class="text-[10px] text-red-400">No se pudo analizar esta imagen.</span>';
+        }
+    }
+
+    async function toggleInitColorCanvas() {
+        const canvas = document.getElementById('init-color-canvas');
+        if (!canvas || !window.BagColorDetector) return;
+        canvas.classList.toggle('hidden');
+        if (!canvas.classList.contains('hidden')) {
+            const src = getMainPhotoColorSource();
+            if (src) await BagColorDetector.drawPickerCanvas(canvas, src);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const initCanvas = document.getElementById('init-color-canvas');
+        if (initCanvas) {
+            initCanvas.addEventListener('click', (evt) => {
+                if (!window.BagColorDetector) return;
+                const picked = BagColorDetector.sampleCanvasAtEvent(initCanvas, evt);
+                if (picked) applyInitDetectedColor(picked);
+            });
+        }
+    });
+
     function onProdTypeChange() {
         const tipo = document.getElementById('prod-tipo').value;
         filterCatOptions();
@@ -480,6 +553,9 @@ $currTipo  = $producto['tipo'] ?? 'botines';
         img.classList.toggle('hidden', !clean);
         if (empty) empty.classList.toggle('hidden', !!clean);
         lbl.textContent = clean || 'Sin imagen asignada aún';
+        if (clean && document.getElementById('init-detected-swatches')) {
+            detectInitColorFromMain();
+        }
     }
 
     function previewLocalMainFile(input) {
@@ -494,6 +570,9 @@ $currTipo  = $producto['tipo'] ?? 'botines';
             img.classList.remove('hidden');
             if (empty) empty.classList.add('hidden');
             document.getElementById('main-img-label').textContent = 'Archivo seleccionado: ' + file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+            if (document.getElementById('init-detected-swatches')) {
+                detectInitColorFromMain();
+            }
         };
         reader.readAsDataURL(file);
     }

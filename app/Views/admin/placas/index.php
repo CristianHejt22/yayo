@@ -112,6 +112,30 @@ $studioBoot = [
                 <button type="button" data-theme="flash" onclick="selectAdminTheme('flash')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🔥 Oferta Flash</button>
                 <button type="button" data-theme="clean" onclick="selectAdminTheme('clean')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🤍 Blanco Pro</button>
             </div>
+
+            <!-- Selector & Autodetección de Color desde la Foto -->
+            <div class="mt-3 p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🎨 Color de la imagen (Auto / Manual)</span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="admin-plaque-color-badge" class="hidden text-[10px] font-mono text-zinc-200 px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder"></span>
+                        <button type="button" id="admin-plaque-color-reset" onclick="resetAdminCustomColor()" class="hidden text-[10px] font-bold text-zinc-400 hover:text-amberBright">↺ Usar tema</button>
+                    </div>
+                </div>
+                <div id="admin-plaque-detected-colors" class="flex flex-wrap gap-1.5"></div>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder cursor-pointer text-[10px] text-zinc-200">
+                        <input type="color" id="admin-plaque-color-input" value="#F5A623" oninput="applyPlaqueCustomColor(this.value, 'Personalizado')" class="w-4 h-4 bg-transparent border-0 cursor-pointer p-0">
+                        <span>Elegir tono</span>
+                    </label>
+                    <button type="button" onclick="togglePlaquePixelPicker()" class="px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">🖌️ Picar pixel en foto</button>
+                    <button type="button" id="admin-plaque-eyedropper-btn" onclick="pickPlaqueColorScreen()" class="hidden px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">💉 Cuentagotas</button>
+                </div>
+                <div id="admin-plaque-picker-wrap" class="hidden pt-1 space-y-1">
+                    <p class="text-[10px] text-zinc-400">Hacé clic sobre el color del producto en la foto para teñir la placa:</p>
+                    <canvas id="admin-plaque-eyedropper-canvas" width="260" height="145" class="w-full max-w-[280px] rounded-xl border border-pantherBorder cursor-crosshair bg-pureBlack"></canvas>
+                </div>
+            </div>
         </div>
 
         <!-- Encaje de imagen y opciones visuales -->
@@ -252,13 +276,15 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=4"></script>
+<script src="public/assets/js/social-plaque.js?v=5"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const plaqueState = {
         formatKey: 'story',
         themeKey: 'obsidian',
         fitMode: 'contain',
+        customAccentHex: '',
+        customAccentName: '',
         imageUrl: '',
         customPhotoUrl: '',
         renderPromise: Promise.resolve(),
@@ -318,6 +344,7 @@ $studioBoot = [
             plaqueState.customPhotoUrl = e.target.result;
             plaqueState.imageUrl = plaqueState.customPhotoUrl;
             renderAdminGallery();
+            detectPlaqueImageColors();
             updateOgPreviewCard();
             renderAdminPlaque();
             showAdminStatus('Foto optimizada cargada en la vista previa de placa.');
@@ -352,6 +379,7 @@ $studioBoot = [
     function selectAdminImage(url) {
         plaqueState.imageUrl = url;
         renderAdminGallery();
+        detectPlaqueImageColors();
         updateOgPreviewCard();
         renderAdminPlaque();
     }
@@ -411,9 +439,72 @@ $studioBoot = [
         const customInp = document.getElementById('admin-custom-photo');
         if (customInp) customInp.value = '';
         renderAdminGallery();
+        detectPlaqueImageColors();
         updateOgPreviewCard();
         applyPlatformCaption('instagram');
         renderAdminPlaque();
+    }
+
+    function applyPlaqueCustomColor(hex, labelName) {
+        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return;
+        const clean = hex.trim().toUpperCase();
+        plaqueState.customAccentHex = clean;
+        plaqueState.customAccentName = labelName || clean;
+        const inp = document.getElementById('admin-plaque-color-input');
+        if (inp) inp.value = clean;
+        const badge = document.getElementById('admin-plaque-color-badge');
+        if (badge) {
+            badge.textContent = `${plaqueState.customAccentName} · ${clean}`;
+            badge.classList.remove('hidden');
+        }
+        document.getElementById('admin-plaque-color-reset')?.classList.remove('hidden');
+        renderAdminPlaque();
+    }
+
+    function resetAdminCustomColor() {
+        plaqueState.customAccentHex = '';
+        plaqueState.customAccentName = '';
+        document.getElementById('admin-plaque-color-badge')?.classList.add('hidden');
+        document.getElementById('admin-plaque-color-reset')?.classList.add('hidden');
+        renderAdminPlaque();
+    }
+
+    async function detectPlaqueImageColors() {
+        const box = document.getElementById('admin-plaque-detected-colors');
+        if (!box || !window.BagColorDetector) return;
+        if (!plaqueState.imageUrl) {
+            box.innerHTML = '<span class="text-[10px] text-zinc-500">Sin imagen seleccionada.</span>';
+            return;
+        }
+        box.innerHTML = '<span class="text-[10px] text-amberBright">Detectando tonos...</span>';
+        try {
+            const palette = await BagColorDetector.extractPalette(plaqueState.imageUrl, { maxColors: 6 });
+            BagColorDetector.renderPaletteButtons(box, palette, (c) => applyPlaqueCustomColor(c.hex, c.nameEs));
+            const wrap = document.getElementById('admin-plaque-picker-wrap');
+            if (wrap && !wrap.classList.contains('hidden')) {
+                await BagColorDetector.drawPickerCanvas(document.getElementById('admin-plaque-eyedropper-canvas'), plaqueState.imageUrl);
+            }
+        } catch (err) {
+            box.innerHTML = '<span class="text-[10px] text-zinc-500">No se pudieron extraer tonos automáticos.</span>';
+        }
+    }
+
+    async function togglePlaquePixelPicker() {
+        const wrap = document.getElementById('admin-plaque-picker-wrap');
+        const canvas = document.getElementById('admin-plaque-eyedropper-canvas');
+        if (!wrap || !canvas || !window.BagColorDetector) return;
+        wrap.classList.toggle('hidden');
+        if (!wrap.classList.contains('hidden') && plaqueState.imageUrl) {
+            await BagColorDetector.drawPickerCanvas(canvas, plaqueState.imageUrl);
+        }
+    }
+
+    async function pickPlaqueColorScreen() {
+        if (!window.BagColorDetector) return;
+        try {
+            const col = await BagColorDetector.pickWithEyeDropper();
+            if (col) applyPlaqueCustomColor(col.hex, col.nameEs);
+        } catch (e) {}
     }
 
     function getCurrentRenderOptions(formatOverride) {
@@ -424,6 +515,7 @@ $studioBoot = [
             colorsMap: STUDIO.colorsMap,
             formatKey: formatOverride || plaqueState.formatKey,
             themeKey: plaqueState.themeKey,
+            customAccentHex: plaqueState.customAccentHex,
             imageUrl: plaqueState.imageUrl,
             fitMode: plaqueState.fitMode,
             zoom: zoomPct / 100,
@@ -512,7 +604,19 @@ $studioBoot = [
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.EyeDropper === 'function') {
+            document.getElementById('admin-plaque-eyedropper-btn')?.classList.remove('hidden');
+        }
+        const edCanvas = document.getElementById('admin-plaque-eyedropper-canvas');
+        if (edCanvas) {
+            edCanvas.addEventListener('click', (evt) => {
+                if (!window.BagColorDetector) return;
+                const picked = BagColorDetector.sampleCanvasAtEvent(edCanvas, evt);
+                if (picked) applyPlaqueCustomColor(picked.hex, picked.nameEs);
+            });
+        }
         renderAdminGallery();
+        detectPlaqueImageColors();
         updateOgPreviewCard();
         document.getElementById('admin-plaque-caption').value = PantherPlaqueEngine.buildPlatformCaption('instagram', getActiveAdminProduct(), STUDIO.config, getProductShareUrl(getActiveAdminProduct()));
         setAdminFitMode('contain');

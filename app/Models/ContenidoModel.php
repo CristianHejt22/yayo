@@ -193,6 +193,16 @@ class ContenidoModel {
         ]);
     }
 
+    public function updateReelComentario(int $id, array $data): bool {
+        $stmt = $this->db->prepare('UPDATE reel_comentarios SET autor = :autor, comentario = :com, aprobado = :apr WHERE id = :id');
+        return $stmt->execute([
+            ':autor' => trim((string)($data['autor'] ?? '')),
+            ':com'   => trim((string)($data['comentario'] ?? '')),
+            ':apr'   => !empty($data['aprobado']) ? 1 : 0,
+            ':id'    => $id,
+        ]);
+    }
+
     public function toggleReelComentarioAprobado(int $id): bool {
         return $this->db->prepare('UPDATE reel_comentarios SET aprobado = 1 - aprobado WHERE id = :id')->execute([':id' => $id]);
     }
@@ -302,6 +312,18 @@ class ContenidoModel {
         ]);
     }
 
+    public function updateGuiaTalle(int $id, array $data): bool {
+        return $this->db->prepare('UPDATE guias_talles SET tipo = :t, col1 = :c1, col2 = :c2, col3 = :c3, col4 = :c4, orden = :ord WHERE id = :id')->execute([
+            ':t'   => ($data['tipo'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines',
+            ':c1'  => trim((string)($data['col1'] ?? '')),
+            ':c2'  => trim((string)($data['col2'] ?? '')),
+            ':c3'  => trim((string)($data['col3'] ?? '')),
+            ':c4'  => trim((string)($data['col4'] ?? '')),
+            ':ord' => (int)($data['orden'] ?? 0),
+            ':id'  => $id,
+        ]);
+    }
+
     public function deleteGuiaTalle(int $id): bool {
         return $this->db->prepare('DELETE FROM guias_talles WHERE id = :id')->execute([':id' => $id]);
     }
@@ -319,6 +341,17 @@ class ContenidoModel {
             ':est'   => max(1, min(5, $estrellas)),
             ':com'   => trim($comentario),
             ':apr'   => $aprobado,
+        ]);
+    }
+
+    public function updateResena(int $id, array $data): bool {
+        $stmt = $this->db->prepare('UPDATE resenas SET autor = :autor, estrellas = :est, comentario = :com, aprobado = :apr WHERE id = :id');
+        return $stmt->execute([
+            ':autor' => trim((string)($data['autor'] ?? '')),
+            ':est'   => max(1, min(5, (int)($data['estrellas'] ?? 5))),
+            ':com'   => trim((string)($data['comentario'] ?? '')),
+            ':apr'   => !empty($data['aprobado']) ? 1 : 0,
+            ':id'    => $id,
         ]);
     }
 

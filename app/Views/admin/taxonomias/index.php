@@ -96,13 +96,39 @@
                 <div class="grid grid-cols-3 gap-2">
                     <input type="text" name="nombre" id="col-nombre" required placeholder="Ej: Negro, Dorado..." class="col-span-2 bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
                     <div class="flex items-center gap-1.5 bg-pantherCard border border-pantherBorder rounded-xl px-2">
-                        <input type="color" id="col-picker" value="#F5A623" oninput="document.getElementById('col-hex').value=this.value" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
+                        <input type="color" id="col-picker" value="#F5A623" oninput="document.getElementById('col-hex').value=this.value.toUpperCase()" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
                         <input type="text" name="hex_color" id="col-hex" value="#F5A623" oninput="document.getElementById('col-picker').value=this.value" class="w-full bg-transparent text-[11px] font-mono text-white focus:outline-none">
                     </div>
                 </div>
-                <div class="flex items-center justify-between gap-3">
-                    <label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="activo" id="col-activo" value="1" checked class="accent-[#F5A623]"> Activo</label>
-                    <input type="hidden" name="orden" id="col-orden" value="0">
+
+                <!-- Detector / Selector de Color desde Imagen -->
+                <div class="p-3 rounded-xl bg-pantherCard/60 border border-pantherBorder space-y-2 text-[11px]">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold uppercase tracking-wider text-amberBright text-[10px]">🎨 Detectar / Elegir desde imagen</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="tax-eyedropper-btn" onclick="pickTaxColorScreen()" class="hidden px-2 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">💉 Cuentagotas</button>
+                            <label class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold cursor-pointer text-[10px] font-bold text-amberBright">
+                                Subir foto
+                                <input type="file" id="tax-color-file" accept="image/*" data-no-auto-opt="1" onchange="loadTaxColorFile(this)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <input type="url" id="tax-color-url" placeholder="O pegá URL de foto del producto..." class="flex-1 bg-pureBlack border border-pantherBorder rounded-lg px-2.5 py-1.5 text-[11px] text-white">
+                        <button type="button" onclick="loadTaxColorUrl()" class="px-3 py-1.5 rounded-lg bg-amberGold/15 border border-amberGold/40 text-amberBright font-bold text-[10px]">Analizar</button>
+                    </div>
+                    <div id="tax-palette-swatches" class="flex flex-wrap gap-1.5"></div>
+                    <div id="tax-canvas-wrap" class="hidden space-y-1">
+                        <p class="text-[10px] text-zinc-400">Hacé clic en cualquier punto de la foto para tomar su color exacto:</p>
+                        <canvas id="tax-color-canvas" width="240" height="120" class="w-full max-w-[260px] rounded-xl border border-pantherBorder cursor-crosshair bg-pureBlack"></canvas>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="activo" id="col-activo" value="1" checked class="accent-[#F5A623]"> Activo</label>
+                        <label class="flex items-center gap-1.5 text-xs text-zinc-400">Orden <input type="number" name="orden" id="col-orden" value="0" class="w-16 bg-pantherCard border border-pantherBorder rounded-lg px-2 py-1 text-xs text-white"></label>
+                    </div>
                     <button type="submit" class="px-5 py-2 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase">Guardar Color</button>
                 </div>
             </form>
@@ -196,4 +222,64 @@
         document.getElementById('tech-orden').value = t.orden;
         document.getElementById('tech-activo').checked = Number(t.activo) === 1;
     }
+
+    function applyTaxDetectedColor(col) {
+        if (!col || !col.hex) return;
+        document.getElementById('col-hex').value = col.hex;
+        document.getElementById('col-picker').value = col.hex;
+        if (col.nameEs) document.getElementById('col-nombre').value = col.nameEs;
+    }
+
+    async function analyzeTaxColorSource(src) {
+        if (!src || !window.BagColorDetector) return;
+        const box = document.getElementById('tax-palette-swatches');
+        box.innerHTML = '<span class="text-[10px] text-amberBright">Analizando colores...</span>';
+        try {
+            const canvasWrap = document.getElementById('tax-canvas-wrap');
+            const canvas = document.getElementById('tax-color-canvas');
+            canvasWrap.classList.remove('hidden');
+            const [palette] = await Promise.all([
+                BagColorDetector.extractPalette(src, { maxColors: 6 }),
+                BagColorDetector.drawPickerCanvas(canvas, src),
+            ]);
+            BagColorDetector.renderPaletteButtons(box, palette, applyTaxDetectedColor);
+            if (palette && palette[0] && !document.getElementById('col-nombre').value.trim()) {
+                applyTaxDetectedColor(palette[0]);
+            }
+        } catch (err) {
+            box.innerHTML = '<span class="text-[10px] text-red-400">No se pudo leer esta imagen para detectar colores.</span>';
+        }
+    }
+
+    function loadTaxColorFile(input) {
+        const file = input.files && input.files[0];
+        if (file) analyzeTaxColorSource(file);
+    }
+
+    function loadTaxColorUrl() {
+        const url = (document.getElementById('tax-color-url').value || '').trim();
+        if (url) analyzeTaxColorSource(url);
+    }
+
+    async function pickTaxColorScreen() {
+        if (!window.BagColorDetector) return;
+        try {
+            const picked = await BagColorDetector.pickWithEyeDropper();
+            if (picked) applyTaxDetectedColor(picked);
+        } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.EyeDropper === 'function') {
+            document.getElementById('tax-eyedropper-btn')?.classList.remove('hidden');
+        }
+        const canvas = document.getElementById('tax-color-canvas');
+        if (canvas) {
+            canvas.addEventListener('click', (evt) => {
+                if (!window.BagColorDetector) return;
+                const col = BagColorDetector.sampleCanvasAtEvent(canvas, evt);
+                if (col) applyTaxDetectedColor(col);
+            });
+        }
+    });
 </script>

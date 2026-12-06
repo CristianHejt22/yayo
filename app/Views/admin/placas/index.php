@@ -254,8 +254,8 @@ $studioBoot = [
                 <span id="admin-rendering-ind" class="hidden text-[11px] text-amberGold font-semibold">Renderizando...</span>
             </div>
 
-            <div class="w-full flex items-center justify-center bg-pureBlack border border-pantherBorder rounded-2xl p-4 min-h-[380px]">
-                <canvas id="admin-plaque-canvas" class="max-w-full max-h-[60vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10"></canvas>
+            <div class="w-full flex items-center justify-center bg-pureBlack border border-pantherBorder rounded-2xl p-4 min-h-[420px]">
+                <canvas id="admin-plaque-canvas" class="max-w-full max-h-[72vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10"></canvas>
             </div>
         </div>
 
@@ -287,7 +287,7 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=6"></script>
+<script src="public/assets/js/social-plaque.js?v=9"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const plaqueState = {

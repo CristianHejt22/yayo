@@ -1350,7 +1350,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=6"></script>
+    <script src="public/assets/js/social-plaque.js?v=9"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;

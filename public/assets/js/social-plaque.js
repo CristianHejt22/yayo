@@ -546,7 +546,7 @@
         return boxH;
     }
 
-    function drawColorSwatches(ctx, product, colorsMap, theme, x, y, scale = 1, maxW = 700) {
+    function drawColorSwatches(ctx, product, colorsMap, theme, x, y, scale = 1, maxW = 700, selectedColor = '') {
         const colors = Array.isArray(product.colors) ? product.colors.slice(0, 6) : [];
         const sizes = Array.isArray(product.sizes) ? product.sizes.slice(0, 6) : [];
         if (!colors.length && !sizes.length) return 0;
@@ -554,34 +554,40 @@
         const r = Math.round(13 * scale);
         let cx = x + r;
         const cy = y + r;
+        const activeName = (selectedColor && colors.includes(selectedColor)) ? selectedColor : (colors[0] || '');
         if (colors.length) {
-            colors.forEach((cName, idx) => {
+            colors.forEach((cName) => {
+                const isSelected = activeName === cName;
+                const drawR = isSelected ? r + Math.round(2 * scale) : r;
                 ctx.save();
                 ctx.beginPath();
-                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.arc(cx, cy, drawR, 0, Math.PI * 2);
                 ctx.fillStyle = (colorsMap && colorsMap[cName]) || '#26262C';
                 ctx.fill();
-                ctx.strokeStyle = idx === 0 ? theme.accentColor : theme.cardBorder;
-                ctx.lineWidth = Math.max(2, 2.5 * scale);
+                ctx.strokeStyle = isSelected ? theme.accentBright : theme.cardBorder;
+                ctx.lineWidth = isSelected ? Math.max(3, 3.5 * scale) : Math.max(2, 2.2 * scale);
                 ctx.stroke();
                 ctx.restore();
-                cx += r * 2 + Math.round(10 * scale);
+                cx += r * 2 + Math.round(12 * scale);
             });
         } else {
             cx = x;
         }
 
-        if (sizes.length) {
+        const labelParts = [];
+        if (activeName && activeName !== 'Único') labelParts.push(`Color: ${activeName}`);
+        if (sizes.length) labelParts.push(`Talles: ${sizes.join(' · ')}`);
+        if (labelParts.length) {
             const textX = colors.length ? cx + Math.round(8 * scale) : x;
             const availW = Math.max(80, (x + maxW) - textX);
             ctx.save();
             ctx.font = `600 ${Math.round(18 * scale)}px Inter, system-ui, sans-serif`;
             ctx.fillStyle = theme.mutedColor;
             ctx.textBaseline = 'middle';
-            ctx.fillText(`Talles: ${sizes.join(' · ')}`, textX, cy + 1, availW);
+            ctx.fillText(labelParts.join(' · '), textX, cy + 1, availW);
             ctx.restore();
         }
-        return r * 2;
+        return r * 2 + 4;
     }
 
     function drawBackground(ctx, w, h, theme) {
@@ -659,6 +665,7 @@
             formatKey = 'story',
             themeKey = 'obsidian',
             customAccentHex = '',
+            selectedColor = '',
             imageUrl = '',
             fitMode = 'contain',
             zoom = 1,
@@ -750,7 +757,7 @@
             });
 
             ry += 10;
-            const swH = drawColorSwatches(ctx, product, colorsMap, theme, rightX, ry, 1.05, rightW);
+            const swH = drawColorSwatches(ctx, product, colorsMap, theme, rightX, ry, 1.05, rightW, selectedColor);
             if (swH > 0) ry += swH + 20;
 
             if (showSpecs && Array.isArray(product.specs) && product.specs.length) {
@@ -856,7 +863,7 @@
             ctx.restore();
             curY += isPost ? 8 : 14;
 
-            const swH = drawColorSwatches(ctx, product, colorsMap, theme, innerX, curY, isPost ? 0.85 : 1.0, innerW);
+            const swH = drawColorSwatches(ctx, product, colorsMap, theme, innerX, curY, isPost ? 0.85 : 1.0, innerW, selectedColor);
             if (swH > 0) curY += swH + (isPost ? 14 : 20);
 
             if (!isPost && showSpecs && Array.isArray(product.specs) && product.specs.length) {

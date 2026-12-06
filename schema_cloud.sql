@@ -130,6 +130,7 @@ CREATE TABLE IF NOT EXISTS producto_variantes (
     color_id INT DEFAULT NULL,
     color_nombre VARCHAR(60) NOT NULL,
     color_hex VARCHAR(20) NOT NULL DEFAULT '#111115',
+    imagen_url TEXT DEFAULT NULL,
     stock INT NOT NULL DEFAULT 0,
     sku VARCHAR(100) DEFAULT NULL,
     UNIQUE KEY uk_prod_talle_color (producto_id, talle, color_nombre),

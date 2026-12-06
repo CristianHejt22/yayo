@@ -841,6 +841,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                         <button type="button" data-theme="clean" onclick="selectStorePlaqueTheme('clean')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🤍 Blanco Pro</button>
                     </div>
 
+                    <div id="store-plaque-colors" class="hidden flex flex-wrap gap-1.5"></div>
                     <div id="store-plaque-gallery" class="hidden flex gap-1.5 overflow-x-auto pb-1"></div>
 
                     <div class="flex items-center justify-between gap-2 text-[11px] bg-pureBlack border border-pantherBorder rounded-xl px-3 py-1.5">
@@ -1348,7 +1349,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=5"></script>
+    <script src="public/assets/js/social-plaque.js?v=6"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -1389,7 +1390,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             promoCode: '', promoPct: 0, customShippingCost: null,
             reelFilter: 'Todos', activeReelIdx: 0, reelPlaying: true, reelSpeed: 1, reelMuted: false, reelSelectedSize: '', reelTimer: null, reelProgress: 0, lastTapTime: 0, touchStartY: 0,
             activeProduct: null, modalColor: null, modalSize: null, modalQty: 1, modalImgIdx: 0, touchZoomed: false,
-            shareProductId: null, shareTheme: 'obsidian',
+            cardSelectedColor: {},
+            shareProductId: null, shareTheme: 'obsidian', shareSelectedColor: '',
             payMethod: CFG.mpActivo ? 'mp' : 'transfer', mpInstallments: CFG.cuotas || 6, mpSubTab: 'card', receiptFile: null, lastOrderInfo: null
         };
 
@@ -1941,12 +1943,18 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 const cuota = getInstallmentPrice(p.listPrice);
                 const safeName = p.name.replace(/'/g, "\\'");
                 const firstBadge = (p.badges && p.badges[0]) ? p.badges[0] : (p.type === 'ropa' ? 'ROPA PRO' : 'ALTA GAMA');
-                const mainImg = (p.images && p.images[0]) ? p.images[0] : '';
+                const cols = p.colors || [];
+                const activeColor = (state.cardSelectedColor[p.id] && cols.includes(state.cardSelectedColor[p.id]))
+                    ? state.cardSelectedColor[p.id]
+                    : (cols[0] || '');
+                const mainImg = (activeColor && p.colorImages && p.colorImages[activeColor])
+                    ? p.colorImages[activeColor]
+                    : ((p.images && p.images[0]) ? p.images[0] : '');
 
                 return `
                     <article class="product-card group bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden flex flex-col">
                         <div onclick="openProductModal('${p.id}')" class="relative aspect-square bg-pureBlack overflow-hidden cursor-pointer">
-                            ${mainImg ? `<img src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover">` : ''}
+                            ${mainImg ? `<img id="card-img-${p.id}" src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover">` : ''}
                             <div class="svg-fallback ${mainImg ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-pantherCard to-pureBlack">${mainImg ? '' : getFallbackSVG(p.name, p.category, p.type)}</div>
                             <div class="absolute top-2 left-2 flex flex-col gap-1 max-w-[70%]">
                                 <span class="px-1.5 py-0.5 rounded bg-pureBlack/85 border border-white/15 text-[8px] font-bold uppercase text-white truncate">${firstBadge}</span>
@@ -1972,8 +1980,12 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                                     <span class="text-amberBright font-bold">★ ${p.rating}</span>
                                 </div>
                                 <h3 onclick="openProductModal('${p.id}')" class="font-brand font-bold italic text-sm sm:text-base text-white group-hover:text-amberBright transition cursor-pointer uppercase leading-snug line-clamp-2 min-h-[2.2rem]">${p.name}</h3>
-                                <div class="flex items-center gap-1.5 mt-1.5">
-                                    ${(p.colors || []).slice(0, 4).map((c, i) => `<span class="w-3 h-3 rounded-full border ${i === 0 ? 'border-amberGold' : 'border-white/25'}" style="background:${COLORS_MAP[c] || '#26262C'}"></span>`).join('')}
+                                <div class="flex items-center flex-wrap gap-1.5 mt-1.5" id="card-colors-${p.id}">
+                                    ${cols.slice(0, 5).map((c) => {
+                                        const isAct = c === activeColor;
+                                        const cThumb = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
+                                        return `<button type="button" onclick="event.stopPropagation(); selectCardColor('${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}${cThumb ? ' (ver foto)' : ''}" class="inline-flex items-center gap-1 rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3.5 h-3.5 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
+                                    }).join('')}
                                 </div>
                             </div>
                             <div class="pt-2 border-t border-pantherBorder/70 space-y-1">
@@ -1995,6 +2007,41 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         // ==========================================
         // MODAL PRODUCTO, VARIANTES REALES, RESEÑAS
         // ==========================================
+        function getProductColorHex(p, colorName) {
+            const v = p && Array.isArray(p.variants) ? p.variants.find(x => x.color === colorName && x.hex) : null;
+            return (v && v.hex) || COLORS_MAP[colorName] || '#26262C';
+        }
+
+        function getColorImageIndex(p, colorName) {
+            if (!p || !Array.isArray(p.images) || !p.images.length) return 0;
+            const target = p.colorImages && p.colorImages[colorName];
+            if (target) {
+                const idx = p.images.indexOf(target);
+                if (idx >= 0) return idx;
+            }
+            return 0;
+        }
+
+        function selectCardColor(pid, colorName) {
+            const p = PRODUCTS.find(x => x.id === pid); if (!p) return;
+            state.cardSelectedColor[pid] = colorName;
+            const imgEl = document.getElementById('card-img-' + pid);
+            const targetImg = (p.colorImages && p.colorImages[colorName]) || (p.images && p.images[0]) || '';
+            if (imgEl && targetImg) {
+                imgEl.style.display = '';
+                imgEl.src = targetImg;
+                if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.add('hidden');
+            }
+            const swBox = document.getElementById('card-colors-' + pid);
+            if (swBox) {
+                swBox.innerHTML = (p.colors || []).slice(0, 5).map((c) => {
+                    const isAct = c === colorName;
+                    const cThumb = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
+                    return `<button type="button" onclick="event.stopPropagation(); selectCardColor('${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}${cThumb ? ' (ver foto)' : ''}" class="inline-flex items-center gap-1 rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3.5 h-3.5 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
+                }).join('');
+            }
+        }
+
         function findProductVariant(p, color, size) {
             if (!p || !p.variants || !p.variants.length) return null;
             return p.variants.find(v => v.color === color && v.talle === size)
@@ -2006,10 +2053,13 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function openProductModal(id) {
             const p = PRODUCTS.find(x => x.id === id); if (!p) return;
             state.activeProduct = p;
-            const firstStockVar = (p.variants || []).find(v => v.stock > 0) || (p.variants && p.variants[0]);
-            state.modalColor = firstStockVar ? firstStockVar.color : ((p.colors && p.colors[0]) || 'Único');
+            const preferredColor = state.cardSelectedColor[id];
+            const firstStockVar = (preferredColor && (p.variants || []).find(v => v.color === preferredColor && v.stock > 0))
+                || (p.variants || []).find(v => v.stock > 0)
+                || (p.variants && p.variants[0]);
+            state.modalColor = preferredColor || (firstStockVar ? firstStockVar.color : ((p.colors && p.colors[0]) || 'Único'));
             state.modalSize = firstStockVar ? firstStockVar.talle : ((p.sizes && p.sizes[0]) || 'Único');
-            state.modalQty = 1; state.modalImgIdx = 0; state.touchZoomed = false;
+            state.modalQty = 1; state.modalImgIdx = getColorImageIndex(p, state.modalColor); state.touchZoomed = false;
 
             state.recentlyViewed = [id, ...state.recentlyViewed.filter(x => x !== id)].slice(0, 8);
             localStorage.setItem('bag_recent', JSON.stringify(state.recentlyViewed));
@@ -2045,11 +2095,29 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             }
             document.getElementById('modal-thumbnails').innerHTML = imgs.map((s, i) => `<button onclick="state.modalImgIdx=${i}; renderModalGallery();" class="w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 ${i === state.modalImgIdx ? 'border-amberGold' : 'border-pantherBorder opacity-60'}"><img src="${s}" class="w-full h-full object-cover"></button>`).join('');
         }
+        function selectModalColor(colorName) {
+            const p = state.activeProduct; if (!p) return;
+            state.modalColor = colorName;
+            const colorImg = (p.colorImages && p.colorImages[colorName]) || '';
+            if (colorImg) {
+                const idx = (p.images || []).indexOf(colorImg);
+                state.modalImgIdx = idx >= 0 ? idx : 0;
+                renderModalGallery();
+            }
+            renderModalColors();
+            renderModalSizes();
+        }
+
         function renderModalColors() {
             const p = state.activeProduct;
             const cols = (p.colors && p.colors.length) ? p.colors : ['Único'];
             document.getElementById('modal-selected-color-name').textContent = state.modalColor;
-            document.getElementById('modal-color-options').innerHTML = cols.map(c => `<button onclick="state.modalColor='${c}'; renderModalColors(); renderModalSizes();" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs ${state.modalColor === c ? 'border-amberGold bg-pureBlack text-white' : 'border-pantherBorder text-zinc-400'}"><span class="w-3 h-3 rounded-full" style="background:${COLORS_MAP[c] || '#26262C'}"></span><span>${c}</span></button>`).join('');
+            document.getElementById('modal-color-options').innerHTML = cols.map(c => {
+                const cImg = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
+                const hex = getProductColorHex(p, c);
+                const isAct = state.modalColor === c;
+                return `<button type="button" onclick="selectModalColor('${c.replace(/'/g, "\\'")}')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs transition ${isAct ? 'border-amberGold bg-pureBlack text-white shadow' : 'border-pantherBorder text-zinc-400 hover:border-amberGold/50 hover:text-white'}">${cImg ? `<img src="${cImg}" alt="" class="w-5 h-5 rounded-md object-contain bg-pantherCard border border-white/10 shrink-0">` : ''}<span class="w-3 h-3 rounded-full border border-white/25 shrink-0" style="background:${hex}"></span><span>${c}</span></button>`;
+            }).join('');
         }
         function renderModalSizes() {
             const p = state.activeProduct;
@@ -2135,8 +2203,13 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             state.shareTheme = state.shareTheme || 'obsidian';
             state.shareFit = state.shareFit || 'contain';
             const p = PRODUCTS.find(x => x.id === pid);
-            state.shareImageUrl = (p && p.images && p.images[0]) ? p.images[0] : '';
+            const prefColor = state.cardSelectedColor[pid] || ((p && p.colors && p.colors[0]) || '');
+            state.shareSelectedColor = prefColor;
+            state.shareImageUrl = (p && prefColor && p.colorImages && p.colorImages[prefColor])
+                ? p.colorImages[prefColor]
+                : ((p && p.images && p.images[0]) ? p.images[0] : '');
             document.getElementById('share-product-name').textContent = p ? p.name : (CFG.nombreTienda || 'BOTINES ALTA GAMA');
+            renderStorePlaqueColors(p);
             renderStorePlaqueGallery(p);
             document.getElementById('share-modal').classList.remove('hidden');
             setStorePlaqueFit(state.shareFit, false);
@@ -2144,6 +2217,33 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             selectStorePlaqueFormat(state.shareFormat, true);
         }
         function closeShareModal() { document.getElementById('share-modal').classList.add('hidden'); }
+        function renderStorePlaqueColors(p) {
+            const box = document.getElementById('store-plaque-colors');
+            if (!box) return;
+            const cols = (p && Array.isArray(p.colors)) ? p.colors : [];
+            if (!cols.length) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.innerHTML = cols.map((c) => {
+                const isAct = state.shareSelectedColor === c;
+                const cImg = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
+                const hex = getProductColorHex(p, c);
+                return `<button type="button" onclick="selectStorePlaqueColor('${c.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition ${isAct ? 'border-amberGold bg-pureBlack text-white' : 'border-pantherBorder bg-pureBlack/60 text-zinc-400 hover:border-amberGold/50'}">${cImg ? `<img src="${cImg}" class="w-4 h-4 rounded object-contain bg-pantherCard shrink-0">` : ''}<span class="w-3 h-3 rounded-full border border-white/25 shrink-0" style="background:${hex}"></span><span>${c}</span></button>`;
+            }).join('');
+        }
+        function selectStorePlaqueColor(cName) {
+            const { p } = getSharePayload();
+            state.shareSelectedColor = cName;
+            if (p && p.colorImages && p.colorImages[cName]) {
+                state.shareImageUrl = p.colorImages[cName];
+            }
+            renderStorePlaqueColors(p);
+            renderStorePlaqueGallery(p);
+            renderStorePlaque();
+        }
         function renderStorePlaqueGallery(p) {
             const box = document.getElementById('store-plaque-gallery');
             if (!box) return;
@@ -2216,6 +2316,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 colorsMap: COLORS_MAP,
                 formatKey: state.shareFormat || 'story',
                 themeKey: state.shareTheme || 'obsidian',
+                selectedColor: state.shareSelectedColor || '',
                 imageUrl: state.shareImageUrl || '',
                 fitMode: state.shareFit || 'contain',
                 zoom: 1,
@@ -2367,12 +2468,14 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
 
         function quickAddToCart(id) {
             const p = PRODUCTS.find(x => x.id === id); if (!p) return;
+            const prefColor = state.cardSelectedColor[id];
             if (p.variants && p.variants.length) {
-                const firstAvail = p.variants.find(v => v.stock > 0);
+                const firstAvail = (prefColor && p.variants.find(v => v.color === prefColor && v.stock > 0))
+                    || p.variants.find(v => v.stock > 0);
                 if (!firstAvail) { showToast('Producto sin stock disponible'); return; }
                 addItemToCart(p, firstAvail.color, firstAvail.talle, 1);
             } else {
-                addItemToCart(p, (p.colors && p.colors[0]) || 'Único', (p.sizes && p.sizes[0]) || 'Único', 1);
+                addItemToCart(p, prefColor || (p.colors && p.colors[0]) || 'Único', (p.sizes && p.sizes[0]) || 'Único', 1);
             }
         }
         function addFromModalToCart() {
@@ -2391,10 +2494,11 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 showToast(`Stock máximo disponible: ${v.stock} u.`);
                 return;
             }
+            const itemImg = (p.colorImages && p.colorImages[color]) || (p.images && p.images[0]) || '';
             if (ex) ex.qty = newQty;
             else state.cart.push({
                 key, productId: p.dbId, varianteId: v ? v.id : 0,
-                name: p.name, listPrice: p.listPrice, image: (p.images && p.images[0]) || '',
+                name: p.name, listPrice: p.listPrice, image: itemImg,
                 color, size, qty
             });
             persistCart(); updateCartUI();

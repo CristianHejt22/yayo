@@ -170,7 +170,7 @@ class AdminController extends Controller {
                 if ($newId > 0) {
                     $this->productoModel->syncTecnologias($newId, (array)($_POST['tecnologias'] ?? []));
                     $this->handleGalleryUploadsAndUrls($newId, $uploadWarnings);
-                    $createdVars = $this->createInitialVariantsFromPost($newId);
+                    $createdVars = $this->createInitialVariantsFromPost($newId, (string)($data['imagen_principal'] ?? ''));
                     $defaultNext = $createdVars > 0 ? 'catalog' : 'variantes';
                     $msg = $createdVars > 0
                         ? "Producto creado correctamente con {$createdVars} variante(s) y stock inicial."
@@ -383,14 +383,18 @@ class AdminController extends Controller {
         return $cleanBase . ($colorToken !== '' ? '-' . $colorToken : '') . '-' . $sizeToken;
     }
 
-    private function createInitialVariantsFromPost(int $productoId): int {
+    private function createInitialVariantsFromPost(int $productoId, string $defaultImg = ''): int {
         $sizes = array_values(array_unique(array_filter(array_map('trim', (array)($_POST['init_talles'] ?? [])))));
         if (empty($sizes)) {
             return 0;
         }
+        Database::ensureSchemaUpgrades((new Database())->getConnection());
         $colorId     = !empty($_POST['init_color_id']) ? (int)$_POST['init_color_id'] : null;
         $colorNombre = $this->resolveBatchColorName($colorId, (string)($_POST['init_color_nombre'] ?? 'Negro'));
         $colorHex    = trim($_POST['init_color_hex'] ?? '#111115');
+        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $colorHex)) {
+            $colorHex = '#111115';
+        }
         $stock       = max(0, (int)($_POST['init_stock'] ?? 5));
         $baseSku     = trim($_POST['init_sku'] ?? '');
 
@@ -402,6 +406,7 @@ class AdminController extends Controller {
                 'color_id'     => $colorId,
                 'color_nombre' => $colorNombre,
                 'color_hex'    => $colorHex,
+                'imagen_url'   => trim($defaultImg),
                 'stock'        => $stock,
                 'sku'          => $this->buildBatchSku($baseSku, $colorNombre, $t),
             ], true);
@@ -497,6 +502,7 @@ class AdminController extends Controller {
 
     // ==================== VARIANTES (TALLES / COLORES / STOCK) ====================
     public function variantes(): void {
+        Database::ensureSchemaUpgrades((new Database())->getConnection());
         $producto_id = (int)($_GET['producto_id'] ?? 0);
         $producto = $this->productoModel->getProductoById($producto_id);
         if (!$producto) {
@@ -516,8 +522,21 @@ class AdminController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->redirect('?c=Admin&a=productos');
         }
+        Database::ensureSchemaUpgrades((new Database())->getConnection());
         $producto_id = (int)($_POST['producto_id'] ?? 0);
         $variante_id = (int)($_POST['id'] ?? 0);
+
+        $colorImgUrl = trim((string)($_POST['color_imagen_url'] ?? ''));
+        if (!empty($_FILES['color_imagen_file']) && !empty($_FILES['color_imagen_file']['name'])) {
+            $imgErr = null;
+            $uploadedVarImg = uploadMediaFile($_FILES['color_imagen_file'], 'productos', ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], $imgErr);
+            if ($uploadedVarImg !== null) {
+                $colorImgUrl = $uploadedVarImg;
+                if ($producto_id > 0) {
+                    $this->productoModel->addImagen($producto_id, $uploadedVarImg, 50);
+                }
+            }
+        }
 
         if (!empty($_POST['batch_mode'])) {
             $loteTalles = array_values(array_filter(array_map('trim', (array)($_POST['talles_lote'] ?? []))));
@@ -540,10 +559,14 @@ class AdminController extends Controller {
                         'color_id'     => $colorId,
                         'color_nombre' => $colorName,
                         'color_hex'    => $_POST['color_hex'] ?? '#111115',
+                        'imagen_url'   => $colorImgUrl,
                         'stock'        => $_POST['stock'] ?? 0,
                         'sku'          => $this->buildBatchSku($baseSku, $colorName, $t),
                     ], $replaceStock);
                     $count++;
+                }
+                if ($colorImgUrl !== '') {
+                    $this->varianteModel->syncImagenByColor($producto_id, $colorName, $colorImgUrl);
                 }
                 setFlash('success', "Se generaron/actualizaron {$count} variantes ({$colorName}).");
             } catch (PDOException $e) {
@@ -558,12 +581,15 @@ class AdminController extends Controller {
             $this->redirect('?c=Admin&a=variantes&producto_id=' . $producto_id);
         }
 
+        $colorIdSingle = !empty($_POST['color_id']) ? (int)$_POST['color_id'] : null;
+        $colorNameSingle = $this->resolveBatchColorName($colorIdSingle, (string)($_POST['color_nombre'] ?? 'Negro'));
         $data = [
             'producto_id'  => $producto_id,
             'talle'        => $talleSingle,
-            'color_id'     => $_POST['color_id'] ?? null,
+            'color_id'     => $colorIdSingle,
             'color_nombre' => $_POST['color_nombre'] ?? 'Negro',
             'color_hex'    => $_POST['color_hex'] ?? '#111115',
+            'imagen_url'   => $colorImgUrl,
             'stock'        => $_POST['stock'] ?? 0,
             'sku'          => $_POST['sku'] ?? '',
         ];
@@ -575,6 +601,9 @@ class AdminController extends Controller {
             } else {
                 $this->varianteModel->createVariante($data, false);
                 setFlash('success', 'Variante agregada.');
+            }
+            if (!empty($_POST['sync_color_img']) && $colorImgUrl !== '') {
+                $this->varianteModel->syncImagenByColor($producto_id, $colorNameSingle, $colorImgUrl);
             }
         } catch (PDOException $e) {
             setFlash('error', $this->formatDbError($e, 'No se pudo guardar la variante'));

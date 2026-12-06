@@ -7,14 +7,18 @@ foreach ($variantes as $v) {
     $totalUnits += max(0, (int)$v['stock']);
 }
 $prodImages = [];
-if (!empty($producto['imagen_principal'])) {
-    $prodImages[] = resolveMediaUrl($producto['imagen_principal']);
-}
+$seenImgUrls = [];
+$addProdImg = static function (?string $raw) use (&$prodImages, &$seenImgUrls): void {
+    $rawStr = trim((string)$raw);
+    if ($rawStr === '') return;
+    $disp = resolveMediaUrl($rawStr);
+    if ($disp === '' || isset($seenImgUrls[$disp])) return;
+    $seenImgUrls[$disp] = true;
+    $prodImages[] = ['raw' => $rawStr, 'url' => $disp];
+};
+$addProdImg($producto['imagen_principal'] ?? '');
 foreach (($imagenes ?? []) as $im) {
-    $u = resolveMediaUrl($im['url_imagen'] ?? '');
-    if ($u !== '' && !in_array($u, $prodImages, true)) {
-        $prodImages[] = $u;
-    }
+    $addProdImg($im['url_imagen'] ?? '');
 }
 ?>
 
@@ -65,7 +69,10 @@ foreach (($imagenes ?? []) as $im) {
                         <?php if (!empty($variantes)): foreach ($variantes as $v): $vid = (int)$v['id']; ?>
                             <tr class="hover:bg-pantherSurface/40">
                                 <td class="px-3 py-2.5">
-                                    <span class="inline-flex items-center gap-1.5">
+                                    <span class="inline-flex items-center gap-2">
+                                        <?php if (!empty($v['imagen_url'])): ?>
+                                            <img src="<?= e(resolveMediaUrl($v['imagen_url'])) ?>" alt="" class="w-7 h-7 rounded-md object-contain bg-pureBlack border border-pantherBorder shrink-0">
+                                        <?php endif; ?>
                                         <span class="w-3 h-3 rounded-full border border-white/25 shrink-0" style="background: <?= e($v['color_hex']) ?>"></span>
                                         <span class="font-medium text-white"><?= e($v['color_nombre']) ?></span>
                                     </span>
@@ -123,11 +130,11 @@ foreach (($imagenes ?? []) as $im) {
             </div>
 
             <?php if (!empty($prodImages)): ?>
-                <div class="flex gap-1.5 overflow-x-auto pb-1">
-                    <?php foreach ($prodImages as $idx => $imgUrl): ?>
-                        <button type="button" onclick="analyzeVariantImage('<?= e($imgUrl) ?>')"
-                            class="w-11 h-11 rounded-lg overflow-hidden border border-pantherBorder hover:border-amberGold shrink-0 bg-pureBlack">
-                            <img src="<?= e($imgUrl) ?>" class="w-full h-full object-contain">
+                <div id="var-img-thumbs" class="flex gap-1.5 overflow-x-auto pb-1">
+                    <?php foreach ($prodImages as $idx => $imgItem): ?>
+                        <button type="button" data-img-raw="<?= e($imgItem['raw']) ?>" onclick="selectVariantSourceImage('<?= e($imgItem['raw']) ?>', '<?= e($imgItem['url']) ?>')"
+                            class="var-src-thumb w-11 h-11 rounded-lg overflow-hidden border <?= $idx === 0 ? 'border-amberGold' : 'border-pantherBorder opacity-70 hover:opacity-100' ?> hover:border-amberGold shrink-0 bg-pureBlack transition">
+                            <img src="<?= e($imgItem['url']) ?>" class="w-full h-full object-contain">
                         </button>
                     <?php endforeach; ?>
                 </div>
@@ -159,9 +166,10 @@ foreach (($imagenes ?? []) as $im) {
             </div>
             <p class="text-[11px] text-zinc-400">Elegí color, modo de stock y tildá múltiples talles para generarlos juntos.</p>
 
-            <form action="?c=Admin&a=variante_save" method="POST" class="space-y-3">
+            <form action="?c=Admin&a=variante_save" method="POST" enctype="multipart/form-data" class="space-y-3">
                 <input type="hidden" name="producto_id" value="<?= (int)$producto['id'] ?>">
                 <input type="hidden" name="batch_mode" value="1">
+                <input type="hidden" name="color_imagen_url" id="batch-color-img-url" value="<?= e($prodImages[0]['raw'] ?? '') ?>">
 
                 <?php if (!empty($colores)): ?>
                     <select name="color_id" id="batch-color-id" onchange="toggleBatchCustomColor(this)" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:border-amberGold">
@@ -180,6 +188,27 @@ foreach (($imagenes ?? []) as $im) {
                         <input type="color" name="color_hex" id="batch-color-hex" value="#111115" class="w-full h-9 bg-pureBlack border border-pantherBorder rounded-xl p-1">
                     </div>
                 <?php endif; ?>
+
+                <div class="p-2.5 rounded-xl bg-pureBlack border border-pantherBorder space-y-1.5 text-[10px]">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold uppercase text-zinc-400">Foto para este color</span>
+                        <button type="button" onclick="clearColorImageBinding('batch')" class="text-zinc-500 hover:text-red-400">Sin foto</button>
+                    </div>
+                    <div class="flex items-center gap-2 overflow-x-auto">
+                        <img id="batch-img-preview" src="<?= e($prodImages[0]['url'] ?? '') ?>" class="<?= empty($prodImages[0]['url']) ? 'hidden' : '' ?> w-9 h-9 rounded-lg object-contain border border-amberGold/50 bg-pantherCard shrink-0">
+                        <div class="flex gap-1 shrink-0">
+                            <?php foreach ($prodImages as $imgItem): ?>
+                                <button type="button" onclick="setBoundColorImage('batch', '<?= e($imgItem['raw']) ?>', '<?= e($imgItem['url']) ?>')" class="w-7 h-7 rounded border border-pantherBorder hover:border-amberGold overflow-hidden bg-pantherCard">
+                                    <img src="<?= e($imgItem['url']) ?>" class="w-full h-full object-contain">
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                        <label class="ml-auto px-2 py-1 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold cursor-pointer text-amberBright font-bold shrink-0">
+                            Subir
+                            <input type="file" name="color_imagen_file" accept="image/*" class="hidden">
+                        </label>
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-4 gap-1.5">
                     <?php foreach ($suggestedSizes as $s): ?>
@@ -210,9 +239,10 @@ foreach (($imagenes ?? []) as $im) {
                 <button type="button" id="var-cancel-btn" onclick="resetVarForm()" class="hidden text-xs text-zinc-400 hover:text-white">Cancelar edición</button>
             </div>
 
-            <form action="?c=Admin&a=variante_save" method="POST" class="space-y-3.5">
+            <form action="?c=Admin&a=variante_save" method="POST" enctype="multipart/form-data" class="space-y-3.5">
                 <input type="hidden" name="producto_id" value="<?= (int)$producto['id'] ?>">
                 <input type="hidden" name="id" id="var-id" value="0">
+                <input type="hidden" name="color_imagen_url" id="var-color-img-url" value="<?= e($prodImages[0]['raw'] ?? '') ?>">
 
                 <div>
                     <div class="flex justify-between mb-1">
@@ -261,6 +291,31 @@ foreach (($imagenes ?? []) as $im) {
                     <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">SKU (Opcional)</label>
                     <input type="text" name="sku" id="var-sku" placeholder="Ej: PRED-FG-41-NEG"
                            class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-amberGold">
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-pureBlack border border-pantherBorder space-y-1.5 text-[10px]">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold uppercase text-zinc-400">Foto del color (opcional)</span>
+                        <button type="button" onclick="clearColorImageBinding('var')" class="text-zinc-500 hover:text-red-400">Sin foto</button>
+                    </div>
+                    <div class="flex items-center gap-2 overflow-x-auto">
+                        <img id="var-img-preview" src="<?= e($prodImages[0]['url'] ?? '') ?>" class="<?= empty($prodImages[0]['url']) ? 'hidden' : '' ?> w-9 h-9 rounded-lg object-contain border border-amberGold/50 bg-pantherCard shrink-0">
+                        <div class="flex gap-1 shrink-0">
+                            <?php foreach ($prodImages as $imgItem): ?>
+                                <button type="button" onclick="setBoundColorImage('var', '<?= e($imgItem['raw']) ?>', '<?= e($imgItem['url']) ?>')" class="w-7 h-7 rounded border border-pantherBorder hover:border-amberGold overflow-hidden bg-pantherCard">
+                                    <img src="<?= e($imgItem['url']) ?>" class="w-full h-full object-contain">
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                        <label class="ml-auto px-2 py-1 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold cursor-pointer text-amberBright font-bold shrink-0">
+                            Subir
+                            <input type="file" name="color_imagen_file" accept="image/*" class="hidden">
+                        </label>
+                    </div>
+                    <label class="flex items-center gap-1.5 text-zinc-400 cursor-pointer pt-0.5">
+                        <input type="checkbox" name="sync_color_img" value="1" checked class="accent-[#F5A623]">
+                        <span>Aplicar foto a todos los talles de este color</span>
+                    </label>
                 </div>
 
                 <button type="submit" class="w-full py-3 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider">Guardar Variante</button>
@@ -332,6 +387,11 @@ foreach (($imagenes ?? []) as $im) {
             document.getElementById('var-color-nombre').value = v.color_nombre || 'Negro';
             document.getElementById('var-color-hex').value = normHex.toLowerCase();
         }
+        if (v.imagen_url) {
+            setBoundColorImage('var', v.imagen_url, VAR_RAW_TO_URL[v.imagen_url] || v.imagen_url);
+        } else {
+            clearColorImageBinding('var');
+        }
         document.getElementById('var-form-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -347,9 +407,44 @@ foreach (($imagenes ?? []) as $im) {
             colSel.selectedIndex = 0;
             syncVarColorSelect(colSel);
         }
+        if (VAR_COLOR_IMAGES.length) {
+            setBoundColorImage('var', VAR_COLOR_IMAGES[0].raw, VAR_COLOR_IMAGES[0].url);
+        } else {
+            clearColorImageBinding('var');
+        }
     }
 
     const VAR_COLOR_IMAGES = <?= json_encode($prodImages, JSON_UNESCAPED_SLASHES) ?>;
+    const VAR_RAW_TO_URL = Object.fromEntries(VAR_COLOR_IMAGES.map(x => [x.raw, x.url]));
+
+    function setBoundColorImage(target, rawVal, dispVal) {
+        const inp = document.getElementById(target + '-color-img-url');
+        const img = document.getElementById(target + '-img-preview');
+        if (inp) inp.value = rawVal || '';
+        if (img) {
+            if (dispVal) {
+                img.src = dispVal;
+                img.classList.remove('hidden');
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+            }
+        }
+    }
+
+    function clearColorImageBinding(target) {
+        setBoundColorImage(target, '', '');
+    }
+
+    function selectVariantSourceImage(rawVal, dispVal) {
+        setBoundColorImage('batch', rawVal, dispVal);
+        setBoundColorImage('var', rawVal, dispVal);
+        document.querySelectorAll('#var-img-thumbs .var-src-thumb').forEach((btn) => {
+            const active = btn.dataset.imgRaw === rawVal;
+            btn.className = `var-src-thumb w-11 h-11 rounded-lg overflow-hidden border ${active ? 'border-amberGold' : 'border-pantherBorder opacity-70 hover:opacity-100'} hover:border-amberGold shrink-0 bg-pureBlack transition`;
+        });
+        analyzeVariantImage(dispVal);
+    }
 
     function applyVariantDetectedColor(col) {
         if (!col || !col.hex) return;
@@ -428,7 +523,7 @@ foreach (($imagenes ?? []) as $im) {
             });
         }
         if (VAR_COLOR_IMAGES && VAR_COLOR_IMAGES.length) {
-            analyzeVariantImage(VAR_COLOR_IMAGES[0]);
+            analyzeVariantImage(VAR_COLOR_IMAGES[0].url);
         } else {
             const box = document.getElementById('var-detected-swatches');
             if (box) box.innerHTML = '<span class="text-[10px] text-zinc-500">Subí una foto arriba para autodetectar colores.</span>';

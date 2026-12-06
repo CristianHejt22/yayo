@@ -223,12 +223,21 @@ class Database {
         self::$schemaChecked = true;
 
         try {
-            $hasMedia = (bool)$pdo->query("SHOW TABLES LIKE 'media_assets'")->fetchColumn();
-            if ($hasMedia) {
-                return;
-            }
             $hasProductos = (bool)$pdo->query("SHOW TABLES LIKE 'productos'")->fetchColumn();
             if (!$hasProductos) {
+                return;
+            }
+
+            try {
+                $hasVarImgCol = (bool)$pdo->query("SHOW COLUMNS FROM producto_variantes LIKE 'imagen_url'")->fetchColumn();
+                if (!$hasVarImgCol) {
+                    $pdo->exec('ALTER TABLE producto_variantes ADD COLUMN imagen_url TEXT DEFAULT NULL AFTER color_hex');
+                }
+            } catch (Throwable $ignored) {
+            }
+
+            $hasMedia = (bool)$pdo->query("SHOW TABLES LIKE 'media_assets'")->fetchColumn();
+            if ($hasMedia) {
                 return;
             }
 

@@ -70,8 +70,19 @@ $studioBoot = [
             </select>
         </div>
 
-        <!-- Fotos de galería + foto local optimizada -->
-        <div class="space-y-2">
+        <!-- Colores del producto seleccionables con su foto + Galería -->
+        <div class="space-y-3">
+            <div id="admin-plaque-colors-wrap" class="hidden space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Color del producto (con foto)</label>
+                    <label class="inline-flex items-center gap-1.5 text-[10px] text-zinc-300 cursor-pointer">
+                        <input type="checkbox" id="admin-sync-model-color" onchange="onSyncModelColorToggle(this)" class="accent-[#F5A623]">
+                        <span>Teñir placa al elegir</span>
+                    </label>
+                </div>
+                <div id="admin-plaque-product-colors" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
             <div id="admin-plaque-gallery-wrap">
                 <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 mb-2">Foto del producto</label>
                 <div id="admin-plaque-gallery" class="flex gap-2 overflow-x-auto pb-1"></div>
@@ -276,7 +287,7 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=5"></script>
+<script src="public/assets/js/social-plaque.js?v=6"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const plaqueState = {
@@ -285,6 +296,7 @@ $studioBoot = [
         fitMode: 'contain',
         customAccentHex: '',
         customAccentName: '',
+        selectedColor: '',
         imageUrl: '',
         customPhotoUrl: '',
         renderPromise: Promise.resolve(),
@@ -352,6 +364,69 @@ $studioBoot = [
         reader.readAsDataURL(fileToUse);
     }
 
+    function getProductColorHexAdmin(p, colorName) {
+        const v = p && Array.isArray(p.variants) ? p.variants.find(x => x.color === colorName && x.hex) : null;
+        return (v && v.hex) || (STUDIO.colorsMap && STUDIO.colorsMap[colorName]) || '#26262C';
+    }
+
+    function renderAdminProductColors() {
+        const p = getActiveAdminProduct();
+        const wrap = document.getElementById('admin-plaque-colors-wrap');
+        const box = document.getElementById('admin-plaque-product-colors');
+        if (!wrap || !box) return;
+        const cols = (p && Array.isArray(p.colors)) ? p.colors : [];
+        if (!cols.length) {
+            plaqueState.selectedColor = '';
+            wrap.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        wrap.classList.remove('hidden');
+        if (!plaqueState.selectedColor || !cols.includes(plaqueState.selectedColor)) {
+            plaqueState.selectedColor = cols[0];
+        }
+        box.innerHTML = cols.map((c) => {
+            const isAct = plaqueState.selectedColor === c;
+            const cImg = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
+            const hex = getProductColorHexAdmin(p, c);
+            return `
+                <button type="button" onclick="selectAdminProductColor('${c.replace(/'/g, "\\'")}')"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition ${isAct ? 'border-amberGold bg-pureBlack text-white shadow' : 'border-pantherBorder bg-pureBlack/70 text-zinc-300 hover:border-amberGold/60'}">
+                    ${cImg ? `<img src="${cImg}" alt="" class="w-5 h-5 rounded object-contain bg-pantherCard border border-white/10 shrink-0">` : ''}
+                    <span class="w-3 h-3 rounded-full border border-white/25 shrink-0" style="background:${hex}"></span>
+                    <span>${c}</span>
+                </button>`;
+        }).join('');
+    }
+
+    function selectAdminProductColor(cName) {
+        const p = getActiveAdminProduct();
+        plaqueState.selectedColor = cName;
+        const cImg = (p && p.colorImages && p.colorImages[cName]) ? p.colorImages[cName] : '';
+        if (cImg) {
+            plaqueState.imageUrl = cImg;
+        }
+        renderAdminProductColors();
+        renderAdminGallery();
+        detectPlaqueImageColors();
+        updateOgPreviewCard();
+        const syncEl = document.getElementById('admin-sync-model-color');
+        if (syncEl && syncEl.checked) {
+            applyPlaqueCustomColor(getProductColorHexAdmin(p, cName), cName);
+            return;
+        }
+        renderAdminPlaque();
+    }
+
+    function onSyncModelColorToggle(cb) {
+        if (cb && cb.checked && plaqueState.selectedColor) {
+            const p = getActiveAdminProduct();
+            applyPlaqueCustomColor(getProductColorHexAdmin(p, plaqueState.selectedColor), plaqueState.selectedColor);
+        } else if (cb && !cb.checked) {
+            resetAdminCustomColor();
+        }
+    }
+
     function renderAdminGallery() {
         const p = getActiveAdminProduct();
         const imgs = [...((p && p.images) ? p.images : [])];
@@ -369,18 +444,38 @@ $studioBoot = [
         if (!plaqueState.imageUrl || !imgs.includes(plaqueState.imageUrl)) {
             plaqueState.imageUrl = imgs[0];
         }
-        box.innerHTML = imgs.map((src) => `
+        const colorImgEntries = Object.entries((p && p.colorImages) ? p.colorImages : {});
+        box.innerHTML = imgs.map((src) => {
+            const linkedColors = colorImgEntries.filter(([, u]) => u === src).map(([cn]) => cn);
+            const dotBadge = linkedColors.length
+                ? `<span title="${linkedColors.join(', ')}" class="absolute bottom-1 right-1 w-3 h-3 rounded-full border border-white/60 shadow" style="background:${getProductColorHexAdmin(p, linkedColors[0])}"></span>`
+                : '';
+            return `
             <button type="button" onclick="selectAdminImage('${src.replace(/'/g, "\\'")}')"
-                class="w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 bg-pureBlack ${plaqueState.imageUrl === src ? 'border-amberGold' : 'border-pantherBorder opacity-65 hover:opacity-100'}">
-                <img src="${src}" class="w-full h-full object-contain">
-            </button>`).join('');
+                class="relative w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 bg-pureBlack ${plaqueState.imageUrl === src ? 'border-amberGold' : 'border-pantherBorder opacity-65 hover:opacity-100'}">
+                <img src="${src}" class="w-full h-full object-contain">${dotBadge}
+            </button>`;
+        }).join('');
     }
 
     function selectAdminImage(url) {
         plaqueState.imageUrl = url;
+        const p = getActiveAdminProduct();
+        if (p && p.colorImages) {
+            const matchedColor = Object.keys(p.colorImages).find((k) => p.colorImages[k] === url);
+            if (matchedColor) {
+                plaqueState.selectedColor = matchedColor;
+            }
+        }
+        renderAdminProductColors();
         renderAdminGallery();
         detectPlaqueImageColors();
         updateOgPreviewCard();
+        const syncEl = document.getElementById('admin-sync-model-color');
+        if (syncEl && syncEl.checked && plaqueState.selectedColor) {
+            applyPlaqueCustomColor(getProductColorHexAdmin(p, plaqueState.selectedColor), plaqueState.selectedColor);
+            return;
+        }
         renderAdminPlaque();
     }
 
@@ -438,6 +533,12 @@ $studioBoot = [
         plaqueState.imageUrl = '';
         const customInp = document.getElementById('admin-custom-photo');
         if (customInp) customInp.value = '';
+        const pInit = getActiveAdminProduct();
+        plaqueState.selectedColor = (pInit && pInit.colors && pInit.colors[0]) || '';
+        if (pInit && plaqueState.selectedColor && pInit.colorImages && pInit.colorImages[plaqueState.selectedColor]) {
+            plaqueState.imageUrl = pInit.colorImages[plaqueState.selectedColor];
+        }
+        renderAdminProductColors();
         renderAdminGallery();
         detectPlaqueImageColors();
         updateOgPreviewCard();
@@ -516,6 +617,7 @@ $studioBoot = [
             formatKey: formatOverride || plaqueState.formatKey,
             themeKey: plaqueState.themeKey,
             customAccentHex: plaqueState.customAccentHex,
+            selectedColor: plaqueState.selectedColor,
             imageUrl: plaqueState.imageUrl,
             fitMode: plaqueState.fitMode,
             zoom: zoomPct / 100,
@@ -615,6 +717,12 @@ $studioBoot = [
                 if (picked) applyPlaqueCustomColor(picked.hex, picked.nameEs);
             });
         }
+        const pInit = getActiveAdminProduct();
+        plaqueState.selectedColor = (pInit && pInit.colors && pInit.colors[0]) || '';
+        if (pInit && plaqueState.selectedColor && pInit.colorImages && pInit.colorImages[plaqueState.selectedColor]) {
+            plaqueState.imageUrl = pInit.colorImages[plaqueState.selectedColor];
+        }
+        renderAdminProductColors();
         renderAdminGallery();
         detectPlaqueImageColors();
         updateOgPreviewCard();

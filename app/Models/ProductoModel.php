@@ -392,6 +392,7 @@ class ProductoModel {
             $variants = $varsByProd[$pid] ?? [];
             $colors = [];
             $sizes = [];
+            $colorImages = [];
             $totalStock = 0;
             $variantMatrix = [];
             foreach ($variants as $v) {
@@ -403,11 +404,21 @@ class ProductoModel {
                 if (!in_array($v['talle'], $sizes, true)) {
                     $sizes[] = $v['talle'];
                 }
+                $varImg = !empty($v['imagen_url']) ? resolveMediaUrl((string)$v['imagen_url']) : '';
+                if ($varImg !== '') {
+                    if (!in_array($varImg, $images, true)) {
+                        $images[] = $varImg;
+                    }
+                    if (!isset($colorImages[$v['color_nombre']])) {
+                        $colorImages[$v['color_nombre']] = $varImg;
+                    }
+                }
                 $variantMatrix[] = [
                     'id' => (int)$v['id'],
                     'talle' => $v['talle'],
                     'color' => $v['color_nombre'],
                     'hex' => $v['color_hex'],
+                    'img' => $varImg,
                     'stock' => $st,
                     'sku' => $v['sku'],
                 ];
@@ -430,6 +441,7 @@ class ProductoModel {
                 'badges' => is_array($badges) ? $badges : [],
                 'tags' => $techByProd[$pid] ?? [],
                 'colors' => $colors,
+                'colorImages' => $colorImages,
                 'sizes' => $sizes,
                 'variants' => $variantMatrix,
                 'totalStock' => $totalStock,

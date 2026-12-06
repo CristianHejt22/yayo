@@ -1,9 +1,71 @@
+<?php
+    $heroModo = in_array($config['hero_modo'] ?? 'hibrido', ['hibrido', 'auto_categorias', 'manual'], true)
+        ? (string)$config['hero_modo']
+        : 'hibrido';
+    $heroRotar = !array_key_exists('hero_rotar_orden', $config) || !empty($config['hero_rotar_orden']);
+    $heroInterval = max(3, min(15, (int)($config['hero_intervalo_seg'] ?? 5)));
+    $showCatSliders = !array_key_exists('inicio_sliders_categoria', $config) || !empty($config['inicio_sliders_categoria']);
+?>
+
+<!-- Configuración de Sliders Rotativos & Orden por Categorías -->
+<form action="?c=Admin&a=slider_config_save" method="POST" class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 mb-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-pantherBorder pb-3">
+        <div>
+            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Inicio de Tienda Automático</span>
+            <h2 class="font-brand font-bold italic text-xl text-white uppercase">Motor de Sliders Ordenados & Rotación</h2>
+            <p class="text-xs text-zinc-400">Controlá cómo se muestran y rotan los productos del Hero Slider y las filas horizontales por categoría en el Inicio.</p>
+        </div>
+        <button type="submit" class="shrink-0 px-5 py-2.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider transition">Guardar Configuración</button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-5">
+            <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Modo del Hero Slider Principal</label>
+            <select name="hero_modo" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amberGold">
+                <option value="hibrido" <?= $heroModo === 'hibrido' ? 'selected' : '' ?>>Híbrido (Manuales + Rotativo por Categorías)</option>
+                <option value="auto_categorias" <?= $heroModo === 'auto_categorias' ? 'selected' : '' ?>>Automático Rotativo por Categorías</option>
+                <option value="manual" <?= $heroModo === 'manual' ? 'selected' : '' ?>>Solo Slides Manuales</option>
+            </select>
+        </div>
+
+        <div class="md:col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Intervalo (seg)</label>
+            <input type="number" name="hero_intervalo_seg" min="3" max="15" value="<?= $heroInterval ?>" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs font-mono text-white">
+        </div>
+
+        <div class="md:col-span-5 flex flex-col gap-2 pt-1">
+            <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" name="hero_rotar_orden" value="1" <?= $heroRotar ? 'checked' : '' ?> class="accent-[#F5A623]">
+                <span>Rotar productos automáticamente dentro de cada categoría</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" name="inicio_sliders_categoria" value="1" <?= $showCatSliders ? 'checked' : '' ?> class="accent-[#F5A623]">
+                <span>Mostrar carruseles ordenados por categoría en el Inicio</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="pt-2 border-t border-pantherBorder/60 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-bold uppercase text-zinc-400 mr-1">Orden actual de categorías:</span>
+            <?php $cOrd = 1; foreach ($categorias as $catItem): ?>
+                <span class="px-2 py-0.5 rounded-lg bg-pureBlack border border-pantherBorder text-[10px] text-zinc-300">
+                    <strong class="text-amberBright font-mono"><?= sprintf('%02d', $cOrd++) ?></strong>
+                    <?= e($catItem['nombre']) ?>
+                    <span class="text-zinc-500">(<?= (int)($catItem['total_productos'] ?? 0) ?>)</span>
+                </span>
+            <?php endforeach; ?>
+        </div>
+        <a href="?c=Admin&a=taxonomias" class="text-[11px] font-semibold text-amberBright hover:underline shrink-0">Ordenar categorías →</a>
+    </div>
+</form>
+
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
     <!-- Listado Slides -->
     <div class="lg:col-span-7 space-y-4">
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5">
-            <h2 class="font-brand font-bold italic text-xl text-white uppercase">Slides del Hero Principal (<?= count($slides) ?>)</h2>
-            <p class="text-xs text-zinc-400 mt-0.5">Se muestran en el slider destacado con barra de progreso y pestañas inferiores (01..06).</p>
+            <h2 class="font-brand font-bold italic text-xl text-white uppercase">Slides Fijos Manuales (<?= count($slides) ?>)</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Opcional: fijá slides manuales prioritarios (en modo Híbrido se complementan automáticamente con productos rotativos).</p>
         </div>
 
         <?php if (!empty($slides)): foreach ($slides as $s): ?>
@@ -96,7 +158,12 @@
                             <option value="botines" selected>Botines</option>
                             <option value="ropa">Ropa Deportiva</option>
                         </select>
-                        <input type="text" name="filtro_categoria" id="sl-fcat" placeholder="Categoría exacta (opc.)" class="bg-pantherCard border border-pantherBorder rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <select name="filtro_categoria" id="sl-fcat" class="bg-pantherCard border border-pantherBorder rounded-lg px-2.5 py-1.5 text-xs text-white">
+                            <option value="">Todas las categorías</option>
+                            <?php foreach ($categorias as $catOpt): ?>
+                                <option value="<?= e($catOpt['nombre']) ?>">[<?= strtoupper($catOpt['tipo']) ?>] <?= e($catOpt['nombre']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                     <input type="text" name="filtro_tag" id="sl-ftag" placeholder="Tag de tecnología (opc. ej: Edición Limitada Oro)" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2.5 py-1.5 text-xs text-white">
                 </div>

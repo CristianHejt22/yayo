@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS tienda_config (
     mp_public_key VARCHAR(255) NOT NULL DEFAULT '',
     mp_access_token VARCHAR(255) NOT NULL DEFAULT '',
     footer_texto VARCHAR(255) NOT NULL DEFAULT '© 2026 BOTINES ALTA GAMA · Argentina',
+    hero_modo VARCHAR(30) NOT NULL DEFAULT 'hibrido',
+    hero_rotar_orden TINYINT(1) NOT NULL DEFAULT 1,
+    hero_intervalo_seg INT NOT NULL DEFAULT 5,
+    inicio_sliders_categoria TINYINT(1) NOT NULL DEFAULT 1,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

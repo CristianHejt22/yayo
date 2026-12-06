@@ -45,21 +45,20 @@ class HomeController extends Controller {
             }
         }
 
-        $heroSlides = array_map(static function ($s) {
-            return [
-                'num'           => $s['numero_orden'],
-                'productId'     => (string)$s['producto_id'],
-                'catLabel'      => $s['etiqueta_categoria'],
-                'shortCat'      => $s['nombre_corto_tab'],
-                'badge'         => $s['badge'],
-                'techHighlight' => $s['tecnologia_destacada'],
-                'filterAction'  => array_filter([
-                    'type'     => $s['filtro_tipo'] ?: 'all',
-                    'category' => $s['filtro_categoria'] ?: null,
-                    'tag'      => $s['filtro_tag'] ?: null,
-                ], static fn($v) => $v !== null && $v !== ''),
-            ];
-        }, $slidesRaw);
+        $heroModo = in_array($config['hero_modo'] ?? 'hibrido', ['hibrido', 'auto_categorias', 'manual'], true)
+            ? (string)$config['hero_modo']
+            : 'hibrido';
+        $rotateProducts = !array_key_exists('hero_rotar_orden', $config) || !empty($config['hero_rotar_orden']);
+        $heroIntervalSec = max(3, min(15, (int)($config['hero_intervalo_seg'] ?? 5)));
+        $showCategorySliders = !array_key_exists('inicio_sliders_categoria', $config) || !empty($config['inicio_sliders_categoria']);
+
+        $heroSlides = $this->buildHeroSlides(
+            $slidesRaw,
+            $catalog,
+            $categorias,
+            $heroModo,
+            $rotateProducts
+        );
 
         $reels = array_map(static function ($r) {
             return [
@@ -105,11 +104,17 @@ class HomeController extends Controller {
             ],
             'colorsMap'   => $colorsMap,
             'allTags'     => array_column($tecnologias, 'nombre'),
-            'categories'  => $categorias,
-            'products'    => $catalog,
-            'reels'       => $reels,
-            'reelFilters' => $reelFilters,
-            'heroSlides'  => $heroSlides,
+            'categories'     => $categorias,
+            'products'       => $catalog,
+            'reels'          => $reels,
+            'reelFilters'    => $reelFilters,
+            'heroSlides'     => $heroSlides,
+            'sliderSettings' => [
+                'heroModo'            => $heroModo,
+                'rotateProducts'      => $rotateProducts,
+                'intervalSec'         => $heroIntervalSec,
+                'showCategorySliders' => $showCategorySliders,
+            ],
             'sizeGuide'   => [
                 'botines' => $tallesBotines,
                 'ropa'    => $tallesRopa,
@@ -141,6 +146,148 @@ class HomeController extends Controller {
             'sharedProductId' => $sharedProduct ? (string)$sharedProduct['id'] : '',
             'seoMeta'         => $seoMeta,
         ], 'none');
+    }
+
+    private function buildHeroSlides(array $slidesRaw, array $catalog, array $categorias, string $modo, bool $rotate): array {
+        $manualSlides = array_map(static function ($s) {
+            return [
+                'num'           => trim((string)$s['numero_orden']) ?: '01',
+                'productId'     => (string)$s['producto_id'],
+                'catLabel'      => $s['etiqueta_categoria'],
+                'shortCat'      => $s['nombre_corto_tab'],
+                'badge'         => $s['badge'] ?: 'DESTACADO',
+                'techHighlight' => $s['tecnologia_destacada'],
+                'isAuto'        => false,
+                'filterAction'  => array_filter([
+                    'type'     => $s['filtro_tipo'] ?: 'all',
+                    'category' => $s['filtro_categoria'] ?: null,
+                    'tag'      => $s['filtro_tag'] ?: null,
+                ], static fn($v) => $v !== null && $v !== ''),
+            ];
+        }, $slidesRaw);
+
+        if ($modo === 'manual') {
+            return array_values($manualSlides);
+        }
+
+        if (empty($catalog)) {
+            return [];
+        }
+
+        // Agrupar productos por categoría respetando estrictamente el orden configurado (tipo + orden)
+        $orderedBuckets = [];
+        foreach ($categorias as $cat) {
+            $cid = (int)$cat['id'];
+            $orderedBuckets['cat_' . $cid] = [
+                'category' => $cat['nombre'],
+                'type'     => $cat['tipo'],
+                'items'    => [],
+            ];
+        }
+
+        foreach ($catalog as $prod) {
+            $cid = (int)($prod['categoryId'] ?? 0);
+            $key = $cid > 0 && isset($orderedBuckets['cat_' . $cid])
+                ? 'cat_' . $cid
+                : 'fallback_' . (($prod['type'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines');
+            if (!isset($orderedBuckets[$key])) {
+                $orderedBuckets[$key] = [
+                    'category' => $prod['category'] ?: (($prod['type'] ?? 'botines') === 'ropa' ? 'Ropa Deportiva' : 'Botines'),
+                    'type'     => ($prod['type'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines',
+                    'items'    => [],
+                ];
+            }
+            $orderedBuckets[$key]['items'][] = $prod;
+        }
+
+        $nonEmptyBuckets = array_values(array_filter($orderedBuckets, static fn($b) => !empty($b['items'])));
+        if (empty($nonEmptyBuckets)) {
+            return array_values($manualSlides);
+        }
+
+        // Rotación equitativa de productos dentro de cada categoría al cargar el inicio
+        $rotSeed = $rotate ? random_int(0, 997) : 0;
+        foreach ($nonEmptyBuckets as &$bucket) {
+            $items = $bucket['items'];
+            usort($items, static function ($a, $b) {
+                $fa = !empty($a['isFeatured']) ? 1 : 0;
+                $fb = !empty($b['isFeatured']) ? 1 : 0;
+                if ($fa !== $fb) {
+                    return $fb <=> $fa;
+                }
+                return ((int)$b['dbId']) <=> ((int)$a['dbId']);
+            });
+            $cnt = count($items);
+            if ($rotate && $cnt > 1) {
+                $shift = $rotSeed % $cnt;
+                $items = array_merge(array_slice($items, $shift), array_slice($items, 0, $shift));
+            }
+            $bucket['items'] = $items;
+        }
+        unset($bucket);
+
+        $slides = ($modo === 'hibrido') ? $manualSlides : [];
+        $usedProdIds = [];
+        foreach ($slides as $ms) {
+            $usedProdIds[(string)$ms['productId']] = true;
+        }
+
+        $maxSlides = 8;
+        $maxDepth = 0;
+        foreach ($nonEmptyBuckets as $b) {
+            $maxDepth = max($maxDepth, count($b['items']));
+        }
+
+        for ($depth = 0; $depth < $maxDepth && count($slides) < $maxSlides; $depth++) {
+            foreach ($nonEmptyBuckets as $b) {
+                if (count($slides) >= $maxSlides) {
+                    break;
+                }
+                if (!isset($b['items'][$depth])) {
+                    continue;
+                }
+                $prod = $b['items'][$depth];
+                $pid = (string)$prod['id'];
+                if (isset($usedProdIds[$pid])) {
+                    continue;
+                }
+                $usedProdIds[$pid] = true;
+
+                $catName = $prod['category'] ?: $b['category'];
+                $badgeTxt = !empty($prod['badges'][0])
+                    ? strtoupper((string)$prod['badges'][0])
+                    : (!empty($prod['isOffer']) ? 'OFERTA HOT' : (!empty($prod['isFeatured']) ? 'DESTACADO' : 'NUEVO'));
+                $techTxt = !empty($prod['tags'][0])
+                    ? (string)$prod['tags'][0]
+                    : (!empty($prod['specs'][0]) ? (string)$prod['specs'][0] : $catName);
+
+                $shortTab = $catName;
+                if (mb_strlen($shortTab, 'UTF-8') > 18) {
+                    $shortTab = mb_substr($shortTab, 0, 16, 'UTF-8') . '…';
+                }
+
+                $slides[] = [
+                    'num'           => sprintf('%02d', count($slides) + 1),
+                    'productId'     => $pid,
+                    'catLabel'      => $catName,
+                    'shortCat'      => $shortTab,
+                    'badge'         => $badgeTxt,
+                    'techHighlight' => $techTxt,
+                    'isAuto'        => true,
+                    'filterAction'  => array_filter([
+                        'type'     => ($prod['type'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines',
+                        'category' => !empty($prod['categoryId']) ? $catName : null,
+                    ], static fn($v) => $v !== null && $v !== ''),
+                ];
+            }
+        }
+
+        foreach ($slides as $i => &$sl) {
+            $sl['num'] = sprintf('%02d', $i + 1);
+        }
+        unset($sl);
+
+        return array_values($slides);
     }
 
     private function resolveAbsoluteUrl(?string $path): string {

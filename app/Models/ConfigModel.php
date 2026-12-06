@@ -81,6 +81,39 @@ class ConfigModel {
         return $ok;
     }
 
+    public function updateInicioSliderConfig(array $data): bool {
+        $modoRaw = trim((string)($data['hero_modo'] ?? 'hibrido'));
+        $modo = in_array($modoRaw, ['hibrido', 'auto_categorias', 'manual'], true) ? $modoRaw : 'hibrido';
+        $rotar = !empty($data['hero_rotar_orden']) ? 1 : 0;
+        $intervalo = max(3, min(15, (int)($data['hero_intervalo_seg'] ?? 5)));
+        $catsSlider = !empty($data['inicio_sliders_categoria']) ? 1 : 0;
+
+        $sql = 'UPDATE tienda_config SET
+                    hero_modo = :hero_modo,
+                    hero_rotar_orden = :hero_rotar_orden,
+                    hero_intervalo_seg = :hero_intervalo_seg,
+                    inicio_sliders_categoria = :inicio_sliders_categoria
+                WHERE id = 1';
+        $params = [
+            ':hero_modo'                => $modo,
+            ':hero_rotar_orden'         => $rotar,
+            ':hero_intervalo_seg'       => $intervalo,
+            ':inicio_sliders_categoria' => $catsSlider,
+        ];
+
+        try {
+            $ok = $this->db->prepare($sql)->execute($params);
+        } catch (PDOException $e) {
+            Database::ensureSchemaUpgrades($this->db);
+            $ok = $this->db->prepare($sql)->execute($params);
+        }
+
+        if ($ok) {
+            self::$cachedConfig = null;
+        }
+        return $ok;
+    }
+
     public function getDashboardStats(): array {
         $sql = "SELECT
             (SELECT COUNT(*) FROM productos) AS productos_total,

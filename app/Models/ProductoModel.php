@@ -322,7 +322,7 @@ class ProductoModel {
 
     // --- HIDRATACIÓN COMPLETA PARA STOREFRONT / PLACAS ---
     public function getStorefrontCatalog(bool $onlyActive = true, bool $withReviews = true): array {
-        $sql = "SELECT p.*, c.nombre AS categoria_nombre
+        $sql = "SELECT p.*, c.nombre AS categoria_nombre, c.orden AS categoria_orden, c.descripcion AS categoria_descripcion
                 FROM productos p
                 LEFT JOIN categorias c ON p.categoria_id = c.id";
         if ($onlyActive) {
@@ -434,7 +434,11 @@ class ProductoModel {
                 'type' => $p['tipo'],
                 'name' => $p['nombre'],
                 'marca' => $p['marca'],
+                'categoryId' => !empty($p['categoria_id']) ? (int)$p['categoria_id'] : 0,
                 'category' => $p['categoria_nombre'] ?: ($p['tipo'] === 'ropa' ? 'Ropa Deportiva' : 'Botines'),
+                'categoryOrder' => isset($p['categoria_orden']) ? (int)$p['categoria_orden'] : 9999,
+                'categoryDesc' => (string)($p['categoria_descripcion'] ?? ''),
+                'isFeatured' => !empty($p['destacado']),
                 'listPrice' => (float)$p['precio_lista'],
                 'isOffer' => (bool)$p['es_oferta'],
                 'rating' => (float)$p['calificacion'],

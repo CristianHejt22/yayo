@@ -236,6 +236,24 @@ class Database {
             } catch (Throwable $ignored) {
             }
 
+            try {
+                $hasHeroModoCol = (bool)$pdo->query("SHOW COLUMNS FROM tienda_config LIKE 'hero_modo'")->fetchColumn();
+                if (!$hasHeroModoCol) {
+                    foreach ([
+                        "ALTER TABLE tienda_config ADD COLUMN hero_modo VARCHAR(30) NOT NULL DEFAULT 'hibrido' AFTER footer_texto",
+                        "ALTER TABLE tienda_config ADD COLUMN hero_rotar_orden TINYINT(1) NOT NULL DEFAULT 1 AFTER hero_modo",
+                        "ALTER TABLE tienda_config ADD COLUMN hero_intervalo_seg INT NOT NULL DEFAULT 5 AFTER hero_rotar_orden",
+                        "ALTER TABLE tienda_config ADD COLUMN inicio_sliders_categoria TINYINT(1) NOT NULL DEFAULT 1 AFTER hero_intervalo_seg",
+                    ] as $cfgAlterSql) {
+                        try {
+                            $pdo->exec($cfgAlterSql);
+                        } catch (Throwable $ignoredInner) {
+                        }
+                    }
+                }
+            } catch (Throwable $ignored) {
+            }
+
             $hasMedia = (bool)$pdo->query("SHOW TABLES LIKE 'media_assets'")->fetchColumn();
             if ($hasMedia) {
                 return;

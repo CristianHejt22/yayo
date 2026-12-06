@@ -411,7 +411,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 </button>
 
                 <div id="hero-tabs-bar" class="relative z-20 border-t border-pantherBorder bg-pureBlack/75 backdrop-blur-md px-3 sm:px-5 py-2.5">
-                    <div id="hero-category-tabs" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2"></div>
+                    <div id="hero-category-tabs" class="flex items-stretch gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar"></div>
                 </div>
             </div>
         </div>
@@ -430,6 +430,31 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             </div>
         </div>
         <?php endif; ?>
+    </section>
+
+    <!-- ==================== 4B. SLIDERS ORDENADOS POR CATEGORÍA & VITRINA ROTATIVA ==================== -->
+    <section id="category-sliders-section" class="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-8 pb-4 border-b border-pantherBorder/60">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
+            <div>
+                <div class="inline-flex flex-wrap items-center gap-2 mb-1">
+                    <span class="px-2.5 py-0.5 rounded-full bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold tracking-[0.2em] uppercase">VITRINA ORDENADA</span>
+                    <span id="showcase-rotate-pill" class="px-2 py-0.5 rounded-full bg-emeraldDeal/15 border border-emeraldDeal/40 text-emeraldDeal text-[10px] font-bold uppercase tracking-wider">🔄 Rotación Automática</span>
+                </div>
+                <h2 class="font-brand font-bold italic text-2xl sm:text-4xl text-white tracking-wide uppercase">EXPLORÁ POR CATEGORÍA</h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="rotateShowcaseOrder()" class="px-3.5 py-2 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] font-bold uppercase tracking-wider text-amberBright transition">
+                    ↻ Rotar Productos
+                </button>
+                <button type="button" id="showcase-autoplay-btn" onclick="toggleShowcaseAutoplay()" class="px-3.5 py-2 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] font-bold uppercase tracking-wider text-zinc-200 transition">
+                    ⏸ Pausar Rotación
+                </button>
+            </div>
+        </div>
+
+        <div id="showcase-cat-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-5"></div>
+        <div id="category-sliders-list" class="space-y-8"></div>
     </section>
 
     <!-- ==================== 5. SECCIÓN REELS EN ACCIÓN 9:16 ==================== -->
@@ -1369,6 +1394,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         }
 
         const COLORS_MAP = BOOT.colorsMap || {};
+        const CATEGORIES_ORDERED = BOOT.categories || [];
+        const SLIDER_SETTINGS = BOOT.sliderSettings || { heroModo: 'hibrido', rotateProducts: true, intervalSec: 5, showCategorySliders: true };
         const PRODUCTS = BOOT.products || [];
         const REELS = BOOT.reels || [];
         const REEL_FILTERS = BOOT.reelFilters || ['Todos'];
@@ -1387,7 +1414,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
 
         let state = {
             desktopCols: 4,
-            heroSlideIdx: 0, heroTimer: null, heroProgress: 0, heroPaused: false, heroTouchStartX: 0,
+            heroSlideIdx: 0, heroTimer: null, heroProgress: 0, heroPaused: false, heroTouchStartX: 0, heroSelectedColor: {}, heroGalleryIdx: {},
+            showcaseActiveCat: 'Todas', showcaseRotSeed: Math.floor(Math.random() * 97), showcaseAutoRotate: Boolean(SLIDER_SETTINGS.rotateProducts), showcasePaused: false, showcaseTimer: null,
             type: 'all', category: 'Todos', search: '', maxPrice: maxProdPrice, color: null, size: null, tags: [], offersOnly: false, sort: 'featured',
             wishlist: JSON.parse(localStorage.getItem('bag_wishlist') || '[]'),
             wishlistOnly: false,
@@ -1440,6 +1468,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
 
             if (document.getElementById('splash-screen')) runSplashAnimation();
             initHeroSlider();
+            initCategorySliders();
             updateDesktopGridUI();
             renderQuickTypeTabs();
             renderReelFilterTabs();
@@ -1487,14 +1516,22 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         }
 
         // ==========================================
-        // HERO SLIDER
+        // HERO SLIDER (ORDENADO + ROTATIVO)
         // ==========================================
+        function getHeroTotalSteps() {
+            if (HERO_SLIDES.length > 1) return HERO_SLIDES.length;
+            if (HERO_SLIDES.length === 1) {
+                const p = PRODUCTS.find(x => x.id === HERO_SLIDES[0].productId);
+                return (p && Array.isArray(p.images) && p.images.length > 1) ? p.images.length : 1;
+            }
+            return 0;
+        }
         function initHeroSlider() {
             renderHeroSlide();
             renderHeroTabs();
-            if (HERO_SLIDES.length > 1) startHeroAutoplay();
+            if (getHeroTotalSteps() > 1) startHeroAutoplay();
             const w = document.getElementById('hero-slider-wrapper');
-            if (w && HERO_SLIDES.length > 1) {
+            if (w && getHeroTotalSteps() > 1) {
                 w.addEventListener('touchstart', (e) => { state.heroTouchStartX = e.touches[0].clientX; pauseHeroSlider(); }, { passive: true });
                 w.addEventListener('touchend', (e) => {
                     const d = state.heroTouchStartX - e.changedTouches[0].clientX;
@@ -1502,6 +1539,23 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     resumeHeroSlider();
                 }, { passive: true });
             }
+        }
+        function selectHeroColor(pid, colorName) {
+            state.heroSelectedColor[pid] = colorName;
+            state.cardSelectedColor[pid] = colorName;
+            const p = PRODUCTS.find(x => x.id === pid);
+            if (p) {
+                const imgIdx = getColorImageIndex(p, colorName);
+                state.heroGalleryIdx[pid] = imgIdx;
+            }
+            renderHeroSlide();
+            renderHeroTabs();
+        }
+        function goToHeroGallery(pid, imgIdx) {
+            state.heroGalleryIdx[pid] = imgIdx;
+            renderHeroSlide();
+            renderHeroTabs();
+            startHeroAutoplay();
         }
         function renderHeroSlide() {
             const box = document.getElementById('hero-slide-content');
@@ -1532,13 +1586,18 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 return;
             }
 
-            if (HERO_SLIDES.length > 1) {
+            const totalSteps = getHeroTotalSteps();
+            if (totalSteps > 1) {
                 prevBtn.classList.add('sm:flex');
                 nextBtn.classList.add('sm:flex');
+                prevBtn.classList.remove('hidden');
+                nextBtn.classList.remove('hidden');
                 box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:px-14 sm:py-8 lg:px-16 lg:py-11 min-h-[420px] sm:min-h-[480px]';
             } else {
                 prevBtn.classList.remove('sm:flex');
                 nextBtn.classList.remove('sm:flex');
+                prevBtn.classList.add('hidden');
+                nextBtn.classList.add('hidden');
                 box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-11 min-h-[420px] sm:min-h-[480px]';
             }
             tabsBar.classList.remove('hidden');
@@ -1551,14 +1610,34 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             const filterArg = JSON.stringify(s.filterAction || {type:'all'}).replace(/"/g, '&quot;');
             const sizesLbl = (p.sizes && p.sizes.length) ? `${p.sizes[0]}–${p.sizes[p.sizes.length - 1]}` : 'Consultar';
 
+            const cols = p.colors || [];
+            const activeCol = (state.heroSelectedColor[p.id] && cols.includes(state.heroSelectedColor[p.id]))
+                ? state.heroSelectedColor[p.id]
+                : (cols[0] || '');
+            const galleryIdx = Number.isInteger(state.heroGalleryIdx[p.id]) ? state.heroGalleryIdx[p.id] : 0;
+            const heroImgSrc = (p.images && p.images[galleryIdx])
+                || (activeCol && p.colorImages && p.colorImages[activeCol])
+                || (p.images && p.images[0])
+                || '';
+            const safeDesc = (p.desc || '').trim() || `Modelo ${p.category || 'Oficial'} disponible con envío a todo el país y cambio gratis.`;
+
             box.innerHTML = `
                 <div class="lg:col-span-6 space-y-4 hero-fade order-2 lg:order-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="px-3 py-1 rounded-full bg-amberGold/15 border border-amberGold/50 text-amberBright text-[10px] font-bold uppercase tracking-[0.2em]">${s.catLabel}</span>
                         <span class="px-2.5 py-1 rounded-full bg-pureBlack/80 border border-pantherBorder text-zinc-300 text-[9px] font-bold uppercase tracking-widest">${s.badge}</span>
+                        ${s.isAuto ? '<span class="px-2 py-0.5 rounded-full bg-emeraldDeal/15 border border-emeraldDeal/35 text-emeraldDeal text-[9px] font-bold uppercase tracking-wider">Rotativo</span>' : ''}
                     </div>
                     <h1 class="font-brand font-bold italic text-3xl sm:text-5xl lg:text-6xl text-white uppercase leading-[1.02]">${p.name}</h1>
-                    <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-xl">${p.desc}</p>
+                    <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-xl line-clamp-3">${safeDesc}</p>
+                    ${cols.length ? `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Colores:</span>
+                        ${cols.slice(0, 6).map((c) => {
+                            const isAct = c === activeCol;
+                            return `<button type="button" onclick="selectHeroColor('${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border text-[10px] font-semibold transition ${isAct ? 'border-amberGold bg-amberGold/15 text-amberBright' : 'border-pantherBorder bg-pureBlack/70 text-zinc-300 hover:border-white/40'}"><span class="w-3 h-3 rounded-full border border-white/30" style="background:${getProductColorHex(p, c)}"></span><span>${c}</span></button>`;
+                        }).join('')}
+                    </div>` : ''}
                     <div class="grid grid-cols-2 gap-2.5 max-w-md">
                         <div class="p-3 rounded-2xl bg-emeraldDeal/10 border border-emeraldDeal/40">
                             <p class="text-[9px] font-bold uppercase text-emeraldDeal">${CFG.transferPct || 15}% OFF Transferencia</p>
@@ -1578,29 +1657,45 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 </div>
                 <div class="lg:col-span-6 relative flex items-center justify-center hero-fade order-1 lg:order-2 py-2">
                     <div class="absolute w-64 h-64 rounded-full bg-amberGold/15 blur-3xl pointer-events-none"></div>
-                    <div onclick="openProductModal('${p.id}')" class="relative w-full max-w-[330px] sm:max-w-[400px] aspect-square rounded-3xl overflow-hidden bg-pureBlack border border-amberGold/30 shadow-2xl cursor-pointer group animate-float-slow">
-                        <img src="${p.images[0] || ''}" alt="${p.name}" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                    <div onclick="openProductModal('${p.id}')" class="relative w-full max-w-[330px] sm:max-w-[400px] aspect-square rounded-3xl overflow-hidden bg-white border border-amberGold/40 shadow-2xl cursor-pointer group animate-float-slow">
+                        <img src="${heroImgSrc}" alt="${p.name}" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-contain p-4 pb-20 sm:p-6 sm:pb-24 group-hover:scale-105 transition-transform duration-700">
                         <div class="svg-fallback hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-pantherCard to-pureBlack"></div>
-                        <div class="absolute bottom-3 left-3 right-3 glass-card border border-white/15 rounded-2xl p-3 flex items-center justify-between gap-2">
-                            <div class="min-w-0"><p class="text-[9px] font-bold uppercase text-amberBright">Tecnología</p><p class="text-xs font-semibold text-white truncate">${s.techHighlight || p.category}</p></div>
+                        <div class="absolute bottom-3 left-3 right-3 bg-pureBlack/90 backdrop-blur-md border border-white/15 rounded-2xl p-3 flex items-center justify-between gap-2">
+                            <div class="min-w-0"><p class="text-[9px] font-bold uppercase text-amberBright">Categoría / Spec</p><p class="text-xs font-semibold text-white truncate">${s.techHighlight || p.category}</p></div>
                             <div class="text-right shrink-0"><p class="text-[9px] uppercase text-zinc-400">Talles</p><p class="text-[11px] font-bold text-white">${sizesLbl}</p></div>
                         </div>
                     </div>
                 </div>`;
         }
         function renderHeroTabs() {
-            if (!HERO_SLIDES.length) return;
-            document.getElementById('hero-category-tabs').innerHTML = HERO_SLIDES.map((s, idx) => {
+            const box = document.getElementById('hero-category-tabs');
+            if (!box || !HERO_SLIDES.length) return;
+            if (HERO_SLIDES.length === 1) {
+                const s = HERO_SLIDES[0];
+                const p = PRODUCTS.find(x => x.id === s.productId);
+                const imgs = (p && Array.isArray(p.images)) ? p.images : [];
+                if (imgs.length > 1) {
+                    const activeG = Number.isInteger(state.heroGalleryIdx[p.id]) ? state.heroGalleryIdx[p.id] : 0;
+                    box.innerHTML = imgs.slice(0, 6).map((src, idx) => {
+                        const act = idx === activeG;
+                        return `<button onclick="goToHeroGallery('${p.id}', ${idx})" class="flex items-center gap-2 min-w-[140px] flex-1 text-left p-2 rounded-xl border transition-all ${act ? 'bg-amberGold/15 border-amberGold text-white' : 'bg-pantherCard/50 border-pantherBorder/60 text-zinc-400 hover:text-zinc-200'}"><img src="${src}" alt="${p.name} vista ${idx + 1}" class="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shrink-0"><div class="min-w-0"><span class="font-mono text-[9px] font-bold ${act ? 'text-amberBright' : 'text-zinc-500'}">${String(idx + 1).padStart(2, '0')}</span><p class="text-[10px] font-bold truncate">${s.shortCat} · Vista ${idx + 1}</p></div></button>`;
+                    }).join('');
+                    return;
+                }
+            }
+            box.innerHTML = HERO_SLIDES.map((s, idx) => {
                 const act = idx === state.heroSlideIdx;
-                return `<button onclick="goToHeroSlide(${idx})" class="text-left p-2 rounded-xl border transition-all ${act ? 'bg-amberGold/15 border-amberGold text-white' : 'bg-pantherCard/50 border-pantherBorder/60 text-zinc-400 hover:text-zinc-200'}"><span class="font-mono text-[9px] font-bold ${act ? 'text-amberBright' : 'text-zinc-500'}">${s.num}</span><p class="text-[10px] font-bold truncate">${s.shortCat}</p></button>`;
+                return `<button onclick="goToHeroSlide(${idx})" class="min-w-[138px] flex-1 text-left p-2 rounded-xl border transition-all ${act ? 'bg-amberGold/15 border-amberGold text-white' : 'bg-pantherCard/50 border-pantherBorder/60 text-zinc-400 hover:text-zinc-200'}"><span class="font-mono text-[9px] font-bold ${act ? 'text-amberBright' : 'text-zinc-500'}">${s.num}</span><p class="text-[10px] font-bold truncate">${s.shortCat}</p></button>`;
             }).join('');
         }
         function startHeroAutoplay() {
             clearInterval(state.heroTimer); state.heroProgress = 0;
             const bar = document.getElementById('hero-progress-bar'); if (bar) bar.style.width = '0%';
+            const stepDivisor = Math.max(3, Number(SLIDER_SETTINGS.intervalSec || 5)) * 10;
             state.heroTimer = setInterval(() => {
-                if (state.heroPaused || HERO_SLIDES.length < 2) return;
-                state.heroProgress += 100 / 55;
+                const totalSteps = getHeroTotalSteps();
+                if (state.heroPaused || totalSteps < 2) return;
+                state.heroProgress += 100 / stepDivisor;
                 if (bar) bar.style.width = `${Math.min(100, state.heroProgress)}%`;
                 if (state.heroProgress >= 100) nextHeroSlide();
             }, 100);
@@ -1608,8 +1703,322 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function pauseHeroSlider() { state.heroPaused = true; }
         function resumeHeroSlider() { state.heroPaused = false; }
         function goToHeroSlide(i) { state.heroSlideIdx = i; renderHeroSlide(); renderHeroTabs(); startHeroAutoplay(); }
-        function nextHeroSlide() { if (HERO_SLIDES.length) goToHeroSlide((state.heroSlideIdx + 1) % HERO_SLIDES.length); }
-        function prevHeroSlide() { if (HERO_SLIDES.length) goToHeroSlide((state.heroSlideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length); }
+        function nextHeroSlide() {
+            if (HERO_SLIDES.length > 1) {
+                goToHeroSlide((state.heroSlideIdx + 1) % HERO_SLIDES.length);
+            } else if (HERO_SLIDES.length === 1) {
+                const p = PRODUCTS.find(x => x.id === HERO_SLIDES[0].productId);
+                const total = (p && Array.isArray(p.images)) ? p.images.length : 1;
+                if (total > 1) {
+                    const cur = Number.isInteger(state.heroGalleryIdx[p.id]) ? state.heroGalleryIdx[p.id] : 0;
+                    goToHeroGallery(p.id, (cur + 1) % total);
+                }
+            }
+        }
+        function prevHeroSlide() {
+            if (HERO_SLIDES.length > 1) {
+                goToHeroSlide((state.heroSlideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+            } else if (HERO_SLIDES.length === 1) {
+                const p = PRODUCTS.find(x => x.id === HERO_SLIDES[0].productId);
+                const total = (p && Array.isArray(p.images)) ? p.images.length : 1;
+                if (total > 1) {
+                    const cur = Number.isInteger(state.heroGalleryIdx[p.id]) ? state.heroGalleryIdx[p.id] : 0;
+                    goToHeroGallery(p.id, (cur - 1 + total) % total);
+                }
+            }
+        }
+
+        // ==========================================
+        // SLIDERS ORDENADOS POR CATEGORÍA & ROTATIVOS
+        // ==========================================
+        function getOrderedShowcaseGroups() {
+            if (!PRODUCTS.length) return [];
+            const map = new Map();
+
+            CATEGORIES_ORDERED.forEach((cat) => {
+                const key = 'cat_' + String(cat.id);
+                map.set(key, {
+                    key,
+                    catId: Number(cat.id),
+                    name: cat.nombre,
+                    type: cat.tipo || 'botines',
+                    desc: cat.descripcion || '',
+                    items: [],
+                });
+            });
+
+            PRODUCTS.forEach((prod) => {
+                const cid = Number(prod.categoryId || 0);
+                let key = cid > 0 ? ('cat_' + cid) : '';
+                if (!key || !map.has(key)) {
+                    const pType = prod.type === 'ropa' ? 'ropa' : 'botines';
+                    key = 'fallback_' + pType;
+                    if (!map.has(key)) {
+                        map.set(key, {
+                            key,
+                            catId: 0,
+                            name: prod.category || (pType === 'ropa' ? 'Ropa Deportiva' : 'Botines Destacados'),
+                            type: pType,
+                            desc: 'Selección oficial lista para entrega inmediata',
+                            items: [],
+                        });
+                    }
+                }
+                map.get(key).items.push(prod);
+            });
+
+            const ordered = [...map.values()].filter(g => g.items.length > 0);
+
+            // Ordenar por tipo (Botines primero, Ropa después) manteniendo orden de categorías y rotar productos internamente
+            ordered.forEach((group) => {
+                group.items.sort((a, b) => {
+                    const fa = a.isFeatured ? 1 : 0;
+                    const fb = b.isFeatured ? 1 : 0;
+                    if (fa !== fb) return fb - fa;
+                    return Number(b.dbId || 0) - Number(a.dbId || 0);
+                });
+                if (state.showcaseAutoRotate && group.items.length > 1) {
+                    const shift = state.showcaseRotSeed % group.items.length;
+                    group.items = [...group.items.slice(shift), ...group.items.slice(0, shift)];
+                }
+            });
+
+            return ordered;
+        }
+
+        function initCategorySliders() {
+            const sec = document.getElementById('category-sliders-section');
+            if (!sec) return;
+            if (SLIDER_SETTINGS.showCategorySliders === false || !PRODUCTS.length) {
+                sec.classList.add('hidden');
+                return;
+            }
+            sec.classList.remove('hidden');
+            renderCategoryShowcase();
+            updateShowcaseAutoplayUI();
+            startShowcaseAutoplay();
+        }
+
+        function renderSliderProductCard(p, rowKey) {
+            const trPrice = getTransferPrice(p.listPrice);
+            const cuota = getInstallmentPrice(p.listPrice);
+            const safeName = (p.name || '').replace(/'/g, "\\'");
+            const firstBadge = (p.badges && p.badges[0]) ? p.badges[0] : (p.type === 'ropa' ? 'ROPA PRO' : 'ALTA GAMA');
+            const cols = p.colors || [];
+            const activeColor = (state.cardSelectedColor[p.id] && cols.includes(state.cardSelectedColor[p.id]))
+                ? state.cardSelectedColor[p.id]
+                : (cols[0] || '');
+            const mainImg = (activeColor && p.colorImages && p.colorImages[activeColor])
+                ? p.colorImages[activeColor]
+                : ((p.images && p.images[0]) ? p.images[0] : '');
+
+            return `
+                <article class="snap-start shrink-0 w-[72vw] sm:w-[270px] lg:w-[285px] bg-pantherCard border border-pantherBorder hover:border-amberGold/70 rounded-2xl overflow-hidden flex flex-col transition-all group">
+                    <div onclick="openProductModal('${p.id}')" class="relative aspect-[4/3] bg-white overflow-hidden cursor-pointer">
+                        ${mainImg ? `<img id="slider-img-${rowKey}-${p.id}" src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-500">` : ''}
+                        <div class="svg-fallback ${mainImg ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-pantherCard to-pureBlack">${mainImg ? '' : getFallbackSVG(p.name, p.category, p.type)}</div>
+                        <div class="absolute top-2 left-2 flex flex-col gap-1 max-w-[75%]">
+                            <span class="px-1.5 py-0.5 rounded bg-pureBlack/90 border border-white/15 text-[8px] font-bold uppercase text-white truncate">${firstBadge}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-emeraldDeal text-pureBlack text-[8px] font-bold uppercase w-fit">-${CFG.transferPct || 15}% TRANSF.</span>
+                        </div>
+                        <button type="button" onclick="event.stopPropagation(); openShareModal('${p.id}')" class="absolute top-2 right-2 p-1.5 rounded-full bg-pureBlack/85 border border-white/15 text-zinc-200 hover:border-amberGold hover:text-amberBright" title="Compartir">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        </button>
+                    </div>
+                    <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+                        <div>
+                            <div class="flex items-center justify-between text-[9px] text-zinc-400">
+                                <span class="uppercase truncate">${p.marca ? p.marca + ' · ' : ''}${p.category}</span>
+                                <span class="text-amberBright font-bold">★ ${p.rating}</span>
+                            </div>
+                            <h3 onclick="openProductModal('${p.id}')" class="font-brand font-bold italic text-sm text-white group-hover:text-amberBright transition cursor-pointer uppercase leading-snug line-clamp-2 mt-0.5">${p.name}</h3>
+                            ${cols.length ? `
+                            <div class="flex items-center flex-wrap gap-1.5 mt-1.5" id="slider-colors-${rowKey}-${p.id}">
+                                ${cols.slice(0, 5).map((c) => {
+                                    const isAct = c === activeColor;
+                                    return `<button type="button" onclick="event.stopPropagation(); selectSliderCardColor('${rowKey}', '${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}" class="inline-flex items-center rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3 h-3 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
+                                }).join('')}
+                            </div>` : ''}
+                        </div>
+                        <div class="pt-2 border-t border-pantherBorder/70 space-y-1.5">
+                            <div class="flex items-baseline justify-between gap-1">
+                                <span class="font-display font-bold text-base text-emeraldDeal">${formatARS(trPrice)}</span>
+                                <span class="text-[9px] text-zinc-500 line-through">${formatARS(p.listPrice)}</span>
+                            </div>
+                            <p class="text-[9px] text-amberBright truncate">${CFG.cuotas || 6} cuotas s/i de ${formatARS(cuota)}</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button onclick="openProductModal('${p.id}')" class="py-1.5 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-white text-[10px] font-semibold uppercase">Ver</button>
+                                <button onclick="quickAddToCart('${p.id}')" class="py-1.5 rounded-lg bg-amberGold hover:bg-amberBright text-pureBlack text-[10px] font-bold uppercase">+ Agregar</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>`;
+        }
+
+        function selectSliderCardColor(rowKey, pid, colorName) {
+            const p = PRODUCTS.find(x => x.id === pid);
+            if (!p) return;
+            state.cardSelectedColor[pid] = colorName;
+            const targetImg = (p.colorImages && p.colorImages[colorName]) || (p.images && p.images[0]) || '';
+            const imgEl = document.getElementById(`slider-img-${rowKey}-${pid}`);
+            if (imgEl && targetImg) {
+                imgEl.style.display = '';
+                imgEl.src = targetImg;
+                if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.add('hidden');
+            }
+            const swBox = document.getElementById(`slider-colors-${rowKey}-${pid}`);
+            if (swBox) {
+                swBox.innerHTML = (p.colors || []).slice(0, 5).map((c) => {
+                    const isAct = c === colorName;
+                    return `<button type="button" onclick="event.stopPropagation(); selectSliderCardColor('${rowKey}', '${pid}', '${c.replace(/'/g, "\\'")}')" title="${c}" class="inline-flex items-center rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3 h-3 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
+                }).join('');
+            }
+            const gridImgEl = document.getElementById('card-img-' + pid);
+            if (gridImgEl && targetImg) gridImgEl.src = targetImg;
+        }
+
+        function renderCategoryShowcase() {
+            const pillsBox = document.getElementById('showcase-cat-pills');
+            const listBox = document.getElementById('category-sliders-list');
+            if (!pillsBox || !listBox) return;
+
+            const groups = getOrderedShowcaseGroups();
+            if (!groups.length) {
+                listBox.innerHTML = '';
+                pillsBox.innerHTML = '';
+                return;
+            }
+
+            if (state.showcaseActiveCat !== 'Todas' && !groups.some(g => g.name === state.showcaseActiveCat)) {
+                state.showcaseActiveCat = 'Todas';
+            }
+
+            pillsBox.innerHTML = `
+                <button type="button" onclick="selectShowcaseCategory('Todas')" class="shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition ${state.showcaseActiveCat === 'Todas' ? 'bg-amberGold text-pureBlack shadow' : 'bg-pantherCard border border-pantherBorder text-zinc-300 hover:border-amberGold/60'}">
+                    Todas en Orden (${groups.length})
+                </button>
+                ${groups.map((g, i) => `
+                    <button type="button" onclick="selectShowcaseCategory('${g.name.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition ${state.showcaseActiveCat === g.name ? 'bg-amberGold text-pureBlack shadow' : 'bg-pantherCard border border-pantherBorder text-zinc-300 hover:border-amberGold/60'}">
+                        <span class="font-mono opacity-75 mr-1">${String(i + 1).padStart(2, '0')}</span>${g.name} (${g.items.length})
+                    </button>
+                `).join('')}`;
+
+            const visibleGroups = state.showcaseActiveCat === 'Todas'
+                ? groups
+                : groups.filter(g => g.name === state.showcaseActiveCat);
+
+            listBox.innerHTML = visibleGroups.map((g) => {
+                const orderIdx = groups.findIndex(x => x.key === g.key) + 1;
+                const rowKey = 'row_' + orderIdx;
+                const navParam = g.catId > 0
+                    ? `{type: '${g.type}', category: '${g.name.replace(/'/g, "\\'")}'}`
+                    : `{type: '${g.type}'}`;
+                return `
+                    <div class="bg-pantherDark/55 border border-pantherBorder rounded-3xl p-4 sm:p-5 space-y-3.5" onmouseenter="state.showcasePaused=true" onmouseleave="state.showcasePaused=false">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-8 h-8 rounded-xl bg-amberGold/15 border border-amberGold/40 flex items-center justify-center font-mono font-bold text-xs text-amberBright shrink-0">${String(orderIdx).padStart(2, '0')}</span>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-1.5 py-0.5 rounded bg-pureBlack border border-pantherBorder text-[9px] font-bold uppercase text-amberGold">${g.type === 'ropa' ? 'Indumentaria' : 'Botines'}</span>
+                                        <span class="text-[11px] text-zinc-400">${g.items.length} ${g.items.length === 1 ? 'producto' : 'productos'}</span>
+                                    </div>
+                                    <h3 class="font-brand font-bold italic text-lg sm:text-2xl text-white uppercase truncate">${g.name}</h3>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="scrollShowcaseTrack('showcase-track-${rowKey}', -1)" class="w-8 h-8 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-zinc-200 hover:text-amberBright flex items-center justify-center transition" aria-label="Anterior">‹</button>
+                                <button type="button" onclick="scrollShowcaseTrack('showcase-track-${rowKey}', 1)" class="w-8 h-8 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-zinc-200 hover:text-amberBright flex items-center justify-center transition" aria-label="Siguiente">›</button>
+                                <button type="button" onclick="navigateToCatalog(${navParam})" class="px-3 py-1.5 rounded-full bg-pantherCard hover:bg-amberGold hover:text-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] font-bold uppercase tracking-wider text-amberBright transition">Ver todo →</button>
+                            </div>
+                        </div>
+                        <div id="showcase-track-${rowKey}" class="showcase-slider-track flex gap-3.5 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth pb-1">
+                            ${g.items.map(prod => renderSliderProductCard(prod, rowKey)).join('')}
+                            ${g.items.length === 1 ? (() => {
+                                const sp = g.items[0];
+                                const spSpecs = Array.isArray(sp.specs) ? sp.specs.slice(0, 4) : [];
+                                const spSizes = Array.isArray(sp.sizes) ? sp.sizes : [];
+                                return `
+                                <div class="hidden md:flex flex-1 min-w-[300px] bg-pureBlack/60 border border-pantherBorder/80 rounded-2xl p-5 flex-col justify-between gap-4">
+                                    <div class="space-y-2.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="px-2.5 py-0.5 rounded-full bg-amberGold/15 border border-amberGold/35 text-amberBright text-[10px] font-bold uppercase tracking-wider">Destacado en ${g.name}</span>
+                                            <span class="text-xs text-zinc-400">${sp.totalStock > 0 ? `${sp.totalStock} en stock` : 'Consultar stock'}</span>
+                                        </div>
+                                        <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-3">${(sp.desc || g.desc || 'Calidad oficial con garantía y despacho rápido a todo el país.').trim()}</p>
+                                        ${spSpecs.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${spSpecs.map(t => `<span class="px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder text-[11px] text-zinc-200">• ${t}</span>`).join('')}</div>` : ''}
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-pantherBorder/60">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="text-[10px] font-bold uppercase text-zinc-400 mr-1">Talles:</span>
+                                            ${spSizes.length ? spSizes.slice(0, 8).map(sz => `<button type="button" onclick="openProductModal('${sp.id}')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] font-bold text-white transition">${sz}</button>`).join('') : '<span class="text-xs text-zinc-400">Consultar</span>'}
+                                        </div>
+                                        <button type="button" onclick="openProductModal('${sp.id}')" class="px-4 py-2 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider transition">Elegir Talle & Comprar →</button>
+                                    </div>
+                                </div>`;
+                            })() : ''}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function selectShowcaseCategory(catName) {
+            state.showcaseActiveCat = catName;
+            renderCategoryShowcase();
+        }
+
+        function scrollShowcaseTrack(trackId, dir) {
+            const track = document.getElementById(trackId);
+            if (!track) return;
+            const step = Math.max(260, Math.round(track.clientWidth * 0.72));
+            if (dir > 0 && track.scrollLeft + track.clientWidth >= track.scrollWidth - 16) {
+                track.scrollTo({ left: 0, behavior: 'smooth' });
+            } else if (dir < 0 && track.scrollLeft <= 12) {
+                track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+            } else {
+                track.scrollBy({ left: dir * step, behavior: 'smooth' });
+            }
+        }
+
+        function rotateShowcaseOrder() {
+            state.showcaseRotSeed += 1;
+            if (HERO_SLIDES.length > 1) {
+                nextHeroSlide();
+            }
+            renderCategoryShowcase();
+            showToast('Productos rotados ordenadamente por categoría');
+        }
+
+        function updateShowcaseAutoplayUI() {
+            const btn = document.getElementById('showcase-autoplay-btn');
+            const pill = document.getElementById('showcase-rotate-pill');
+            if (btn) {
+                btn.textContent = state.showcaseAutoRotate ? '⏸ Pausar Rotación' : '▶ Reanudar Rotación';
+            }
+            if (pill) {
+                pill.textContent = state.showcaseAutoRotate ? '🔄 Rotación Automática' : '⏸ Rotación Pausada';
+            }
+        }
+
+        function toggleShowcaseAutoplay() {
+            state.showcaseAutoRotate = !state.showcaseAutoRotate;
+            updateShowcaseAutoplayUI();
+            startShowcaseAutoplay();
+        }
+
+        function startShowcaseAutoplay() {
+            clearInterval(state.showcaseTimer);
+            if (!state.showcaseAutoRotate) return;
+            const ms = Math.max(3, Number(SLIDER_SETTINGS.intervalSec || 5)) * 1000;
+            state.showcaseTimer = setInterval(() => {
+                if (state.showcasePaused || !state.showcaseAutoRotate) return;
+                document.querySelectorAll('.showcase-slider-track').forEach((track) => {
+                    if (track.scrollWidth > track.clientWidth + 16) {
+                        scrollShowcaseTrack(track.id, 1);
+                    }
+                });
+            }, ms);
+        }
 
         // ==========================================
         // REELS 9:16

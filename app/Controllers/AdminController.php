@@ -749,12 +749,33 @@ class AdminController extends Controller {
 
     // ==================== HERO SLIDER PRINCIPAL ====================
     public function sliders(): void {
+        try {
+            Database::ensureSchemaUpgrades((new Database())->getConnection());
+        } catch (Throwable $ignored) {
+        }
         $this->renderAdmin('admin/sliders/index', 'sliders', 'Hero Slider Principal', [
             'slides'     => $this->contenidoModel->getSlides(),
-            'productos'  => $this->productoModel->getProductos(),
-            'categorias' => $this->taxonomyModel->getCategorias(),
-            'tecnologias'=> $this->taxonomyModel->getTecnologias(),
+            'productos'  => $this->productoModel->getProductos(['estado' => 'activo']),
+            'categorias' => $this->taxonomyModel->getCategorias(true),
+            'tecnologias'=> $this->taxonomyModel->getTecnologias(true),
         ]);
+    }
+
+    public function slider_config_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            try {
+                $this->configModel->updateInicioSliderConfig([
+                    'hero_modo'                => $_POST['hero_modo'] ?? 'hibrido',
+                    'hero_rotar_orden'         => !empty($_POST['hero_rotar_orden']),
+                    'hero_intervalo_seg'       => $_POST['hero_intervalo_seg'] ?? 5,
+                    'inicio_sliders_categoria' => !empty($_POST['inicio_sliders_categoria']),
+                ]);
+                setFlash('success', 'Configuración de rotación del inicio y carruseles actualizada.');
+            } catch (PDOException $e) {
+                setFlash('error', $this->formatDbError($e, 'Error al guardar configuración del slider'));
+            }
+        }
+        $this->redirect('?c=Admin&a=sliders');
     }
 
     public function slider_save(): void {

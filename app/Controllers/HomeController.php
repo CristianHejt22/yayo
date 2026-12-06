@@ -110,6 +110,10 @@ class HomeController extends Controller {
             'reels'       => $reels,
             'reelFilters' => $reelFilters,
             'heroSlides'  => $heroSlides,
+            'sizeGuide'   => [
+                'botines' => $tallesBotines,
+                'ropa'    => $tallesRopa,
+            ],
         ];
 
         $sharedProductId = (int)($_GET['producto'] ?? ($_GET['p'] ?? ($_GET['id'] ?? 0)));

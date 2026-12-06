@@ -6,6 +6,9 @@ $specsArr  = $isEdit ? (json_decode($producto['specs_json'] ?: '[]', true) ?: []
 $descPct   = (float)($config['descuento_transferencia_pct'] ?? 15);
 $cuotasN   = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
 $currTipo  = $producto['tipo'] ?? 'botines';
+
+$guideBotines = array_values(array_filter($guiasTalles ?? [], static fn($g) => ($g['tipo'] ?? '') === 'botines'));
+$guideRopa    = array_values(array_filter($guiasTalles ?? [], static fn($g) => ($g['tipo'] ?? '') === 'ropa'));
 ?>
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -283,8 +286,17 @@ $currTipo  = $producto['tipo'] ?? 'botines';
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1.5">Seleccioná Talles a Crear</label>
-                    <div id="init-sizes-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <label class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            Seleccioná Talles a Crear <span id="init-sizes-source-badge" class="text-emeraldDeal font-semibold">(desde Guía de Talles)</span>
+                        </label>
+                        <a href="?c=Admin&a=ayuda#talles" target="_blank" class="text-[10px] text-amberBright hover:underline">✎ Editar Guía de Talles</a>
+                    </div>
+                    <div id="init-sizes-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+                    <div class="flex items-center gap-2 mt-2.5">
+                        <input type="text" id="init-custom-size-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomInitSize();}" placeholder="Otro talle rápido (ej: 37, 46, Único)..." class="flex-1 max-w-xs bg-pureBlack border border-pantherBorder rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emeraldDeal">
+                        <button type="button" onclick="addCustomInitSize()" class="px-3 py-1.5 rounded-xl bg-pureBlack border border-emeraldDeal/40 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal text-[11px] font-bold transition">+ Agregar talle</button>
+                    </div>
                 </div>
             </div>
         <?php else: ?>
@@ -388,9 +400,33 @@ $currTipo  = $producto['tipo'] ?? 'botines';
         botines: ['FG ELITE', 'HOT', 'CARBONO', 'CUERO K', 'SINTÉTICO AG', 'FUTSAL IC', 'NUEVO', 'EDICIÓN LIMITADA'],
         ropa: ['ROPA PRO', 'HOT', 'COMPRESIÓN', '2-EN-1', 'TÉRMICO', 'DRI-FIT', 'EDICIÓN LIMITADA']
     };
-    const SIZE_PRESETS = {
-        botines: ['38', '39', '40', '41', '42', '43', '44', '45'],
-        ropa: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Único']
+    const FALLBACK_SIZE_GUIDE = {
+        botines: [
+            { col1: '38', col2: '6.5', col3: '39', col4: '24.5 cm' },
+            { col1: '39', col2: '7', col3: '40', col4: '25.0 cm' },
+            { col1: '40', col2: '8', col3: '41', col4: '26.0 cm' },
+            { col1: '41', col2: '8.5', col3: '42', col4: '26.5 cm' },
+            { col1: '42', col2: '9.5', col3: '43', col4: '27.5 cm' },
+            { col1: '43', col2: '10', col3: '44', col4: '28.0 cm' },
+            { col1: '44', col2: '11', col3: '45', col4: '29.0 cm' },
+            { col1: '45', col2: '11.5', col3: '46', col4: '29.5 cm' },
+        ],
+        ropa: [
+            { col1: 'XS', col2: '86-91 cm', col3: '70-75 cm', col4: '67 cm' },
+            { col1: 'S', col2: '92-97 cm', col3: '76-81 cm', col4: '69 cm' },
+            { col1: 'M', col2: '98-103 cm', col3: '82-87 cm', col4: '71 cm' },
+            { col1: 'L', col2: '104-110 cm', col3: '88-94 cm', col4: '74 cm' },
+            { col1: 'XL', col2: '111-118 cm', col3: '95-102 cm', col4: '76 cm' },
+            { col1: 'XXL', col2: '119-126 cm', col3: '103-110 cm', col4: '79 cm' },
+        ]
+    };
+    const DB_SIZE_GUIDE = {
+        botines: <?= json_encode($guideBotines, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
+        ropa: <?= json_encode($guideRopa, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
+    };
+    const SIZE_GUIDE_MAP = {
+        botines: (DB_SIZE_GUIDE.botines && DB_SIZE_GUIDE.botines.length) ? DB_SIZE_GUIDE.botines : FALLBACK_SIZE_GUIDE.botines,
+        ropa: (DB_SIZE_GUIDE.ropa && DB_SIZE_GUIDE.ropa.length) ? DB_SIZE_GUIDE.ropa : FALLBACK_SIZE_GUIDE.ropa,
     };
 
     function updatePricePreview() {
@@ -451,15 +487,53 @@ $currTipo  = $producto['tipo'] ?? 'botines';
         }
     }
 
+    function buildInitSizePill(label, eqSub, tooltip, checked = false) {
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `
+            <label title="${esc(tooltip)}" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-emeraldDeal cursor-pointer text-xs font-bold text-zinc-200 transition">
+                <span class="inline-flex items-center gap-1.5">
+                    <input type="checkbox" name="init_talles[]" value="${esc(label)}" ${checked ? 'checked' : ''} class="init-size-cb accent-[#10B981]">
+                    <span>${esc(label)}</span>
+                </span>
+                ${eqSub ? `<span class="text-[9px] font-normal text-zinc-400 truncate max-w-full">${esc(eqSub)}</span>` : ''}
+            </label>`;
+    }
+
     function renderInitSizesGrid(tipo) {
         const grid = document.getElementById('init-sizes-grid');
         if (!grid) return;
-        const sizes = SIZE_PRESETS[tipo] || SIZE_PRESETS.botines;
-        grid.innerHTML = sizes.map(s => `
-            <label class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-emeraldDeal cursor-pointer text-xs font-bold text-zinc-200">
-                <input type="checkbox" name="init_talles[]" value="${s}" class="init-size-cb accent-[#10B981]">
-                <span>${s}</span>
-            </label>`).join('');
+        const rows = [...(SIZE_GUIDE_MAP[tipo] || SIZE_GUIDE_MAP.botines)];
+        if (tipo === 'ropa' && !rows.some(r => String(r.col1 || '').trim().toLowerCase() === 'único' || String(r.col1 || '').trim().toLowerCase() === 'unico')) {
+            rows.push({ col1: 'Único', col2: 'Ajustable', col3: 'Ajustable', col4: 'Estándar' });
+        }
+        const badge = document.getElementById('init-sizes-source-badge');
+        if (badge) {
+            badge.textContent = `(${rows.length} talles desde Guía de Talles)`;
+        }
+        grid.innerHTML = rows.map(r => {
+            const label = String(r.col1 || '').trim();
+            if (!label) return '';
+            const eqParts = tipo === 'ropa'
+                ? [`Pecho: ${r.col2 || '-'}`, `Cintura: ${r.col3 || '-'}`, `Largo: ${r.col4 || '-'}`]
+                : [`US: ${r.col2 || '-'}`, `EUR: ${r.col3 || '-'}`, `Medida: ${r.col4 || '-'}`];
+            return buildInitSizePill(label, r.col4 || '', `${label} · ${eqParts.join(' · ')}`, false);
+        }).join('');
+    }
+
+    function addCustomInitSize() {
+        const inp = document.getElementById('init-custom-size-input');
+        const grid = document.getElementById('init-sizes-grid');
+        if (!inp || !grid) return;
+        const val = inp.value.trim();
+        if (!val) return;
+        const existing = Array.from(grid.querySelectorAll('.init-size-cb')).find(cb => cb.value.toLowerCase() === val.toLowerCase());
+        if (existing) {
+            existing.checked = true;
+            inp.value = '';
+            return;
+        }
+        grid.insertAdjacentHTML('beforeend', buildInitSizePill(val, 'Extra', `Talle personalizado: ${val}`, true));
+        inp.value = '';
     }
 
     function toggleAllInitSizes(checked) {

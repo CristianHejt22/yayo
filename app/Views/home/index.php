@@ -752,6 +752,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                         </div>
                     </div>
                     <div id="modal-size-options" class="flex flex-wrap gap-2"></div>
+                    <p id="modal-size-equivalence" class="hidden text-[11px] text-amberBright/90 mt-1.5"></p>
                 </div>
 
                 <div class="space-y-2">
@@ -1375,8 +1376,14 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         const ALL_TAGS = (BOOT.allTags && BOOT.allTags.length) ? BOOT.allTags : [...new Set(PRODUCTS.flatMap(p => p.tags || []))];
 
         const maxProdPrice = PRODUCTS.length ? Math.max(300000, ...PRODUCTS.map(p => Number(p.listPrice || 0))) : 300000;
-        const SHOE_SIZES = [...new Set(['38','39','40','41','42','43','44','45', ...PRODUCTS.filter(p => p.type === 'botines').flatMap(p => p.sizes || [])])];
-        const CLOTH_SIZES = [...new Set(['S','M','L','XL','XXL','Único', ...PRODUCTS.filter(p => p.type === 'ropa').flatMap(p => p.sizes || [])])];
+        const GUIDE_SHOE_SIZES = ((BOOT.sizeGuide && BOOT.sizeGuide.botines && BOOT.sizeGuide.botines.length)
+            ? BOOT.sizeGuide.botines.map(r => String(r.col1 || '').trim()).filter(Boolean)
+            : ['38','39','40','41','42','43','44','45']);
+        const GUIDE_CLOTH_SIZES = ((BOOT.sizeGuide && BOOT.sizeGuide.ropa && BOOT.sizeGuide.ropa.length)
+            ? BOOT.sizeGuide.ropa.map(r => String(r.col1 || '').trim()).filter(Boolean)
+            : ['S','M','L','XL','XXL']);
+        const SHOE_SIZES = [...new Set([...GUIDE_SHOE_SIZES, ...PRODUCTS.filter(p => p.type === 'botines').flatMap(p => p.sizes || [])])];
+        const CLOTH_SIZES = [...new Set([...GUIDE_CLOTH_SIZES, 'Único', ...PRODUCTS.filter(p => p.type === 'ropa').flatMap(p => p.sizes || [])])];
 
         let state = {
             desktopCols: 4,
@@ -2142,6 +2149,21 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 const disabled = (p.variants && p.variants.length && (!sv || sv.stock <= 0));
                 return `<button ${disabled ? 'disabled' : ''} onclick="state.modalSize='${s}'; renderModalSizes();" class="min-w-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border ${state.modalSize === s ? 'bg-amberGold text-pureBlack border-amberGold' : 'bg-pureBlack text-zinc-200 border-pantherBorder'} ${disabled ? 'opacity-35 line-through cursor-not-allowed' : ''}">${s}</button>`;
             }).join('');
+
+            const eqEl = document.getElementById('modal-size-equivalence');
+            if (eqEl) {
+                const guideList = (BOOT.sizeGuide && BOOT.sizeGuide[p.type]) ? BOOT.sizeGuide[p.type] : [];
+                const matchRow = guideList.find(r => String(r.col1 || '').trim().toLowerCase() === String(state.modalSize || '').trim().toLowerCase());
+                if (matchRow) {
+                    eqEl.textContent = p.type === 'ropa'
+                        ? `📏 Talle ${matchRow.col1}: Pecho ${matchRow.col2} · Cintura ${matchRow.col3} · Largo ${matchRow.col4}`
+                        : `📏 Talle ${matchRow.col1} AR · US ${matchRow.col2} · EUR ${matchRow.col3} · ${matchRow.col4}`;
+                    eqEl.classList.remove('hidden');
+                } else {
+                    eqEl.classList.add('hidden');
+                    eqEl.textContent = '';
+                }
+            }
         }
         function changeModalQty(d) { state.modalQty = Math.max(1, Math.min(10, state.modalQty + d)); document.getElementById('modal-qty').textContent = state.modalQty; }
 

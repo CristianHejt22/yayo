@@ -302,13 +302,20 @@ class ContenidoModel {
     }
 
     public function createGuiaTalle(array $data): bool {
+        $tipo = ($data['tipo'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines';
+        $ord = (int)($data['orden'] ?? 0);
+        if ($ord <= 0) {
+            $maxStmt = $this->db->prepare('SELECT COALESCE(MAX(orden), 0) FROM guias_talles WHERE tipo = :t');
+            $maxStmt->execute([':t' => $tipo]);
+            $ord = ((int)$maxStmt->fetchColumn()) + 1;
+        }
         return $this->db->prepare('INSERT INTO guias_talles (tipo, col1, col2, col3, col4, orden) VALUES (:t, :c1, :c2, :c3, :c4, :ord)')->execute([
-            ':t'   => ($data['tipo'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines',
+            ':t'   => $tipo,
             ':c1'  => trim($data['col1']),
             ':c2'  => trim($data['col2']),
             ':c3'  => trim($data['col3']),
             ':c4'  => trim($data['col4']),
-            ':ord' => (int)($data['orden'] ?? 0),
+            ':ord' => $ord,
         ]);
     }
 

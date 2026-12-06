@@ -195,6 +195,7 @@ class AdminController extends Controller {
             'categorias'      => $this->taxonomyModel->getCategorias(),
             'tecnologias'     => $this->taxonomyModel->getTecnologias(),
             'colores'         => $this->taxonomyModel->getColores(true),
+            'guiasTalles'     => $this->contenidoModel->getGuiasTalles(null),
             'selectedTechIds' => [],
             'imagenes'        => [],
             'variantes'       => [],
@@ -238,6 +239,7 @@ class AdminController extends Controller {
             'categorias'      => $this->taxonomyModel->getCategorias(),
             'tecnologias'     => $this->taxonomyModel->getTecnologias(),
             'colores'         => $this->taxonomyModel->getColores(true),
+            'guiasTalles'     => $this->contenidoModel->getGuiasTalles(null),
             'selectedTechIds' => $this->productoModel->getTecnologiaIds($id),
             'imagenes'        => $this->productoModel->getImagenes($id),
             'variantes'       => $this->varianteModel->getVariantesByProducto($id),
@@ -511,10 +513,11 @@ class AdminController extends Controller {
         }
 
         $this->renderAdmin('admin/variantes/index', 'productos', 'Variantes & Stock', [
-            'producto'  => $producto,
-            'variantes' => $this->varianteModel->getVariantesByProducto($producto_id),
-            'colores'   => $this->taxonomyModel->getColores(true),
-            'imagenes'  => $this->productoModel->getImagenes($producto_id),
+            'producto'    => $producto,
+            'variantes'   => $this->varianteModel->getVariantesByProducto($producto_id),
+            'colores'     => $this->taxonomyModel->getColores(true),
+            'imagenes'    => $this->productoModel->getImagenes($producto_id),
+            'guiasTalles' => $this->contenidoModel->getGuiasTalles($producto['tipo'] ?? null),
         ]);
     }
 
@@ -1006,12 +1009,16 @@ class AdminController extends Controller {
             $id = (int)($_POST['id'] ?? 0);
             $data = [
                 'tipo'  => $_POST['tipo'] ?? 'botines',
-                'col1'  => $_POST['col1'] ?? '',
-                'col2'  => $_POST['col2'] ?? '',
-                'col3'  => $_POST['col3'] ?? '',
-                'col4'  => $_POST['col4'] ?? '',
+                'col1'  => trim((string)($_POST['col1'] ?? '')),
+                'col2'  => trim((string)($_POST['col2'] ?? '')),
+                'col3'  => trim((string)($_POST['col3'] ?? '')),
+                'col4'  => trim((string)($_POST['col4'] ?? '')),
                 'orden' => $_POST['orden'] ?? 0,
             ];
+            if ($data['col1'] === '' || $data['col4'] === '') {
+                setFlash('error', 'Completá al menos el talle principal y la medida (cm/largo).');
+                $this->redirect('?c=Admin&a=ayuda#talles');
+            }
             if ($id > 0) {
                 $this->contenidoModel->updateGuiaTalle($id, $data);
                 setFlash('success', 'Fila actualizada en la Guía de Talles.');

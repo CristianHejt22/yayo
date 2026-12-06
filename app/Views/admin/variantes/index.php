@@ -1,7 +1,33 @@
 <?php
-$suggestedSizes = ($producto['tipo'] ?? 'botines') === 'ropa'
+$isRopa = ($producto['tipo'] ?? 'botines') === 'ropa';
+$defaultSizes = $isRopa
     ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Único']
     : ['38', '39', '40', '41', '42', '43', '44', '45'];
+
+$suggestedSizes = [];
+$sizeInfoMap = [];
+foreach (($guiasTalles ?? []) as $gt) {
+    $sz = trim((string)($gt['col1'] ?? ''));
+    if ($sz === '') continue;
+    if (!in_array($sz, $suggestedSizes, true)) {
+        $suggestedSizes[] = $sz;
+    }
+    $sizeInfoMap[$sz] = $isRopa
+        ? "Pecho {$gt['col2']} · Cintura {$gt['col3']} · Largo {$gt['col4']}"
+        : "US {$gt['col2']} · EUR {$gt['col3']} · {$gt['col4']}";
+}
+if (empty($suggestedSizes)) {
+    $suggestedSizes = $defaultSizes;
+} elseif ($isRopa && !in_array('Único', $suggestedSizes, true)) {
+    $suggestedSizes[] = 'Único';
+}
+foreach ($variantes as $exVar) {
+    $exSz = trim((string)($exVar['talle'] ?? ''));
+    if ($exSz !== '' && !in_array($exSz, $suggestedSizes, true)) {
+        $suggestedSizes[] = $exSz;
+    }
+}
+
 $totalUnits = 0;
 foreach ($variantes as $v) {
     $totalUnits += max(0, (int)$v['stock']);
@@ -212,7 +238,7 @@ foreach (($imagenes ?? []) as $im) {
 
                 <div class="grid grid-cols-4 gap-1.5">
                     <?php foreach ($suggestedSizes as $s): ?>
-                        <label class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-pureBlack border border-pantherBorder hover:border-emeraldDeal text-xs font-bold text-zinc-200 cursor-pointer">
+                        <label title="<?= e($sizeInfoMap[$s] ?? ('Talle ' . $s)) ?>" class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-pureBlack border border-pantherBorder hover:border-emeraldDeal text-xs font-bold text-zinc-200 cursor-pointer">
                             <input type="checkbox" name="talles_lote[]" value="<?= e($s) ?>" class="batch-size-cb accent-[#10B981]">
                             <span><?= e($s) ?></span>
                         </label>
@@ -281,9 +307,13 @@ foreach (($imagenes ?? []) as $im) {
                     </div>
                 </div>
 
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[10px] text-zinc-400 uppercase font-bold">Talles rápidos (Guía Oficial)</span>
+                    <a href="?c=Admin&a=ayuda#talles" target="_blank" class="text-[10px] text-amberBright hover:underline">✎ Editar Guía</a>
+                </div>
                 <div class="flex flex-wrap gap-1.5">
                     <?php foreach ($suggestedSizes as $s): ?>
-                        <button type="button" onclick="document.getElementById('var-talle').value='<?= e($s) ?>'" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300"><?= e($s) ?></button>
+                        <button type="button" title="<?= e($sizeInfoMap[$s] ?? ('Talle ' . $s)) ?>" onclick="document.getElementById('var-talle').value='<?= e($s) ?>'" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300"><?= e($s) ?></button>
                     <?php endforeach; ?>
                 </div>
 

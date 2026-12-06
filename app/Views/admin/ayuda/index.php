@@ -1,3 +1,13 @@
+<?php
+$maxOrdBotines = 0;
+foreach ($tallesBotines as $tb) {
+    $maxOrdBotines = max($maxOrdBotines, (int)($tb['orden'] ?? 0));
+}
+$maxOrdRopa = 0;
+foreach ($tallesRopa as $tr) {
+    $maxOrdRopa = max($maxOrdRopa, (int)($tr['orden'] ?? 0));
+}
+?>
 <div class="space-y-8">
     <?php if (empty($tallesBotines) || empty($tallesRopa) || empty($faqs)): ?>
         <div class="bg-amberGold/10 border border-amberGold/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -16,9 +26,12 @@
 
     <!-- 1. GUÍA DE TALLES DUAL -->
     <section id="talles" class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-5">
-        <div class="border-b border-pantherBorder pb-3">
-            <h2 class="font-brand font-bold italic text-xl text-amberBright uppercase">Guía de Talles Oficial (Botines & Ropa)</h2>
-            <p class="text-xs text-zinc-400">Alimenta las tablas del Modal Dual de Guía de Talles en la tienda.</p>
+        <div class="border-b border-pantherBorder pb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="font-brand font-bold italic text-xl text-amberBright uppercase">Guía de Talles Oficial (Botines & Ropa)</h2>
+                <p class="text-xs text-zinc-400">Alimenta la tienda y también aparece automáticamente al crear nuevos productos y variantes.</p>
+            </div>
+            <a href="?c=Admin&a=producto_create" class="px-3.5 py-1.5 rounded-full bg-pureBlack border border-amberGold/40 hover:bg-amberGold hover:text-pureBlack text-amberBright text-[11px] font-bold uppercase transition">+ Crear Producto →</a>
         </div>
 
         <div class="flex items-center justify-between gap-2">
@@ -40,7 +53,7 @@
                 <div><label id="gt-l2" class="block text-[10px] uppercase text-zinc-400 mb-1">Col 2 (US)</label><input type="text" name="col2" id="gt-col2" required placeholder="8" class="w-full h-9 bg-pantherCard border border-pantherBorder rounded-xl px-2.5 text-xs text-white focus:outline-none focus:border-amberGold"></div>
                 <div><label id="gt-l3" class="block text-[10px] uppercase text-zinc-400 mb-1">Col 3 (EUR)</label><input type="text" name="col3" id="gt-col3" required placeholder="41" class="w-full h-9 bg-pantherCard border border-pantherBorder rounded-xl px-2.5 text-xs text-white focus:outline-none focus:border-amberGold"></div>
                 <div><label id="gt-l4" class="block text-[10px] uppercase text-zinc-400 mb-1">Col 4 (CM)</label><input type="text" name="col4" id="gt-col4" required placeholder="26.0 cm" class="w-full h-9 bg-pantherCard border border-pantherBorder rounded-xl px-2.5 text-xs text-white focus:outline-none focus:border-amberGold"></div>
-                <div><label class="block text-[10px] uppercase text-zinc-400 mb-1">Orden</label><input type="number" name="orden" id="gt-orden" value="0" class="w-full h-9 bg-pantherCard border border-pantherBorder rounded-xl px-2.5 text-xs text-white focus:outline-none focus:border-amberGold"></div>
+                <div><label class="block text-[10px] uppercase text-zinc-400 mb-1">Orden</label><input type="number" name="orden" id="gt-orden" value="<?= $maxOrdBotines + 1 ?>" class="w-full h-9 bg-pantherCard border border-pantherBorder rounded-xl px-2.5 text-xs text-white focus:outline-none focus:border-amberGold"></div>
             </div>
             <div class="flex justify-end gap-2">
                 <button type="submit" id="gt-submit-btn" class="px-5 py-2 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase transition">+ Agregar / Guardar</button>
@@ -171,6 +184,11 @@
 </div>
 
 <script>
+    const NEXT_TALLE_ORDEN = {
+        botines: <?= (int)($maxOrdBotines + 1) ?>,
+        ropa: <?= (int)($maxOrdRopa + 1) ?>
+    };
+
     function syncGuiaTallePlaceholders(tipo) {
         const isRopa = tipo === 'ropa';
         document.getElementById('gt-l1').textContent = isRopa ? 'Col 1 (Talle)' : 'Col 1 (AR)';
@@ -181,6 +199,9 @@
         document.getElementById('gt-col2').placeholder = isRopa ? '98-103 cm' : '8';
         document.getElementById('gt-col3').placeholder = isRopa ? '82-87 cm' : '41';
         document.getElementById('gt-col4').placeholder = isRopa ? '71 cm' : '26.0 cm';
+        if (Number(document.getElementById('gt-id').value || 0) === 0) {
+            document.getElementById('gt-orden').value = isRopa ? NEXT_TALLE_ORDEN.ropa : NEXT_TALLE_ORDEN.botines;
+        }
     }
 
     function editGuiaTalle(row) {
@@ -207,7 +228,7 @@
         document.getElementById('gt-col2').value = '';
         document.getElementById('gt-col3').value = '';
         document.getElementById('gt-col4').value = '';
-        document.getElementById('gt-orden').value = '0';
+        document.getElementById('gt-orden').value = NEXT_TALLE_ORDEN.botines;
         document.getElementById('gt-mode-label').textContent = 'Agregar fila a Guía de Talles';
         document.getElementById('gt-submit-btn').textContent = '+ Agregar / Guardar';
         document.getElementById('gt-cancel-btn').classList.add('hidden');

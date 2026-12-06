@@ -20,7 +20,7 @@
     <?php endif; ?>
 </form>
 
-<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
     <!-- Tabla de Clientes -->
     <div class="xl:col-span-8 bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
@@ -82,7 +82,7 @@
         <input type="hidden" name="id" id="cli-id" value="0">
         <div class="flex items-center justify-between border-b border-pantherBorder pb-2">
             <h3 id="cli-form-title" class="font-brand font-bold italic text-lg text-amberBright uppercase">Nuevo Cliente</h3>
-            <button type="button" id="cli-cancel-btn" onclick="openNewClienteForm()" class="hidden text-xs text-zinc-400 hover:text-white">Cancelar</button>
+            <button type="button" id="cli-cancel-btn" onclick="openNewClienteForm()" class="text-xs text-zinc-400 hover:text-white">Limpiar</button>
         </div>
 
         <div>
@@ -114,7 +114,7 @@
             </div>
             <div>
                 <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Localidad / Prov.</label>
-                <input type="text" name="localidad" id="cli-loc" placeholder="CABA / GBA / Córdoba" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:border-amberGold">
+                <input type="text" name="localidad" id="cli-loc" placeholder="Bahía Blanca / GBA" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:border-amberGold">
             </div>
         </div>
 

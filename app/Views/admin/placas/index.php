@@ -182,10 +182,10 @@ $studioBoot = [
             <div>
                 <div class="flex items-center justify-between mb-1">
                     <label class="text-[10px] font-bold uppercase text-zinc-400">Texto botón CTA</label>
-                    <div class="flex gap-1">
-                        <button type="button" onclick="setQuickCta('PEDÍ EL TUYO AHORA')" class="text-[9px] text-amberGold hover:underline">Estándar</button>
-                        <button type="button" onclick="setQuickCta('ENVÍOS HOY EN BAHÍA BLANCA')" class="text-[9px] text-amberGold hover:underline">Bahía Blanca</button>
-                        <button type="button" onclick="setQuickCta('ÚLTIMOS TALLES · CONSULTÁ')" class="text-[9px] text-amberGold hover:underline">Urgencia</button>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setQuickCta('PEDÍ EL TUYO AHORA')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold">Estándar</button>
+                        <button type="button" onclick="setQuickCta('ENVÍOS HOY EN BAHÍA BLANCA')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold">Bahía Blanca</button>
+                        <button type="button" onclick="setQuickCta('ÚLTIMOS TALLES · CONSULTÁ')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold">Urgencia</button>
                     </div>
                 </div>
                 <input type="text" id="admin-plaque-cta" value="PEDÍ EL TUYO AHORA" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amberGold">

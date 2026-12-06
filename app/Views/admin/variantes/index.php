@@ -35,7 +35,7 @@ foreach (($imagenes ?? []) as $im) {
     </div>
 </div>
 
-<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
     <!-- Lista de Variantes con Edición Rápida Masiva -->
     <div class="xl:col-span-7 bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden flex flex-col">
         <form action="?c=Admin&a=variante_bulk_update" method="POST">
@@ -85,7 +85,7 @@ foreach (($imagenes ?? []) as $im) {
                                     </div>
                                 </td>
                                 <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
-                                    <button type="button" onclick='editVariant(<?= json_encode($v, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="px-2 py-1 rounded-lg bg-amberGold/15 text-amberBright font-bold hover:bg-amberGold hover:text-pureBlack">Editar</button>
+                                    <button type="button" onclick='editVariant(<?= json_encode($v, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="px-2 py-1 rounded-lg bg-amberGold/15 text-amberBright font-bold hover:bg-amberGold hover:text-pureBlack">Editar</button>
                                     <a href="?c=Admin&a=variante_delete&id=<?= $vid ?>&producto_id=<?= (int)$producto['id'] ?>" onclick="return confirm('¿Eliminar esta variante?');" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-400 font-bold hover:bg-red-500 hover:text-white">✕</a>
                                 </td>
                             </tr>
@@ -296,14 +296,15 @@ foreach (($imagenes ?? []) as $im) {
     }
 
     function syncVarColorSelect(sel) {
-        const opt = sel.options[sel.selectedIndex];
+        const opt = (sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex] : null;
         const customBox = document.getElementById('custom-color-fields');
-        if (!sel.value) {
-            customBox.classList.remove('hidden');
+        if (!sel.value || !opt) {
+            if (customBox) customBox.classList.remove('hidden');
         } else {
-            customBox.classList.add('hidden');
+            if (customBox) customBox.classList.add('hidden');
             document.getElementById('var-color-nombre').value = opt.dataset.nombre || '';
-            document.getElementById('var-color-hex').value = opt.dataset.hex || '#111115';
+            const norm = (window.BagColorDetector ? BagColorDetector.normalizeHexInput(opt.dataset.hex) : '') || '#111115';
+            document.getElementById('var-color-hex').value = norm.toLowerCase();
         }
     }
 
@@ -314,20 +315,22 @@ foreach (($imagenes ?? []) as $im) {
         document.getElementById('var-talle').value = v.talle;
         document.getElementById('var-stock').value = v.stock;
         document.getElementById('var-sku').value = v.sku || '';
+        const normHex = (window.BagColorDetector ? BagColorDetector.normalizeHexInput(v.color_hex) : '') || '#111115';
         const colSel = document.getElementById('var-color-id');
         if (colSel) {
-            if (v.color_id) {
-                colSel.value = v.color_id;
+            const hasOption = v.color_id && Array.from(colSel.options).some(o => String(o.value) === String(v.color_id));
+            if (hasOption) {
+                colSel.value = String(v.color_id);
                 syncVarColorSelect(colSel);
             } else {
                 colSel.value = '';
                 syncVarColorSelect(colSel);
-                document.getElementById('var-color-nombre').value = v.color_nombre;
-                document.getElementById('var-color-hex').value = v.color_hex;
+                document.getElementById('var-color-nombre').value = v.color_nombre || 'Negro';
+                document.getElementById('var-color-hex').value = normHex.toLowerCase();
             }
         } else {
-            document.getElementById('var-color-nombre').value = v.color_nombre;
-            document.getElementById('var-color-hex').value = v.color_hex;
+            document.getElementById('var-color-nombre').value = v.color_nombre || 'Negro';
+            document.getElementById('var-color-hex').value = normHex.toLowerCase();
         }
         document.getElementById('var-form-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -339,6 +342,11 @@ foreach (($imagenes ?? []) as $im) {
         document.getElementById('var-talle').value = '';
         document.getElementById('var-stock').value = '10';
         document.getElementById('var-sku').value = '';
+        const colSel = document.getElementById('var-color-id');
+        if (colSel && colSel.options.length) {
+            colSel.selectedIndex = 0;
+            syncVarColorSelect(colSel);
+        }
     }
 
     const VAR_COLOR_IMAGES = <?= json_encode($prodImages, JSON_UNESCAPED_SLASHES) ?>;

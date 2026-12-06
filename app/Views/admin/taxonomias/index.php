@@ -69,7 +69,7 @@
                                 <td class="px-3 py-2.5 text-zinc-400"><?= (int)$c['total_productos'] ?></td>
                                 <td class="px-3 py-2.5"><?= !empty($c['activo']) ? '<span class="text-emeraldDeal font-bold">Activa</span>' : '<span class="text-zinc-500">Oculta</span>' ?></td>
                                 <td class="px-3 py-2.5 text-right space-x-1.5">
-                                    <button type="button" onclick='editCat(<?= json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="px-2.5 py-1 rounded-lg bg-amberGold/15 text-amberBright font-bold">Editar</button>
+                                    <button type="button" onclick='editCat(<?= json_encode($c, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="px-2.5 py-1 rounded-lg bg-amberGold/15 text-amberBright font-bold">Editar</button>
                                     <a href="?c=Admin&a=categoria_delete&id=<?= (int)$c['id'] ?>" onclick="return confirm('¿Eliminar categoría?');" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 font-bold">✕</a>
                                 </td>
                             </tr>
@@ -83,7 +83,7 @@
     </section>
 
     <!-- 2. COLORES Y TECNOLOGÍAS -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <!-- Colores -->
         <section id="colores" class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 sm:p-6 space-y-4">
             <div class="border-b border-pantherBorder pb-3">
@@ -93,11 +93,15 @@
 
             <form action="?c=Admin&a=color_save" method="POST" class="bg-pureBlack border border-pantherBorder rounded-2xl p-4 space-y-3">
                 <input type="hidden" name="id" id="col-id" value="0">
+                <div class="flex items-center justify-between border-b border-pantherBorder pb-2">
+                    <h3 id="col-form-title" class="text-xs font-bold uppercase tracking-wider text-amberGold">Nuevo Color</h3>
+                    <button type="button" onclick="resetColorForm()" class="text-[11px] text-zinc-400 hover:text-white">Limpiar</button>
+                </div>
                 <div class="grid grid-cols-3 gap-2">
-                    <input type="text" name="nombre" id="col-nombre" required placeholder="Ej: Negro, Dorado..." class="col-span-2 bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
+                    <input type="text" name="nombre" id="col-nombre" required placeholder="Ej: Negro, Dorado..." class="col-span-2 bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amberGold">
                     <div class="flex items-center gap-1.5 bg-pantherCard border border-pantherBorder rounded-xl px-2">
-                        <input type="color" id="col-picker" value="#F5A623" oninput="document.getElementById('col-hex').value=this.value.toUpperCase()" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
-                        <input type="text" name="hex_color" id="col-hex" value="#F5A623" oninput="document.getElementById('col-picker').value=this.value" class="w-full bg-transparent text-[11px] font-mono text-white focus:outline-none">
+                        <input type="color" id="col-picker" value="#f5a623" oninput="document.getElementById('col-hex').value=this.value.toUpperCase(); document.getElementById('col-hex').classList.remove('border-red-500');" class="w-7 h-7 bg-transparent border-0 cursor-pointer shrink-0">
+                        <input type="text" name="hex_color" id="col-hex" value="#F5A623" oninput="syncTaxHexField(false)" onblur="syncTaxHexField(true)" class="w-full bg-transparent text-[11px] font-mono text-white focus:outline-none rounded">
                     </div>
                 </div>
 
@@ -114,12 +118,12 @@
                         </div>
                     </div>
                     <div class="flex gap-1.5">
-                        <input type="url" id="tax-color-url" placeholder="O pegá URL de foto del producto..." class="flex-1 bg-pureBlack border border-pantherBorder rounded-lg px-2.5 py-1.5 text-[11px] text-white">
+                        <input type="text" id="tax-color-url" onkeydown="if(event.key==='Enter'){event.preventDefault();loadTaxColorUrl();}" placeholder="O pegá URL de foto del producto..." class="flex-1 bg-pureBlack border border-pantherBorder rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-amberGold">
                         <button type="button" onclick="loadTaxColorUrl()" class="px-3 py-1.5 rounded-lg bg-amberGold/15 border border-amberGold/40 text-amberBright font-bold text-[10px]">Analizar</button>
                     </div>
                     <div id="tax-palette-swatches" class="flex flex-wrap gap-1.5"></div>
                     <div id="tax-canvas-wrap" class="hidden space-y-1">
-                        <p class="text-[10px] text-zinc-400">Hacé clic en cualquier punto de la foto para tomar su color exacto:</p>
+                        <p class="text-[10px] text-zinc-400">Hacé clic sobre el producto en la foto para tomar su color exacto:</p>
                         <canvas id="tax-color-canvas" width="240" height="120" class="w-full max-w-[260px] rounded-xl border border-pantherBorder cursor-crosshair bg-pureBlack"></canvas>
                     </div>
                 </div>
@@ -141,8 +145,8 @@
                             <span class="font-semibold text-white"><?= e($col['nombre']) ?></span>
                             <span class="font-mono text-[10px] text-zinc-500"><?= e($col['hex_color']) ?></span>
                         </div>
-                        <div class="space-x-1.5">
-                            <button type="button" onclick='editColor(<?= json_encode($col, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="px-2 py-1 rounded bg-amberGold/15 text-amberBright font-bold">Editar</button>
+                        <div class="space-x-1.5 whitespace-nowrap">
+                            <button type="button" onclick='editColor(<?= json_encode($col, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="px-2 py-1 rounded bg-amberGold/15 text-amberBright font-bold">Editar</button>
                             <a href="?c=Admin&a=color_delete&id=<?= (int)$col['id'] ?>" onclick="return confirm('¿Eliminar color?');" class="px-2 py-1 rounded bg-red-500/15 text-red-400 font-bold">✕</a>
                         </div>
                     </div>
@@ -161,6 +165,10 @@
 
             <form action="?c=Admin&a=tecnologia_save" method="POST" class="bg-pureBlack border border-pantherBorder rounded-2xl p-4 space-y-3">
                 <input type="hidden" name="id" id="tech-id" value="0">
+                <div class="flex items-center justify-between border-b border-pantherBorder pb-2">
+                    <h3 id="tech-form-title" class="text-xs font-bold uppercase tracking-wider text-amberGold">Nueva Tecnología</h3>
+                    <button type="button" onclick="resetTechForm()" class="text-[11px] text-zinc-400 hover:text-white">Limpiar</button>
+                </div>
                 <div class="flex gap-2">
                     <input type="text" name="nombre" id="tech-nombre" required placeholder="Ej: Velocidad Extrema" class="flex-1 bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
                     <input type="number" name="orden" id="tech-orden" value="0" placeholder="Ord." class="w-16 bg-pantherCard border border-pantherBorder rounded-xl px-2 py-2 text-xs text-white">
@@ -175,8 +183,8 @@
                 <?php if (!empty($tecnologias)): foreach ($tecnologias as $t): ?>
                     <div class="py-2.5 flex items-center justify-between text-xs">
                         <span class="font-semibold text-white"><?= e($t['nombre']) ?></span>
-                        <div class="space-x-1.5">
-                            <button type="button" onclick='editTech(<?= json_encode($t, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="px-2 py-1 rounded bg-amberGold/15 text-amberBright font-bold">Editar</button>
+                        <div class="space-x-1.5 whitespace-nowrap">
+                            <button type="button" onclick='editTech(<?= json_encode($t, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="px-2 py-1 rounded bg-amberGold/15 text-amberBright font-bold">Editar</button>
                             <a href="?c=Admin&a=tecnologia_delete&id=<?= (int)$t['id'] ?>" onclick="return confirm('¿Eliminar tecnología?');" class="px-2 py-1 rounded bg-red-500/15 text-red-400 font-bold">✕</a>
                         </div>
                     </div>
@@ -208,25 +216,52 @@
         document.getElementById('cat-orden').value = 0;
         document.getElementById('cat-activo').checked = true;
     }
+    function syncTaxHexField(normalizeText) {
+        if (window.BagColorDetector) {
+            BagColorDetector.syncHexControls(document.getElementById('col-hex'), document.getElementById('col-picker'), normalizeText);
+        }
+    }
     function editColor(col) {
+        const normHex = (window.BagColorDetector ? BagColorDetector.normalizeHexInput(col.hex_color) : '') || '#F5A623';
+        document.getElementById('col-form-title').textContent = 'Editar Color #' + col.id;
         document.getElementById('col-id').value = col.id;
-        document.getElementById('col-nombre').value = col.nombre;
-        document.getElementById('col-hex').value = col.hex_color;
-        document.getElementById('col-picker').value = col.hex_color;
-        document.getElementById('col-orden').value = col.orden;
+        document.getElementById('col-nombre').value = col.nombre || '';
+        document.getElementById('col-hex').value = normHex;
+        document.getElementById('col-picker').value = normHex.toLowerCase();
+        document.getElementById('col-orden').value = col.orden ?? 0;
         document.getElementById('col-activo').checked = Number(col.activo) === 1;
+        document.getElementById('col-form-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function resetColorForm() {
+        document.getElementById('col-form-title').textContent = 'Nuevo Color';
+        document.getElementById('col-id').value = '0';
+        document.getElementById('col-nombre').value = '';
+        document.getElementById('col-hex').value = '#F5A623';
+        document.getElementById('col-picker').value = '#f5a623';
+        document.getElementById('col-orden').value = '0';
+        document.getElementById('col-activo').checked = true;
     }
     function editTech(t) {
+        document.getElementById('tech-form-title').textContent = 'Editar Tecnología #' + t.id;
         document.getElementById('tech-id').value = t.id;
-        document.getElementById('tech-nombre').value = t.nombre;
-        document.getElementById('tech-orden').value = t.orden;
+        document.getElementById('tech-nombre').value = t.nombre || '';
+        document.getElementById('tech-orden').value = t.orden ?? 0;
         document.getElementById('tech-activo').checked = Number(t.activo) === 1;
+        document.getElementById('tech-form-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function resetTechForm() {
+        document.getElementById('tech-form-title').textContent = 'Nueva Tecnología';
+        document.getElementById('tech-id').value = '0';
+        document.getElementById('tech-nombre').value = '';
+        document.getElementById('tech-orden').value = '0';
+        document.getElementById('tech-activo').checked = true;
     }
 
     function applyTaxDetectedColor(col) {
         if (!col || !col.hex) return;
-        document.getElementById('col-hex').value = col.hex;
-        document.getElementById('col-picker').value = col.hex;
+        const norm = (window.BagColorDetector ? BagColorDetector.normalizeHexInput(col.hex) : col.hex) || '#F5A623';
+        document.getElementById('col-hex').value = norm;
+        document.getElementById('col-picker').value = norm.toLowerCase();
         if (col.nameEs) document.getElementById('col-nombre').value = col.nameEs;
     }
 

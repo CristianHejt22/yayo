@@ -99,14 +99,17 @@
         const { h, s, l } = rgbToHsl(r, g, b);
         if (l <= 13) return 'Negro';
         if ((l >= 91 && s <= 22) || l >= 96) return 'Blanco';
-        if (s <= 13) {
+        if (s <= 14) {
             if (l < 34) return 'Gris Oscuro';
-            if (l < 68) return 'Gris';
+            if (l < 62) return 'Gris';
+            if (l < 80) return 'Gris Claro';
             return 'Plateado';
         }
         if (h < 12 || h >= 342) {
             if (l < 30) return 'Bordó';
+            if (l < 44) return 'Rojo Oscuro';
             if (l > 70) return 'Rosa';
+            if (l >= 58 && s >= 70) return 'Rojo Coral';
             return 'Rojo';
         }
         if (h < 34) {
@@ -288,7 +291,7 @@
 
             const picked = [];
             for (const cand of sorted) {
-                if (picked.every((p) => colorDistance(p, cand) >= 44)) {
+                if (picked.every((p) => colorDistance(p, cand) >= 54)) {
                     picked.push(buildColorInfo(cand.r, cand.g, cand.b, {
                         pct: totalWeight > 0 ? Math.max(1, Math.round((cand.score / totalWeight) * 100)) : 0,
                     }));
@@ -312,9 +315,11 @@
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             ctx.clearRect(0, 0, w, h);
 
-            // Fondo sutil tipo estudio para distinguir blancos/negros
-            ctx.fillStyle = '#0D0D12';
-            ctx.fillRect(0, 0, w, h);
+            // Fondo tablero sutil en CSS para evitar muestrear fondo vacío en PNG transparentes
+            canvas.style.backgroundImage = 'linear-gradient(45deg, #111116 25%, transparent 25%), linear-gradient(-45deg, #111116 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #111116 75%), linear-gradient(-45deg, transparent 75%, #111116 75%)';
+            canvas.style.backgroundSize = '14px 14px';
+            canvas.style.backgroundPosition = '0 0, 0 7px, 7px -7px, -7px 0px';
+            canvas.style.backgroundColor = '#07070A';
 
             const iw = img.naturalWidth || img.width || 1;
             const ih = img.naturalHeight || img.height || 1;
@@ -383,12 +388,39 @@
         return bestDist <= maxDistance ? best : null;
     }
 
+    function normalizeHexInput(raw) {
+        let v = String(raw || '').trim();
+        if (!v) return '';
+        if (!v.startsWith('#')) v = '#' + v;
+        if (/^#[0-9a-fA-F]{3}$/.test(v)) {
+            v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+        }
+        return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : '';
+    }
+
+    function syncHexControls(textEl, pickerEl, normalizeText = false) {
+        if (!textEl || !pickerEl) return;
+        const valid = normalizeHexInput(textEl.value);
+        if (valid) {
+            pickerEl.value = valid.toLowerCase();
+            textEl.classList.remove('border-red-500');
+            if (normalizeText) textEl.value = valid;
+        } else if (textEl.value.trim() !== '') {
+            textEl.classList.add('border-red-500');
+        } else {
+            textEl.classList.remove('border-red-500');
+        }
+    }
+
     function renderPaletteButtons(containerEl, palette, onPick) {
         if (!containerEl) return;
         if (!palette || !palette.length) {
             containerEl.innerHTML = '<span class="text-[10px] text-zinc-500">Sin colores detectados aún.</span>';
             return;
         }
+        const nameCounts = new Map();
+        palette.forEach((c) => nameCounts.set(c.nameEs, (nameCounts.get(c.nameEs) || 0) + 1));
+
         containerEl.innerHTML = '';
         palette.forEach((col) => {
             const btn = document.createElement('button');
@@ -399,7 +431,7 @@
             dot.className = 'w-3.5 h-3.5 rounded-full border border-white/25 shrink-0';
             dot.style.backgroundColor = col.hex;
             const lbl = document.createElement('span');
-            lbl.textContent = col.nameEs;
+            lbl.textContent = (nameCounts.get(col.nameEs) > 1) ? `${col.nameEs} · ${col.hex}` : col.nameEs;
             btn.appendChild(dot);
             btn.appendChild(lbl);
             btn.addEventListener('click', () => {
@@ -415,6 +447,8 @@
         hexToRgb,
         hexToRgba,
         getContrastText,
+        normalizeHexInput,
+        syncHexControls,
         classifyColorNameEs,
         extractPalette,
         drawPickerCanvas,

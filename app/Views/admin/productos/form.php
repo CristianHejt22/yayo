@@ -544,6 +544,12 @@ $currTipo  = $producto['tipo'] ?? 'botines';
         renderInitSizesGrid(tipo);
     }
 
+    let initColorDebounce = null;
+    function isCompleteImageSource(src) {
+        const s = String(src || '').trim();
+        return /^https?:\/\/[^\/\s]+\.[^\/\s]+/i.test(s) || /^(data:image\/|uploads\/|public\/)/i.test(s);
+    }
+
     function previewMainImgUrl(val) {
         const img = document.getElementById('main-img-preview');
         const empty = document.getElementById('main-img-empty');
@@ -553,8 +559,13 @@ $currTipo  = $producto['tipo'] ?? 'botines';
         img.classList.toggle('hidden', !clean);
         if (empty) empty.classList.toggle('hidden', !!clean);
         lbl.textContent = clean || 'Sin imagen asignada aún';
-        if (clean && document.getElementById('init-detected-swatches')) {
-            detectInitColorFromMain();
+        if (initColorDebounce) clearTimeout(initColorDebounce);
+        if (document.getElementById('init-detected-swatches')) {
+            if (!clean) {
+                document.getElementById('init-detected-swatches').innerHTML = '';
+            } else if (isCompleteImageSource(clean)) {
+                initColorDebounce = setTimeout(() => detectInitColorFromMain(), 450);
+            }
         }
     }
 

@@ -403,10 +403,10 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
 
                 <div id="hero-slide-content" class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-11 min-h-[420px] sm:min-h-[480px]"></div>
 
-                <button id="hero-prev-btn" onclick="prevHeroSlide()" aria-label="Anterior" class="hidden sm:flex absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-pureBlack/75 backdrop-blur-md border border-pantherBorder hover:border-amberGold hover:bg-amberGold hover:text-pureBlack text-white items-center justify-center transition">
+                <button id="hero-prev-btn" onclick="prevHeroSlide()" aria-label="Anterior" class="hidden absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-pureBlack/75 backdrop-blur-md border border-pantherBorder hover:border-amberGold hover:bg-amberGold hover:text-pureBlack text-white items-center justify-center transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
-                <button id="hero-next-btn" onclick="nextHeroSlide()" aria-label="Siguiente" class="hidden sm:flex absolute right-3 lg:right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-pureBlack/75 backdrop-blur-md border border-pantherBorder hover:border-amberGold hover:bg-amberGold hover:text-pureBlack text-white items-center justify-center transition">
+                <button id="hero-next-btn" onclick="nextHeroSlide()" aria-label="Siguiente" class="hidden absolute right-3 lg:right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-pureBlack/75 backdrop-blur-md border border-pantherBorder hover:border-amberGold hover:bg-amberGold hover:text-pureBlack text-white items-center justify-center transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
 
@@ -1348,7 +1348,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=4"></script>
+    <script src="public/assets/js/social-plaque.js?v=5"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -1501,9 +1501,12 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             const tabsBar = document.getElementById('hero-tabs-bar');
 
             if (!HERO_SLIDES.length) {
+                prevBtn.classList.remove('sm:flex');
+                nextBtn.classList.remove('sm:flex');
                 prevBtn.classList.add('hidden');
                 nextBtn.classList.add('hidden');
                 tabsBar.classList.add('hidden');
+                box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-11 min-h-[420px] sm:min-h-[480px]';
                 box.innerHTML = `
                     <div class="lg:col-span-7 space-y-4 hero-fade">
                         <span class="inline-block px-3 py-1 rounded-full bg-amberGold/15 border border-amberGold/50 text-amberBright text-[10px] font-bold uppercase tracking-[0.2em]">TIENDA OFICIAL</span>
@@ -1520,6 +1523,15 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 return;
             }
 
+            if (HERO_SLIDES.length > 1) {
+                prevBtn.classList.add('sm:flex');
+                nextBtn.classList.add('sm:flex');
+                box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:px-14 sm:py-8 lg:px-16 lg:py-11 min-h-[420px] sm:min-h-[480px]';
+            } else {
+                prevBtn.classList.remove('sm:flex');
+                nextBtn.classList.remove('sm:flex');
+                box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-11 min-h-[420px] sm:min-h-[480px]';
+            }
             tabsBar.classList.remove('hidden');
             const s = HERO_SLIDES[state.heroSlideIdx] || HERO_SLIDES[0];
             const p = PRODUCTS.find(x => x.id === s.productId);

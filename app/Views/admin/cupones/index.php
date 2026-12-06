@@ -1,4 +1,4 @@
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     <div class="lg:col-span-7 bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden">
         <div class="px-5 py-4 border-b border-pantherBorder">
             <h2 class="font-brand font-bold italic text-xl text-white uppercase">Cupones Promocionales (<?= count($cupones) ?>)</h2>
@@ -24,8 +24,8 @@
                             <td class="px-4 py-3 font-display font-bold text-emeraldDeal">-<?= number_format((float)$cup['porcentaje_descuento'], 0) ?>%</td>
                             <td class="px-4 py-3 text-zinc-300"><?= (int)$cup['usos_actuales'] ?> / <?= $cup['usos_maximos'] !== null ? (int)$cup['usos_maximos'] : '∞' ?></td>
                             <td class="px-4 py-3"><?= !empty($cup['activo']) ? '<span class="text-emeraldDeal font-bold">Activo</span>' : '<span class="text-zinc-500">Inactivo</span>' ?></td>
-                            <td class="px-4 py-3 text-right space-x-1">
-                                <button type="button" onclick='editCupon(<?= json_encode($cup, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="px-2.5 py-1 rounded bg-amberGold/15 text-amberBright font-bold">Editar</button>
+                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                                <button type="button" onclick='editCupon(<?= json_encode($cup, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="px-2.5 py-1 rounded bg-amberGold/15 text-amberBright font-bold">Editar</button>
                                 <a href="?c=Admin&a=cupon_delete&id=<?= (int)$cup['id'] ?>" onclick="return confirm('¿Eliminar cupón?');" class="px-2.5 py-1 rounded bg-red-500/15 text-red-400 font-bold">✕</a>
                             </td>
                         </tr>
@@ -69,7 +69,7 @@
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Expira</label>
-                    <input type="date" name="fecha_expiracion" id="cup-exp" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-2 py-2 text-xs text-white">
+                    <input type="date" name="fecha_expiracion" id="cup-exp" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-2 py-2 text-xs text-white [color-scheme:dark]">
                 </div>
             </div>
             <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer"><input type="checkbox" name="activo" id="cup-act" value="1" checked class="accent-[#F5A623]"> Cupón Activo</label>
@@ -94,6 +94,11 @@
         document.getElementById('cup-title').textContent = 'Nuevo Cupón';
         document.getElementById('cup-id').value = 0;
         document.getElementById('cup-cod').value = '';
+        document.getElementById('cup-pct').value = '10';
         document.getElementById('cup-desc').value = '';
+        document.getElementById('cup-min').value = '0';
+        document.getElementById('cup-max').value = '';
+        document.getElementById('cup-exp').value = '';
+        document.getElementById('cup-act').checked = true;
     }
 </script>

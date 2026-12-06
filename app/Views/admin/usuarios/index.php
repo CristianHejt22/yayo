@@ -1,4 +1,4 @@
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     <div class="lg:col-span-7 bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden">
         <div class="px-5 py-4 border-b border-pantherBorder">
             <h2 class="font-brand font-bold italic text-xl text-white uppercase">Administradores (<?= count($usuarios) ?>)</h2>
@@ -22,7 +22,7 @@
                             </td>
                             <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-amberGold/15 text-amberBright text-[10px] font-bold uppercase"><?= e($u['rol']) ?></span></td>
                             <td class="px-4 py-3"><?= !empty($u['activo']) ? '<span class="text-emeraldDeal font-bold">Activo</span>' : '<span class="text-red-400">Inactivo</span>' ?></td>
-                            <td class="px-4 py-3 text-right space-x-1">
+                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                                 <button type="button" onclick='editUser(<?= json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="px-2.5 py-1 rounded bg-amberGold/15 text-amberBright font-bold">Editar</button>
                                 <?php if ((int)$u['id'] !== (int)($_SESSION['admin_user']['id'] ?? 0)): ?>
                                     <a href="?c=Admin&a=usuario_delete&id=<?= (int)$u['id'] ?>" onclick="return confirm('¿Eliminar administrador?');" class="px-2.5 py-1 rounded bg-red-500/15 text-red-400 font-bold">✕</a>

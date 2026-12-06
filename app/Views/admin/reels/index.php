@@ -1,4 +1,4 @@
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     <!-- Grilla 9:16 de Reels -->
     <div class="lg:col-span-8 space-y-4">
         <div class="bg-pantherCard border border-pantherBorder rounded-2xl p-5 flex items-center justify-between">
@@ -120,7 +120,7 @@
                             </div>
                         </div>
                     </div>
-                    <input type="text" name="video_url" id="rl-vidurl" placeholder="O pegar URL directa MP4/WebM (opcional)" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
+                    <input type="text" name="video_url" id="rl-vidurl" placeholder="URL directa MP4/WebM (opcional)" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white">
                 </div>
 
                 <div>

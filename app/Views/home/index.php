@@ -863,8 +863,10 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     </div>
 
                     <div class="flex flex-wrap gap-1.5" id="store-plaque-themes">
+                        <button type="button" data-theme="neon" onclick="selectStorePlaqueTheme('neon')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">💎 Turquesa &amp; Fucsia</button>
                         <button type="button" data-theme="obsidian" onclick="selectStorePlaqueTheme('obsidian')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🖤 Obsidian Oro</button>
                         <button type="button" data-theme="bahia" onclick="selectStorePlaqueTheme('bahia')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">⚡ Bahía Azul</button>
+                        <button type="button" data-theme="emerald" onclick="selectStorePlaqueTheme('emerald')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🌿 Esmeralda Pro</button>
                         <button type="button" data-theme="flash" onclick="selectStorePlaqueTheme('flash')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🔥 Flash</button>
                         <button type="button" data-theme="clean" onclick="selectStorePlaqueTheme('clean')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🤍 Blanco Pro</button>
                     </div>
@@ -881,7 +883,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     </div>
 
                     <div class="bg-pureBlack border border-pantherBorder rounded-2xl p-3 flex items-center justify-center min-h-[280px]">
-                        <canvas id="store-plaque-canvas" class="max-w-full max-h-[52vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10"></canvas>
+                        <canvas id="store-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full max-h-[52vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10 object-contain"></canvas>
                     </div>
                 </div>
 
@@ -1412,7 +1414,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=10"></script>
+    <script src="public/assets/js/social-plaque.js?v=11"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -1465,7 +1467,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             reelFilter: 'Todos', activeReelIdx: 0, reelPlaying: true, reelSpeed: 1, reelMuted: false, reelSelectedSize: '', reelTimer: null, reelProgress: 0, lastTapTime: 0, touchStartY: 0,
             activeProduct: null, modalColor: null, modalSize: null, modalQty: 1, modalImgIdx: 0, touchZoomed: false,
             cardSelectedColor: {},
-            shareProductId: null, shareTheme: 'obsidian', shareSelectedColor: '',
+            shareProductId: null, shareTheme: 'neon', shareSelectedColor: '',
             payMethod: CFG.mpActivo ? 'mp' : 'transfer', mpInstallments: CFG.cuotas || 6, mpSubTab: 'card', receiptFile: null, lastOrderInfo: null
         };
 
@@ -2710,7 +2712,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function openShareModal(pid) {
             state.shareProductId = pid;
             state.shareFormat = state.shareFormat || 'story';
-            state.shareTheme = state.shareTheme || 'obsidian';
+            state.shareTheme = state.shareTheme || 'neon';
             state.shareFit = state.shareFit || 'contain';
             const p = PRODUCTS.find(x => x.id === pid);
             const prefColor = state.cardSelectedColor[pid] || ((p && p.colors && p.colors[0]) || '');
@@ -2805,6 +2807,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     : 'bg-pureBlack text-zinc-300 border-pantherBorder hover:border-amberGold'}`;
             });
             const preset = window.PantherPlaqueEngine ? (PantherPlaqueEngine.PRESETS[fmt] || PantherPlaqueEngine.PRESETS.story) : { width: 1080, height: 1920 };
+            const canvasEl = document.getElementById('store-plaque-canvas');
+            if (canvasEl) canvasEl.style.aspectRatio = `${preset.width} / ${preset.height}`;
             document.getElementById('store-plaque-dims').textContent = `${preset.width} × ${preset.height} px`;
             if (doRender) renderStorePlaque();
         }
@@ -2825,15 +2829,16 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 cfg: CFG,
                 colorsMap: COLORS_MAP,
                 formatKey: state.shareFormat || 'story',
-                themeKey: state.shareTheme || 'obsidian',
+                themeKey: state.shareTheme || 'neon',
                 selectedColor: state.shareSelectedColor || '',
                 imageUrl: state.shareImageUrl || '',
                 fitMode: state.shareFit || 'contain',
+                bgMode: 'auto',
                 zoom: 1,
                 showLogo: true,
-                watermarkLogo: true,
+                watermarkLogo: false,
                 showPrice: true,
-                showSpecs: true,
+                showSpecs: false,
                 showLocationBadge: true,
             }).catch(() => {
                 showToast('No se pudo generar la placa para este producto.');
@@ -2844,7 +2849,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             if (!window.PantherPlaqueEngine) return;
             await (state.shareRenderPromise || Promise.resolve());
             const { p } = getSharePayload();
-            const quality = mimeType === 'image/jpeg' ? 0.88 : 1.0;
+            const quality = mimeType === 'image/jpeg' ? 0.94 : 1.0;
             await PantherPlaqueEngine.downloadPlaque(document.getElementById('store-plaque-canvas'), p, state.shareFormat || 'story', mimeType, quality);
             showToast(mimeType === 'image/jpeg' ? 'Placa JPG liviana descargada' : 'Placa PNG HD descargada');
         }

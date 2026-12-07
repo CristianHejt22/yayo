@@ -117,29 +117,41 @@ $studioBoot = [
             </div>
 
             <!-- Temas visuales -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="admin-plaque-themes">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="admin-plaque-themes">
+                <button type="button" data-theme="neon" onclick="selectAdminTheme('neon')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">💎 Turquesa &amp; Fucsia</button>
                 <button type="button" data-theme="obsidian" onclick="selectAdminTheme('obsidian')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🖤 Obsidian Oro</button>
-                <button type="button" data-theme="bahia" onclick="selectAdminTheme('bahia')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">⚡ Bahía Azul</button>
+                <button type="button" data-theme="bahia" onclick="selectAdminTheme('bahia')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">⚡ Bahía Eléctrico</button>
+                <button type="button" data-theme="emerald" onclick="selectAdminTheme('emerald')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🌿 Esmeralda Pro</button>
                 <button type="button" data-theme="flash" onclick="selectAdminTheme('flash')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🔥 Oferta Flash</button>
-                <button type="button" data-theme="clean" onclick="selectAdminTheme('clean')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🤍 Blanco Pro</button>
+                <button type="button" data-theme="clean" onclick="selectAdminTheme('clean')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🤍 Editorial Blanco</button>
             </div>
 
             <!-- Selector & Autodetección de Color desde la Foto -->
-            <div class="mt-3 p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2">
+            <div class="mt-3 p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🎨 Color de la imagen (Auto / Manual)</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🎨 Acentos &amp; Destellos de Luz</span>
                     <div class="flex items-center gap-1.5">
                         <span id="admin-plaque-color-badge" class="hidden text-[10px] font-mono text-zinc-200 px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder"></span>
                         <button type="button" id="admin-plaque-color-reset" onclick="resetAdminCustomColor()" class="hidden text-[10px] font-bold text-zinc-400 hover:text-amberBright">↺ Usar tema</button>
                     </div>
                 </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="applyPlaqueDualPreset('#00F0D4', '#FF2E8B', 'Turquesa &amp; Fucsia')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-cyan-400 text-[10px] font-bold text-cyan-300">Turquesa + Fucsia</button>
+                    <button type="button" onclick="applyPlaqueDualPreset('#F5A623', '#EF4444', 'Oro &amp; Carmesí')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright">Oro + Rojo</button>
+                    <button type="button" onclick="applyPlaqueDualPreset('#38BDF8', '#A855F7', 'Cian &amp; Violeta')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-sky-400 text-[10px] font-bold text-sky-300">Cian + Violeta</button>
+                    <button type="button" onclick="applyPlaqueDualPreset('#10B981', '#06B6D4', 'Esmeralda &amp; Cian')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-emerald-400 text-[10px] font-bold text-emerald-300">Verde + Cian</button>
+                </div>
                 <div id="admin-plaque-detected-colors" class="flex flex-wrap gap-1.5"></div>
                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
                     <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder cursor-pointer text-[10px] text-zinc-200">
-                        <input type="color" id="admin-plaque-color-input" value="#F5A623" oninput="applyPlaqueCustomColor(this.value, 'Personalizado')" class="w-4 h-4 bg-transparent border-0 cursor-pointer p-0">
-                        <span>Elegir tono</span>
+                        <input type="color" id="admin-plaque-color-input" value="#00F0D4" oninput="applyPlaqueCustomColor(this.value, 'Principal')" class="w-4 h-4 bg-transparent border-0 cursor-pointer p-0">
+                        <span>Haz Izq / CTA</span>
                     </label>
-                    <button type="button" onclick="togglePlaquePixelPicker()" class="px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">🖌️ Picar pixel en foto</button>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder cursor-pointer text-[10px] text-zinc-200">
+                        <input type="color" id="admin-plaque-secondary-input" value="#FF2E8B" oninput="applyPlaqueSecondaryColor(this.value)" class="w-4 h-4 bg-transparent border-0 cursor-pointer p-0">
+                        <span>Haz Der</span>
+                    </label>
+                    <button type="button" onclick="togglePlaquePixelPicker()" class="px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">🖌️ Picar foto</button>
                     <button type="button" id="admin-plaque-eyedropper-btn" onclick="pickPlaqueColorScreen()" class="hidden px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">💉 Cuentagotas</button>
                 </div>
                 <div id="admin-plaque-picker-wrap" class="hidden pt-1 space-y-1">
@@ -149,44 +161,113 @@ $studioBoot = [
             </div>
         </div>
 
-        <!-- Encaje de imagen y opciones visuales -->
+        <!-- Estudio de Imagen: Limpieza de Fondo, Rotación & Posición -->
         <div class="p-3.5 rounded-2xl bg-pureBlack border border-pantherBorder space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amberGold">✨ Fondo &amp; Recorte de Imagen</span>
+                <div class="flex flex-wrap gap-1 bg-pantherCard p-1 rounded-xl border border-pantherBorder">
+                    <button type="button" data-bgmode="auto" onclick="setAdminBgMode('auto')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">Auto</button>
+                    <button type="button" data-bgmode="cutout" onclick="setAdminBgMode('cutout')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">✂️ Sin fondo</button>
+                    <button type="button" data-bgmode="vignette" onclick="setAdminBgMode('vignette')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">Viñeta</button>
+                    <button type="button" data-bgmode="none" onclick="setAdminBgMode('none')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">Original</button>
+                </div>
+            </div>
+
             <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Encaje de foto</span>
                 <div class="flex gap-1 bg-pantherCard p-1 rounded-xl border border-pantherBorder">
-                    <button type="button" id="fit-contain-btn" onclick="setAdminFitMode('contain')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Encajar completa</button>
+                    <button type="button" id="fit-contain-btn" onclick="setAdminFitMode('contain')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Flotante completo</button>
                     <button type="button" id="fit-cover-btn" onclick="setAdminFitMode('cover')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Cubrir marco</button>
                 </div>
             </div>
 
-            <div>
-                <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
-                    <span>Zoom imagen</span>
-                    <span id="admin-zoom-val" class="text-amberBright font-bold">100%</span>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                        <span>Escala / Zoom</span>
+                        <span id="admin-zoom-val" class="text-amberBright font-bold">100%</span>
+                    </div>
+                    <input type="range" id="admin-plaque-zoom" min="65" max="165" value="100" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
                 </div>
-                <input type="range" id="admin-plaque-zoom" min="75" max="150" value="100" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
+                <div>
+                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                        <span>Inclinación</span>
+                        <span id="admin-rot-val" class="text-amberBright font-bold">-7°</span>
+                    </div>
+                    <input type="range" id="admin-plaque-rot" min="-22" max="22" value="-7" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                        <span>Posición X</span>
+                        <span id="admin-posx-val" class="text-amberBright font-bold">0%</span>
+                    </div>
+                    <input type="range" id="admin-plaque-posx" min="-35" max="35" value="0" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                        <span>Posición Y</span>
+                        <span id="admin-posy-val" class="text-amberBright font-bold">0%</span>
+                    </div>
+                    <input type="range" id="admin-plaque-posy" min="-35" max="35" value="0" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 justify-between items-center pt-0.5">
+                <div class="flex gap-1.5">
+                    <button type="button" onclick="setAdminRotation(-8)" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold font-semibold">-8° Dinámico</button>
+                    <button type="button" onclick="setAdminRotation(0)" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-zinc-300">0° Recto</button>
+                </div>
+                <button type="button" onclick="resetAdminImageTransform()" class="text-[10px] font-bold text-zinc-400 hover:text-amberBright">↺ Restablecer encuadre</button>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
-                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
+            <!-- Precio y Promo en Tiempo Real -->
+            <div class="border-t border-pantherBorder pt-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emeraldDeal">💰 Precio, Descuento &amp; Cuotas en Vivo</span>
+                    <span id="admin-live-calc-readout" class="text-[10px] font-mono text-zinc-300"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] text-zinc-400 mb-0.5">Lista ($)</label>
+                        <input type="number" id="admin-override-price" min="0" step="100" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-zinc-400 mb-0.5">% Off Transf.</label>
+                        <input type="number" id="admin-override-pct" min="0" max="90" step="1" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-zinc-400 mb-0.5">Cuotas s/i</label>
+                        <input type="number" id="admin-override-cuotas" min="1" max="24" step="1" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-0.5">
+                        <label class="text-[10px] text-zinc-400">Etiqueta superior de promo (opcional)</label>
+                        <button type="button" onclick="setQuickPromo('⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES')" class="text-[10px] text-amberGold hover:underline">Oferta</button>
+                    </div>
+                    <input type="text" id="admin-plaque-promo" placeholder="Ej: ⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1 text-xs border-t border-pantherBorder">
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer pt-1">
                     <input type="checkbox" id="admin-opt-logo" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Logo de página</span>
+                    <span>Logo &amp; @usuario</span>
                 </label>
-                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
-                    <input type="checkbox" id="admin-opt-watermark" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Sello pantera en foto</span>
-                </label>
-                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer pt-1">
                     <input type="checkbox" id="admin-opt-price" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Precio + cuotas</span>
+                    <span>Tarjeta Precio + Cuotas</span>
                 </label>
                 <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
-                    <input type="checkbox" id="admin-opt-specs" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Especificaciones</span>
+                    <input type="checkbox" id="admin-opt-specs" onchange="renderAdminPlaque()" class="accent-[#F5A623]">
+                    <span>Colores, talles y specs</span>
                 </label>
-                <label class="col-span-2 flex items-center gap-2 text-zinc-300 cursor-pointer">
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
                     <input type="checkbox" id="admin-opt-location" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Etiqueta "📍 Bahía Blanca · Envíos todo el país"</span>
+                    <span>Bahía Blanca en pie</span>
+                </label>
+                <label class="col-span-2 flex items-center gap-2 text-zinc-400 cursor-pointer text-[11px]">
+                    <input type="checkbox" id="admin-opt-watermark" onchange="renderAdminPlaque()" class="accent-[#F5A623]">
+                    <span>Logo extra sobre esquina del calzado (no recomendado)</span>
                 </label>
             </div>
 
@@ -255,7 +336,7 @@ $studioBoot = [
             </div>
 
             <div class="w-full flex items-center justify-center bg-pureBlack border border-pantherBorder rounded-2xl p-4 min-h-[420px]">
-                <canvas id="admin-plaque-canvas" class="max-w-full max-h-[72vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10"></canvas>
+                <canvas id="admin-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full max-h-[76vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10 object-contain"></canvas>
             </div>
         </div>
 
@@ -287,18 +368,22 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=10"></script>
+<script src="public/assets/js/social-plaque.js?v=11"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const plaqueState = {
         formatKey: 'story',
-        themeKey: 'obsidian',
+        themeKey: 'neon',
         fitMode: 'contain',
+        bgMode: 'auto',
         customAccentHex: '',
+        customSecondaryHex: '',
         customAccentName: '',
         selectedColor: '',
         imageUrl: '',
         customPhotoUrl: '',
+        captionPlatform: 'instagram',
+        captionDirty: false,
         renderPromise: Promise.resolve(),
     };
 
@@ -306,6 +391,33 @@ $studioBoot = [
         const sel = document.getElementById('admin-plaque-product');
         const pid = sel ? sel.value : '';
         return (STUDIO.products || []).find(p => String(p.id) === String(pid)) || (STUDIO.products || [])[0] || null;
+    }
+
+    function getAdminPricingOverrides() {
+        const lpEl = document.getElementById('admin-override-price');
+        const pctEl = document.getElementById('admin-override-pct');
+        const cuEl = document.getElementById('admin-override-cuotas');
+        const rawLp = lpEl && lpEl.value !== '' ? Number(lpEl.value) : null;
+        const rawPct = pctEl && pctEl.value !== '' ? Number(pctEl.value) : null;
+        const rawCu = cuEl && cuEl.value !== '' ? Number(cuEl.value) : null;
+        return {
+            overrideListPrice: Number.isFinite(rawLp) && rawLp > 0 ? rawLp : null,
+            overrideTransferPct: Number.isFinite(rawPct) ? rawPct : null,
+            overrideCuotas: Number.isFinite(rawCu) && rawCu >= 1 ? rawCu : null,
+        };
+    }
+
+    function syncAdminPricingInputsFromProduct(p) {
+        const lpEl = document.getElementById('admin-override-price');
+        const pctEl = document.getElementById('admin-override-pct');
+        const cuEl = document.getElementById('admin-override-cuotas');
+        const promoEl = document.getElementById('admin-plaque-promo');
+        if (lpEl) lpEl.value = Math.round(Number(p?.listPrice || 0)) || '';
+        if (pctEl) pctEl.value = Math.round(Number(STUDIO.config.transferPct ?? 15));
+        if (cuEl) cuEl.value = Math.max(1, Math.round(Number(STUDIO.config.cuotas ?? 6)));
+        if (promoEl && !promoEl.dataset.userEdited) {
+            promoEl.value = p && p.isOffer ? '⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES' : '';
+        }
     }
 
     function getProductShareUrl(p) {
@@ -322,12 +434,30 @@ $studioBoot = [
     function updateOgPreviewCard() {
         const p = getActiveAdminProduct();
         const url = getProductShareUrl(p);
-        const pct = Math.round(Number(STUDIO.config.transferPct || 15));
-        const cuotas = Math.max(1, Number(STUDIO.config.cuotas || 6));
-        const lp = Number(p?.listPrice || 0);
-        const tr = Math.round(lp * (1 - pct / 100));
-        const cuota = Math.round(lp / cuotas);
+        const ov = getAdminPricingOverrides();
+        const pricing = (window.PantherPlaqueEngine && PantherPlaqueEngine.resolveEffectivePricing)
+            ? PantherPlaqueEngine.resolveEffectivePricing(p || {}, STUDIO.config, ov)
+            : {
+                listPrice: Number(ov.overrideListPrice || p?.listPrice || 0),
+                transferPct: Number(ov.overrideTransferPct ?? STUDIO.config.transferPct ?? 15),
+                cuotas: Math.max(1, Number(ov.overrideCuotas ?? STUDIO.config.cuotas ?? 6)),
+                transferPrice: 0,
+                cuotaVal: 0,
+            };
+        if (!pricing.transferPrice && pricing.listPrice) {
+            pricing.transferPrice = Math.round(pricing.listPrice * (1 - pricing.transferPct / 100));
+            pricing.cuotaVal = Math.round(pricing.listPrice / pricing.cuotas);
+        }
+        const pct = Math.round(pricing.transferPct);
+        const cuotas = pricing.cuotas;
+        const tr = pricing.transferPrice;
+        const cuota = pricing.cuotaVal;
         const sizes = (p?.sizes && p.sizes.length) ? p.sizes.join(', ') : 'Consultar';
+
+        const readout = document.getElementById('admin-live-calc-readout');
+        if (readout) {
+            readout.textContent = `Transf: $${tr.toLocaleString('es-AR')} · ${cuotas}x $${cuota.toLocaleString('es-AR')}`;
+        }
 
         document.getElementById('og-preview-img').src = plaqueState.imageUrl || STUDIO.fallbackLogoUrl;
         try {
@@ -488,6 +618,10 @@ $studioBoot = [
                 : 'bg-pureBlack text-zinc-200 border-pantherBorder hover:border-amberGold'}`;
         });
         const preset = PantherPlaqueEngine.PRESETS[fmt] || PantherPlaqueEngine.PRESETS.story;
+        const canvas = document.getElementById('admin-plaque-canvas');
+        if (canvas) {
+            canvas.style.aspectRatio = `${preset.width} / ${preset.height}`;
+        }
         document.getElementById('admin-preview-badge').textContent = `${preset.ratio} · ${preset.width} × ${preset.height}`;
         document.getElementById('admin-preview-hint').textContent = preset.hint;
         renderAdminPlaque();
@@ -501,6 +635,13 @@ $studioBoot = [
                 ? 'bg-amberGold text-pureBlack border-amberBright'
                 : 'bg-pureBlack text-zinc-300 border-pantherBorder hover:border-amberGold'}`;
         });
+        const activeTheme = (PantherPlaqueEngine.THEMES && PantherPlaqueEngine.THEMES[themeKey]) || null;
+        if (activeTheme && !plaqueState.customAccentHex) {
+            const pInp = document.getElementById('admin-plaque-color-input');
+            const sInp = document.getElementById('admin-plaque-secondary-input');
+            if (pInp && activeTheme.rayLeftHex) pInp.value = activeTheme.rayLeftHex;
+            if (sInp && activeTheme.rayRightHex) sInp.value = activeTheme.rayRightHex;
+        }
         renderAdminPlaque();
     }
 
@@ -513,15 +654,72 @@ $studioBoot = [
         renderAdminPlaque();
     }
 
+    function setAdminBgMode(mode) {
+        plaqueState.bgMode = mode || 'auto';
+        document.querySelectorAll('.bgmode-btn').forEach((btn) => {
+            const active = btn.dataset.bgmode === plaqueState.bgMode;
+            btn.className = `bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold transition ${active
+                ? 'bg-amberGold text-pureBlack'
+                : 'text-zinc-400 hover:text-white'}`;
+        });
+        renderAdminPlaque();
+    }
+
+    function setAdminRotation(deg) {
+        const rotEl = document.getElementById('admin-plaque-rot');
+        if (rotEl) rotEl.value = String(deg);
+        renderAdminPlaque();
+    }
+
+    function resetAdminImageTransform() {
+        const zoomEl = document.getElementById('admin-plaque-zoom');
+        const rotEl = document.getElementById('admin-plaque-rot');
+        const xEl = document.getElementById('admin-plaque-posx');
+        const yEl = document.getElementById('admin-plaque-posy');
+        const p = getActiveAdminProduct();
+        if (zoomEl) zoomEl.value = '100';
+        if (rotEl) rotEl.value = (p && p.type === 'ropa') ? '0' : '-7';
+        if (xEl) xEl.value = '0';
+        if (yEl) yEl.value = '0';
+        renderAdminPlaque();
+    }
+
+    function setQuickPromo(text) {
+        const el = document.getElementById('admin-plaque-promo');
+        if (el) {
+            el.value = text;
+            el.dataset.userEdited = '1';
+        }
+        renderAdminPlaque();
+    }
+
     function setQuickCta(text) {
         document.getElementById('admin-plaque-cta').value = text;
         renderAdminPlaque();
     }
 
-    function applyPlatformCaption(platform) {
+    function syncAdminCaption(platform) {
         const p = getActiveAdminProduct();
-        document.getElementById('admin-plaque-caption').value = PantherPlaqueEngine.buildPlatformCaption(platform, p, STUDIO.config, getProductShareUrl(p));
+        const plat = platform || plaqueState.captionPlatform || 'instagram';
+        plaqueState.captionPlatform = plat;
+        const capEl = document.getElementById('admin-plaque-caption');
+        if (capEl) {
+            capEl.value = PantherPlaqueEngine.buildPlatformCaption(plat, p, STUDIO.config, getProductShareUrl(p), getAdminPricingOverrides());
+        }
+    }
+
+    function applyPlatformCaption(platform) {
+        plaqueState.captionDirty = false;
+        syncAdminCaption(platform);
         showAdminStatus(`Texto optimizado para ${platform.toUpperCase()} listo.`);
+    }
+
+    function onAdminPricingInput() {
+        updateOgPreviewCard();
+        if (!plaqueState.captionDirty) {
+            syncAdminCaption(plaqueState.captionPlatform);
+        }
+        renderAdminPlaque();
     }
 
     function resetAdminCaption() {
@@ -531,18 +729,53 @@ $studioBoot = [
     function onAdminProductChange() {
         plaqueState.customPhotoUrl = '';
         plaqueState.imageUrl = '';
+        plaqueState.captionDirty = false;
         const customInp = document.getElementById('admin-custom-photo');
         if (customInp) customInp.value = '';
+        const promoEl = document.getElementById('admin-plaque-promo');
+        if (promoEl) delete promoEl.dataset.userEdited;
         const pInit = getActiveAdminProduct();
         plaqueState.selectedColor = (pInit && pInit.colors && pInit.colors[0]) || '';
         if (pInit && plaqueState.selectedColor && pInit.colorImages && pInit.colorImages[plaqueState.selectedColor]) {
             plaqueState.imageUrl = pInit.colorImages[plaqueState.selectedColor];
         }
+        syncAdminPricingInputsFromProduct(pInit);
+        const rotEl = document.getElementById('admin-plaque-rot');
+        if (rotEl) rotEl.value = (pInit && pInit.type === 'ropa') ? '0' : '-7';
         renderAdminProductColors();
         renderAdminGallery();
         detectPlaqueImageColors();
         updateOgPreviewCard();
-        applyPlatformCaption('instagram');
+        syncAdminCaption('instagram');
+        renderAdminPlaque();
+    }
+
+    function applyPlaqueDualPreset(leftHex, rightHex, labelName) {
+        plaqueState.customAccentHex = String(leftHex || '').toUpperCase();
+        plaqueState.customSecondaryHex = String(rightHex || '').toUpperCase();
+        plaqueState.customAccentName = labelName || `${leftHex} + ${rightHex}`;
+        const pInp = document.getElementById('admin-plaque-color-input');
+        const sInp = document.getElementById('admin-plaque-secondary-input');
+        if (pInp && plaqueState.customAccentHex) pInp.value = plaqueState.customAccentHex;
+        if (sInp && plaqueState.customSecondaryHex) sInp.value = plaqueState.customSecondaryHex;
+        const badge = document.getElementById('admin-plaque-color-badge');
+        if (badge) {
+            badge.textContent = plaqueState.customAccentName;
+            badge.classList.remove('hidden');
+        }
+        document.getElementById('admin-plaque-color-reset')?.classList.remove('hidden');
+        renderAdminPlaque();
+    }
+
+    function applyPlaqueSecondaryColor(hex) {
+        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return;
+        plaqueState.customSecondaryHex = hex.trim().toUpperCase();
+        const badge = document.getElementById('admin-plaque-color-badge');
+        if (badge) {
+            badge.textContent = `${plaqueState.customAccentName || 'Custom'} + ${plaqueState.customSecondaryHex}`;
+            badge.classList.remove('hidden');
+        }
+        document.getElementById('admin-plaque-color-reset')?.classList.remove('hidden');
         renderAdminPlaque();
     }
 
@@ -564,10 +797,11 @@ $studioBoot = [
 
     function resetAdminCustomColor() {
         plaqueState.customAccentHex = '';
+        plaqueState.customSecondaryHex = '';
         plaqueState.customAccentName = '';
         document.getElementById('admin-plaque-color-badge')?.classList.add('hidden');
         document.getElementById('admin-plaque-color-reset')?.classList.add('hidden');
-        renderAdminPlaque();
+        selectAdminTheme(plaqueState.themeKey || 'neon');
     }
 
     async function detectPlaqueImageColors() {
@@ -610,6 +844,10 @@ $studioBoot = [
 
     function getCurrentRenderOptions(formatOverride) {
         const zoomPct = Number(document.getElementById('admin-plaque-zoom').value || 100);
+        const rotDeg = Number(document.getElementById('admin-plaque-rot')?.value ?? -7);
+        const offsetX = Number(document.getElementById('admin-plaque-posx')?.value ?? 0);
+        const offsetY = Number(document.getElementById('admin-plaque-posy')?.value ?? 0);
+        const ov = getAdminPricingOverrides();
         return {
             product: getActiveAdminProduct() || {},
             cfg: STUDIO.config,
@@ -617,16 +855,25 @@ $studioBoot = [
             formatKey: formatOverride || plaqueState.formatKey,
             themeKey: plaqueState.themeKey,
             customAccentHex: plaqueState.customAccentHex,
+            customSecondaryHex: plaqueState.customSecondaryHex,
             selectedColor: plaqueState.selectedColor,
             imageUrl: plaqueState.imageUrl,
             fitMode: plaqueState.fitMode,
+            bgMode: plaqueState.bgMode,
             zoom: zoomPct / 100,
+            offsetX,
+            offsetY,
+            rotationDeg: rotDeg,
+            promoText: document.getElementById('admin-plaque-promo')?.value || '',
             ctaText: document.getElementById('admin-plaque-cta').value,
             showLogo: document.getElementById('admin-opt-logo').checked,
             watermarkLogo: document.getElementById('admin-opt-watermark').checked,
             showPrice: document.getElementById('admin-opt-price').checked,
             showSpecs: document.getElementById('admin-opt-specs').checked,
             showLocationBadge: document.getElementById('admin-opt-location').checked,
+            overrideListPrice: ov.overrideListPrice,
+            overrideTransferPct: ov.overrideTransferPct,
+            overrideCuotas: ov.overrideCuotas,
         };
     }
 
@@ -640,7 +887,17 @@ $studioBoot = [
             return Promise.resolve();
         }
         const zoomPct = Number(document.getElementById('admin-plaque-zoom').value || 100);
+        const rotDeg = Number(document.getElementById('admin-plaque-rot')?.value ?? -7);
+        const posX = Number(document.getElementById('admin-plaque-posx')?.value ?? 0);
+        const posY = Number(document.getElementById('admin-plaque-posy')?.value ?? 0);
         document.getElementById('admin-zoom-val').textContent = `${zoomPct}%`;
+        const rotLbl = document.getElementById('admin-rot-val');
+        const xLbl = document.getElementById('admin-posx-val');
+        const yLbl = document.getElementById('admin-posy-val');
+        if (rotLbl) rotLbl.textContent = `${rotDeg}°`;
+        if (xLbl) xLbl.textContent = `${posX}%`;
+        if (yLbl) yLbl.textContent = `${posY}%`;
+
         ind.classList.remove('hidden');
         plaqueState.renderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('admin-plaque-canvas'), getCurrentRenderOptions())
             .catch((err) => {
@@ -654,7 +911,7 @@ $studioBoot = [
     async function downloadAdminPlaque(mimeType = 'image/png') {
         await plaqueState.renderPromise;
         const p = getActiveAdminProduct();
-        const quality = mimeType === 'image/jpeg' ? 0.88 : 1.0;
+        const quality = mimeType === 'image/jpeg' ? 0.94 : 1.0;
         const blob = await PantherPlaqueEngine.downloadPlaque(document.getElementById('admin-plaque-canvas'), p, plaqueState.formatKey, mimeType, quality);
         const kb = Math.max(1, Math.round((blob?.size || 0) / 1024));
         showAdminStatus(`Placa descargada (${kb} KB) lista para publicar.`);
@@ -666,7 +923,7 @@ $studioBoot = [
         const offscreen = document.createElement('canvas');
         for (const fmt of ['story', 'portrait', 'post']) {
             await PantherPlaqueEngine.renderPlaque(offscreen, getCurrentRenderOptions(fmt));
-            await PantherPlaqueEngine.downloadPlaque(offscreen, p, fmt, 'image/jpeg', 0.9);
+            await PantherPlaqueEngine.downloadPlaque(offscreen, p, fmt, 'image/jpeg', 0.94);
             await new Promise((r) => setTimeout(r, 280));
         }
         showAdminStatus('Pack campaña (Historia 9:16 + Vertical 4:5 + Cuadrado 1:1) descargado.');
@@ -709,6 +966,10 @@ $studioBoot = [
         if (typeof window.EyeDropper === 'function') {
             document.getElementById('admin-plaque-eyedropper-btn')?.classList.remove('hidden');
         }
+        const capEl = document.getElementById('admin-plaque-caption');
+        if (capEl) {
+            capEl.addEventListener('input', () => { plaqueState.captionDirty = true; });
+        }
         const edCanvas = document.getElementById('admin-plaque-eyedropper-canvas');
         if (edCanvas) {
             edCanvas.addEventListener('click', (evt) => {
@@ -722,13 +983,17 @@ $studioBoot = [
         if (pInit && plaqueState.selectedColor && pInit.colorImages && pInit.colorImages[plaqueState.selectedColor]) {
             plaqueState.imageUrl = pInit.colorImages[plaqueState.selectedColor];
         }
+        syncAdminPricingInputsFromProduct(pInit);
+        const rotEl = document.getElementById('admin-plaque-rot');
+        if (rotEl) rotEl.value = (pInit && pInit.type === 'ropa') ? '0' : '-7';
         renderAdminProductColors();
         renderAdminGallery();
         detectPlaqueImageColors();
         updateOgPreviewCard();
-        document.getElementById('admin-plaque-caption').value = PantherPlaqueEngine.buildPlatformCaption('instagram', getActiveAdminProduct(), STUDIO.config, getProductShareUrl(getActiveAdminProduct()));
+        syncAdminCaption('instagram');
         setAdminFitMode('contain');
-        selectAdminTheme('obsidian');
+        setAdminBgMode('auto');
+        selectAdminTheme('neon');
         selectAdminFormat('story');
     });
 </script>

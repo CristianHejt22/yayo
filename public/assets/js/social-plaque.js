@@ -315,6 +315,74 @@
         },
     };
 
+    const CATEGORY_PRESETS = {
+        cesped: {
+            key: 'cesped',
+            label: 'CÉSPED NATURAL FG',
+            short: 'CÉSPED NATURAL',
+            icon: '⚽',
+            hex: '#F5A623',
+            hexEnd: '#EA580C',
+        },
+        papi: {
+            key: 'papi',
+            label: 'PAPI FÚTBOL · SINTÉTICO',
+            short: 'PAPI FÚTBOL',
+            icon: '🏟️',
+            hex: '#10B981',
+            hexEnd: '#059669',
+        },
+        futsal: {
+            key: 'futsal',
+            label: 'FUTSAL INDOOR',
+            short: 'FUTSAL',
+            icon: '👟',
+            hex: '#38BDF8',
+            hexEnd: '#2563EB',
+        },
+        mixto: {
+            key: 'mixto',
+            label: 'TAPÓN MIXTO SG',
+            short: 'MIXTO SG',
+            icon: '🔩',
+            hex: '#F97316',
+            hexEnd: '#DC2626',
+        },
+        mujer: {
+            key: 'mujer',
+            label: 'LÍNEA FEMENINA',
+            short: 'MUJER',
+            icon: '✨',
+            hex: '#F472B6',
+            hexEnd: '#DB2777',
+        },
+        ropa: {
+            key: 'ropa',
+            label: 'INDUMENTARIA PRO',
+            short: 'ROPA DEPORTIVA',
+            icon: '👕',
+            hex: '#A855F7',
+            hexEnd: '#7C3AED',
+        },
+        ninos: {
+            key: 'ninos',
+            label: 'LÍNEA KIDS / NIÑOS',
+            short: 'NIÑOS',
+            icon: '⚡',
+            hex: '#06B6D4',
+            hexEnd: '#0284C7',
+        },
+    };
+
+    const OFFER_COLOR_PRESETS = [
+        { hex: '#EF4444', label: 'Rojo Flash' },
+        { hex: '#FF2E8B', label: 'Fucsia Neón' },
+        { hex: '#F97316', label: 'Naranja Fuego' },
+        { hex: '#F5A623', label: 'Dorado VIP' },
+        { hex: '#10B981', label: 'Verde Promo' },
+        { hex: '#8B5CF6', label: 'Violeta Pro' },
+    ];
+
     const imageCache = new Map();
 
     function formatARS(val) {
@@ -357,6 +425,87 @@
         const rgb = hexToRgb(hex);
         if (!rgb) return fallback;
         return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+    }
+
+    function normalizeHex(hex, fallback = '#F5A623') {
+        const raw = String(hex || '').trim().replace('#', '');
+        if (!/^[0-9a-fA-F]{6}$/.test(raw)) return fallback;
+        return `#${raw.toUpperCase()}`;
+    }
+
+    function shadeHex(hex, delta) {
+        const rgb = hexToRgb(hex);
+        if (!rgb) return normalizeHex(hex);
+        const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+        const r = clamp(rgb.r + delta);
+        const g = clamp(rgb.g + delta);
+        const b = clamp(rgb.b + delta);
+        return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function contrastTextForHex(hex) {
+        const rgb = hexToRgb(hex);
+        if (!rgb) return '#FFFFFF';
+        const lum = colorLuminance(rgb);
+        return lum > 0.40 ? '#07090F' : '#FFFFFF';
+    }
+
+    function formatOfferDeadline(raw) {
+        const val = String(raw || '').trim();
+        if (!val) return '';
+        const isoMatch = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (isoMatch) {
+            return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+        }
+        return val.toUpperCase();
+    }
+
+    function resolveCategoryMeta(product, categoryKey = 'auto', customLabel = '', customColorHex = '') {
+        const requestedKey = String(categoryKey || 'auto').trim().toLowerCase();
+        let preset = CATEGORY_PRESETS[requestedKey] || null;
+
+        if (!preset || requestedKey === 'auto') {
+            const rawCat = String(product?.category || '').toLowerCase();
+            const rawType = String(product?.type || '').toLowerCase();
+            if (rawCat.includes('papi') || rawCat.includes('sint')) {
+                preset = CATEGORY_PRESETS.papi;
+            } else if (rawCat.includes('futsal') || rawCat.includes('indoor')) {
+                preset = CATEGORY_PRESETS.futsal;
+            } else if (rawCat.includes('mixto') || rawCat.includes('sg')) {
+                preset = CATEGORY_PRESETS.mixto;
+            } else if (rawCat.includes('mujer') || rawCat.includes('femen')) {
+                preset = CATEGORY_PRESETS.mujer;
+            } else if (rawCat.includes('niñ') || rawCat.includes('nin') || rawCat.includes('kid')) {
+                preset = CATEGORY_PRESETS.ninos;
+            } else if (rawType === 'ropa' || rawCat.includes('ropa') || rawCat.includes('indument')) {
+                preset = CATEGORY_PRESETS.ropa;
+            } else {
+                const fallbackLabel = String(product?.category || 'CÉSPED NATURAL').trim().toUpperCase();
+                preset = {
+                    ...CATEGORY_PRESETS.cesped,
+                    label: fallbackLabel.includes('CÉSPED') || fallbackLabel.includes('CESPED')
+                        ? 'CÉSPED NATURAL FG'
+                        : fallbackLabel,
+                };
+            }
+        }
+
+        const hasCustomHex = Boolean(hexToRgb(customColorHex));
+        const cleanHex = hasCustomHex ? normalizeHex(customColorHex, preset.hex) : preset.hex;
+        const cleanEnd = hasCustomHex ? shadeHex(cleanHex, -28) : preset.hexEnd;
+        const finalLabel = String(customLabel || '').trim()
+            ? String(customLabel).trim().toUpperCase()
+            : preset.label;
+
+        return {
+            key: preset.key,
+            label: finalLabel,
+            short: String(customLabel || '').trim() ? finalLabel : preset.short,
+            icon: preset.icon || '⚽',
+            hex: cleanHex,
+            hexEnd: cleanEnd,
+            textColor: contrastTextForHex(cleanHex),
+        };
     }
 
     function isSameOriginUrl(url) {
@@ -514,6 +663,13 @@
             ctx.shadowBlur = 18;
             ctx.shadowOffsetY = 4;
         }
+        let fillStyle = opts.bg || 'rgba(255,255,255,0.08)';
+        if (opts.bgEnd && opts.bg) {
+            const pGrad = ctx.createLinearGradient(x, y, x + w, y + height);
+            pGrad.addColorStop(0, opts.bg);
+            pGrad.addColorStop(1, opts.bgEnd);
+            fillStyle = pGrad;
+        }
         fillRoundRect(
             ctx,
             x,
@@ -521,7 +677,7 @@
             w,
             height,
             height / 2,
-            opts.bg || 'rgba(255,255,255,0.08)',
+            fillStyle,
             opts.border || 'rgba(255,255,255,0.18)',
             opts.lineWidth || 1.5
         );
@@ -609,9 +765,9 @@
     }
 
     function drawBrandHeader(ctx, logoImg, cfg, theme, x, y, maxW, scaleFactor = 1, socialUser = 'botines_altagama.ok') {
-        const logoSize = Math.round(74 * scaleFactor);
-        const titleSize = Math.round(37 * scaleFactor);
-        const subSize = Math.round(13.5 * scaleFactor);
+        const logoSize = Math.round(92 * scaleFactor);
+        const titleSize = Math.round(40 * scaleFactor);
+        const subSize = Math.round(14.5 * scaleFactor);
         const brandName = (cfg?.nombreTienda || 'BOTINES ALTA GAMA').toUpperCase();
         const words = brandName.split(/\s+/);
         const mainWord = words[0] || 'BOTINES';
@@ -621,24 +777,63 @@
         let startX = x;
 
         if (logoImg) {
-            const glow = ctx.createRadialGradient(
-                startX + logoSize / 2,
-                y + logoSize / 2,
-                logoSize * 0.08,
-                startX + logoSize / 2,
-                y + logoSize / 2,
-                logoSize * 0.72
-            );
-            glow.addColorStop(0, hexRgba(theme.accentColor, 0.34));
-            glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = glow;
+            const cx = startX + logoSize / 2;
+            const cy = y + logoSize / 2;
+            const radius = logoSize / 2;
+
+            // Resplandor ambiental exterior para despegar el escudo del fondo
+            const outerHalo = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius * 1.48);
+            outerHalo.addColorStop(0, hexRgba(theme.accentColor, theme.isLight ? 0.22 : 0.44));
+            outerHalo.addColorStop(0.55, hexRgba(theme.accentBright || '#F5A623', theme.isLight ? 0.12 : 0.22));
+            outerHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = outerHalo;
             ctx.beginPath();
-            ctx.arc(startX + logoSize / 2, y + logoSize / 2, logoSize * 0.72, 0, Math.PI * 2);
+            ctx.arc(cx, cy, radius * 1.48, 0, Math.PI * 2);
             ctx.fill();
 
+            // Medallón luminoso metálico para máximo contraste de la pantera negra
+            ctx.save();
+            ctx.shadowColor = theme.isLight ? 'rgba(15, 23, 42, 0.25)' : 'rgba(0, 0, 0, 0.72)';
+            ctx.shadowBlur = Math.round(18 * scaleFactor);
+            ctx.shadowOffsetY = Math.round(5 * scaleFactor);
+
+            const plateGrad = ctx.createRadialGradient(cx, cy - radius * 0.12, radius * 0.08, cx, cy, radius);
+            plateGrad.addColorStop(0, '#FFFDF5');
+            plateGrad.addColorStop(0.62, '#E2E8F0');
+            plateGrad.addColorStop(0.88, '#CBD5E1');
+            plateGrad.addColorStop(1, '#94A3B8');
+            ctx.fillStyle = plateGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Imagen de pantera centrada con recorte circular suave y nitidez alta
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - Math.max(3, 3.5 * scaleFactor), 0, Math.PI * 2);
+            ctx.clip();
+            const padLogo = Math.round(logoSize * 0.12);
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+            ctx.shadowBlur = Math.round(6 * scaleFactor);
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(logoImg, startX + 2, y + 2, logoSize - 4, logoSize - 4);
+            ctx.drawImage(logoImg, startX + padLogo, y + padLogo, logoSize - padLogo * 2, logoSize - padLogo * 2);
+            ctx.restore();
+
+            // Aro metálico exterior en oro / acento del tema
+            ctx.save();
+            const ringGrad = ctx.createLinearGradient(startX, y, startX + logoSize, y + logoSize);
+            ringGrad.addColorStop(0, theme.isLight ? '#0F172A' : '#FDE68A');
+            ringGrad.addColorStop(0.5, theme.accentBright || '#F5A623');
+            ringGrad.addColorStop(1, theme.accentColor || '#00F0D4');
+            ctx.strokeStyle = ringGrad;
+            ctx.lineWidth = Math.max(2.2, 2.8 * scaleFactor);
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
             startX += logoSize + Math.round(16 * scaleFactor);
         }
 
@@ -646,16 +841,16 @@
         ctx.textBaseline = 'top';
         ctx.font = `italic 700 ${titleSize}px Oswald, Impact, sans-serif`;
         ctx.fillStyle = theme.titleColor;
-        ctx.fillText(mainWord, startX, y + Math.round(4 * scaleFactor));
+        ctx.fillText(mainWord, startX, y + Math.round(logoSize * 0.11));
 
         ctx.font = `800 ${subSize}px Inter, system-ui, sans-serif`;
-        ctx.fillStyle = theme.categoryColor || theme.accentColor;
+        ctx.fillStyle = theme.isLight ? (theme.categoryColor || '#B45309') : (theme.accentBright || '#FBBF24');
         const spacedSub = subWords.split('').join(' ');
-        ctx.fillText(spacedSub, startX + 2, y + Math.round(46 * scaleFactor));
+        ctx.fillText(spacedSub, startX + 2, y + Math.round(logoSize * 0.61));
 
         if (socialUser) {
-            ctx.font = `600 ${Math.round(20 * scaleFactor)}px Inter, system-ui, sans-serif`;
-            ctx.fillStyle = theme.mutedColor;
+            ctx.font = `700 ${Math.round(20.5 * scaleFactor)}px Inter, system-ui, sans-serif`;
+            ctx.fillStyle = theme.isLight ? '#334155' : 'rgba(241, 245, 249, 0.90)';
             ctx.textAlign = 'right';
             ctx.textBaseline = 'middle';
             ctx.fillText(`@${socialUser}`, x + maxW, y + logoSize / 2);
@@ -914,7 +1109,14 @@
         return r * 2 + 4;
     }
 
-    function drawTopBadgesRows(ctx, product, pricing, theme, x, y, maxW, scale = 1, promoText = '') {
+    function drawTopBadgesRows(ctx, product, pricing, theme, x, y, maxW, scale = 1, opts = {}) {
+        const promoText = typeof opts === 'string' ? opts : (opts?.promoText || '');
+        const offerMode = typeof opts === 'object' ? opts?.offerMode : undefined;
+        const offerDeadline = typeof opts === 'object' ? (opts?.offerDeadline || '') : '';
+        const offerColorHex = typeof opts === 'object' ? (opts?.offerColorHex || '') : '';
+        const catMeta = typeof opts === 'object' ? (opts?.catMeta || null) : null;
+        const showCategoryBadge = typeof opts === 'object' ? Boolean(opts?.showCategoryBadge) : false;
+
         const pct = Math.round(pricing.transferPct);
         const rawBadges = Array.isArray(product.badges)
             ? product.badges.map((b) => String(b || '').trim().toUpperCase()).filter(Boolean)
@@ -926,41 +1128,76 @@
             || rawBadges.find((b) => b !== 'HOT' && !b.includes('🔥'))
             || (product.type === 'ropa' ? 'ROPA PRO' : 'FG ELITE');
 
-        const activeRibbon = (promoText && promoText.trim())
-            ? promoText.trim().toUpperCase()
-            : (theme.flashRibbon || (product.isOffer ? '⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES' : ''));
+        const cleanPromo = String(promoText || '').trim();
+        const cleanDeadline = formatOfferDeadline(offerDeadline);
+        const isOfferActive = offerMode === true
+            || (offerMode !== false && Boolean(product.isOffer || cleanDeadline || cleanPromo))
+            || Boolean(cleanDeadline || cleanPromo);
+
+        let activeRibbon = '';
+        if (isOfferActive) {
+            if (cleanPromo) {
+                activeRibbon = (cleanDeadline && !cleanPromo.toUpperCase().includes('TERMINA'))
+                    ? `${cleanPromo.toUpperCase()} · TERMINA EL ${cleanDeadline}`
+                    : cleanPromo.toUpperCase();
+            } else if (cleanDeadline) {
+                activeRibbon = `🔥 OFERTA · TERMINA EL ${cleanDeadline}`;
+            } else {
+                activeRibbon = theme.flashRibbon || '🔥 OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES';
+            }
+        }
 
         let curY = y;
         if (activeRibbon) {
+            const ribbonHex = hexToRgb(offerColorHex) ? normalizeHex(offerColorHex) : (theme.ribbonBg || '#EF4444');
             drawPill(ctx, activeRibbon, x, curY, {
                 fontSize: Math.round(16 * scale),
                 height: Math.round(37 * scale),
                 padX: Math.round(18 * scale),
-                bg: theme.ribbonBg || '#C81E3A',
-                border: theme.ribbonBorder || '#FB7185',
-                color: theme.ribbonText || '#FFFFFF',
-                glow: hexRgba(theme.ribbonBg || '#C81E3A', 0.35),
+                weight: 900,
+                bg: ribbonHex,
+                bgEnd: shadeHex(ribbonHex, -28),
+                border: shadeHex(ribbonHex, 45),
+                color: contrastTextForHex(ribbonHex),
+                glow: hexRgba(ribbonHex, 0.42),
                 maxWidth: maxW,
             });
-            curY += Math.round(48 * scale);
+            curY += Math.round(46 * scale);
         }
 
         let px = x;
         const pFont = Math.round(15.5 * scale);
         const pH = Math.round(36 * scale);
 
-        const w1 = drawPill(ctx, primarySpec, px, curY, {
-            fontSize: pFont,
-            height: pH,
-            padX: Math.round(16 * scale),
-            bg: theme.badgeBg,
-            border: theme.badgeBorder,
-            color: theme.badgeText,
-            maxWidth: maxW * 0.48,
-        });
-        px += w1 + Math.round(10 * scale);
+        if (showCategoryBadge && catMeta) {
+            const catPillText = `${catMeta.icon ? catMeta.icon + ' ' : ''}${catMeta.label}`;
+            const wCat = drawPill(ctx, catPillText, px, curY, {
+                fontSize: pFont,
+                height: pH,
+                padX: Math.round(17 * scale),
+                weight: 900,
+                bg: catMeta.hex,
+                bgEnd: catMeta.hexEnd,
+                border: shadeHex(catMeta.hex, 46),
+                color: catMeta.textColor || '#07090F',
+                glow: hexRgba(catMeta.hex, 0.34),
+                maxWidth: pct > 0 ? maxW * 0.62 : maxW * 0.92,
+            });
+            px += wCat + Math.round(10 * scale);
+        } else {
+            const w1 = drawPill(ctx, primarySpec, px, curY, {
+                fontSize: pFont,
+                height: pH,
+                padX: Math.round(16 * scale),
+                bg: theme.badgeBg,
+                border: theme.badgeBorder,
+                color: theme.badgeText,
+                maxWidth: maxW * 0.48,
+            });
+            px += w1 + Math.round(10 * scale);
+        }
 
-        if (pct > 0) {
+        if (pct > 0 && px < x + maxW - Math.round(90 * scale)) {
             drawPill(ctx, `-${pct}% TRANSF.`, px, curY, {
                 fontSize: pFont,
                 height: pH,
@@ -969,7 +1206,7 @@
                 border: theme.transferPillBorder,
                 color: theme.transferPillText,
                 glow: hexRgba(theme.transferPillBg, 0.28),
-                maxWidth: maxW * 0.42,
+                maxWidth: Math.max(120, (x + maxW) - px),
             });
         }
         return (curY + pH) - y;
@@ -1032,6 +1269,13 @@
             showPrice = true,
             showSpecs = false,
             showLocationBadge = true,
+            showCategoryBadge = undefined,
+            categoryKey = 'auto',
+            categoryLabel = '',
+            categoryColorHex = '',
+            offerMode = undefined,
+            offerDeadline = '',
+            offerColorHex = '',
             overrideListPrice = null,
             overrideTransferPct = null,
             overrideCuotas = null,
@@ -1045,6 +1289,18 @@
             overrideTransferPct,
             overrideCuotas,
         });
+
+        const isFeedFormat = preset.key === 'portrait' || preset.key === 'post';
+        const activeShowCategory = (typeof showCategoryBadge === 'boolean')
+            ? showCategoryBadge
+            : isFeedFormat;
+        const catMeta = resolveCategoryMeta(product, categoryKey, categoryLabel, categoryColorHex);
+
+        const cleanDeadline = formatOfferDeadline(offerDeadline);
+        const isOfferActive = offerMode === true
+            || (offerMode !== false && Boolean(product.isOffer || cleanDeadline || String(promoText || '').trim()))
+            || Boolean(cleanDeadline || String(promoText || '').trim());
+        const resolvedOfferColor = hexToRgb(offerColorHex) ? normalizeHex(offerColorHex) : (theme.ribbonBg || '#EF4444');
 
         canvas.width = preset.width;
         canvas.height = preset.height;
@@ -1073,18 +1329,44 @@
 
         drawBackground(ctx, W, H, theme, focalCenter);
 
+        // Barra identificadora superior para Feed 4:5 / 1:1 o modo Oferta
+        if (activeShowCategory || isOfferActive) {
+            const barH = preset.key === 'story' ? 8 : 7;
+            const barLeft = activeShowCategory ? catMeta.hex : resolvedOfferColor;
+            const barRight = activeShowCategory ? catMeta.hexEnd : shadeHex(resolvedOfferColor, -28);
+            const barGrad = ctx.createLinearGradient(0, 0, W, 0);
+            barGrad.addColorStop(0, barLeft);
+            barGrad.addColorStop(1, barRight);
+            ctx.fillStyle = barGrad;
+            ctx.fillRect(0, 0, W, barH);
+        }
+
         const socialUser = (cfg?.usuarioSocial || 'botines_altagama.ok').replace(/^@/, '');
         const resolvedCta = (ctaText && ctaText.trim()) || 'PEDÍ EL TUYO AHORA';
         const brandPart = product.marca ? (' · ' + product.marca) : '';
-        const catTxt = ((product.category || (product.type === 'ropa' ? 'ROPA DEPORTIVA' : 'CÉSPED NATURAL')) + brandPart).toUpperCase();
+        const catTxt = activeShowCategory
+            ? `${catMeta.short}${brandPart}`.toUpperCase()
+            : ((product.category || (product.type === 'ropa' ? 'ROPA DEPORTIVA' : 'CÉSPED NATURAL')) + brandPart).toUpperCase();
+        const catTitleColor = activeShowCategory
+            ? catMeta.hex
+            : (theme.categoryColor || theme.accentColor);
+
+        const badgeOpts = {
+            promoText,
+            offerMode: isOfferActive,
+            offerDeadline,
+            offerColorHex: resolvedOfferColor,
+            catMeta,
+            showCategoryBadge: activeShowCategory,
+        };
 
         const footerLoc = showLocationBadge ? 'BAHÍA BLANCA  ·  ' : '';
         const footerLine = `BOTINES ALTA GAMA  ·  ${footerLoc}@${socialUser}`;
 
         if (preset.key === 'landscape') {
             const padX = 64;
-            const safeTop = 52;
-            const safeBot = 68;
+            const safeTop = 46;
+            const safeBot = 62;
             const leftW = 870;
             const rightX = padX + leftW + 48;
             const rightW = W - rightX - padX;
@@ -1104,22 +1386,22 @@
 
             let ry = safeTop;
             if (showLogo) {
-                const lh = drawBrandHeader(ctx, logoImg, cfg, theme, rightX, ry, rightW, 0.96, socialUser);
-                ry += lh + 24;
+                const lh = drawBrandHeader(ctx, logoImg, cfg, theme, rightX, ry, rightW, 0.92, socialUser);
+                ry += lh + 20;
             }
 
-            const badgesH = drawTopBadgesRows(ctx, product, pricing, theme, rightX, ry, rightW, 0.94, promoText);
-            ry += badgesH + 24;
+            const badgesH = drawTopBadgesRows(ctx, product, pricing, theme, rightX, ry, rightW, 0.90, badgeOpts);
+            ry += badgesH + 20;
 
             const footerY = H - safeBot - 20;
-            const ctaH = 72;
-            const ctaY = footerY - 24 - ctaH;
-            const priceScaleL = 0.94;
+            const ctaH = 70;
+            const ctaY = footerY - 22 - ctaH;
+            const priceScaleL = 0.92;
             const priceBoxH = showPrice ? Math.round(PRICE_BOX_BASE_H * priceScaleL) : 0;
-            const priceY = showPrice ? (ctaY - 22 - priceBoxH) : ctaY;
+            const priceY = showPrice ? (ctaY - 20 - priceBoxH) : ctaY;
 
             const rawTitle = (product.name || 'Botines Alta Gama').toUpperCase();
-            const lTitleFont = rawTitle.length <= 12 ? 90 : (rawTitle.length <= 24 ? 72 : 56);
+            const lTitleFont = rawTitle.length <= 12 ? 86 : (rawTitle.length <= 24 ? 70 : 54);
             const lLineStep = Math.round(lTitleFont * 1.08);
             ctx.font = `italic 700 ${lTitleFont}px Oswald, Impact, sans-serif`;
             const lines = wrapLines(ctx, rawTitle, rightW, 2);
@@ -1131,10 +1413,15 @@
 
             ctx.save();
             ctx.font = '800 20px Inter, system-ui, sans-serif';
-            ctx.fillStyle = theme.categoryColor || theme.accentColor;
             ctx.textBaseline = 'top';
             ctx.textAlign = 'left';
-            ctx.fillText(catTxt, rightX, ry, rightW - 110);
+            let catDrawX = rightX;
+            if (activeShowCategory) {
+                fillRoundRect(ctx, rightX, ry + 3, 14, 14, 4, catMeta.hex, null, 0);
+                catDrawX += 22;
+            }
+            ctx.fillStyle = catTitleColor;
+            ctx.fillText(catTxt, catDrawX, ry, rightW - (activeShowCategory ? 132 : 110));
             ctx.fillStyle = theme.accentBright;
             ctx.textAlign = 'right';
             ctx.fillText(`★ ${Number(product.rating || 5).toFixed(1)}`, rightX + rightW, ry);
@@ -1186,38 +1473,38 @@
         const isPost = preset.key === 'post';
         const padX = isPost ? 48 : 62;
         const innerW = W - padX * 2;
-        const safeTop = isStory ? 140 : (isPost ? 40 : 54);
-        const safeBottom = isStory ? 160 : (isPost ? 40 : 54);
+        const safeTop = isStory ? 136 : (isPost ? 40 : 50);
+        const safeBottom = isStory ? 160 : (isPost ? 38 : 50);
 
         let curY = safeTop;
-        const headerScale = isPost ? 0.80 : (isStory ? 1.0 : 0.88);
+        const headerScale = isPost ? 0.88 : (isStory ? 1.02 : 0.94);
         if (showLogo) {
             const lh = drawBrandHeader(ctx, logoImg, cfg, theme, padX, curY, innerW, headerScale, socialUser);
-            curY += lh + (isPost ? 14 : (isStory ? 22 : 16));
+            curY += lh + (isPost ? 12 : (isStory ? 22 : 14));
         }
 
         const pillScale = isPost ? 0.80 : (isStory ? 1.0 : 0.88);
-        const badgesH = drawTopBadgesRows(ctx, product, pricing, theme, padX, curY, innerW, pillScale, promoText);
+        const badgesH = drawTopBadgesRows(ctx, product, pricing, theme, padX, curY, innerW, pillScale, badgeOpts);
         curY += badgesH + (isPost ? 10 : (isStory ? 14 : 12));
 
         // Calcular anclaje exacto desde abajo para respetar Zonas Seguras (>= 160px abajo en 9:16)
         const footerFont = isPost ? 15.5 : (isStory ? 19.5 : 17.5);
         const footerY = H - safeBottom - footerFont - 4;
-        const footerToCtaGap = isPost ? 14 : (isStory ? 26 : 18);
-        const ctaH = isPost ? 62 : (isStory ? 84 : 70);
+        const footerToCtaGap = isPost ? 12 : (isStory ? 26 : 16);
+        const ctaH = isPost ? 60 : (isStory ? 84 : 68);
         const ctaY = footerY - footerToCtaGap - ctaH;
 
-        const priceScale = isPost ? 0.77 : (isStory ? 1.0 : 0.86);
+        const priceScale = isPost ? 0.75 : (isStory ? 1.0 : 0.85);
         const priceBoxH = showPrice ? Math.round(PRICE_BOX_BASE_H * priceScale) : 0;
-        const priceToCtaGap = showPrice ? (isPost ? 14 : (isStory ? 24 : 18)) : 0;
+        const priceToCtaGap = showPrice ? (isPost ? 12 : (isStory ? 24 : 16)) : 0;
         const priceY = showPrice ? (ctaY - priceToCtaGap - priceBoxH) : ctaY;
 
         const rawTitle = (product.name || 'Botines Alta Gama').toUpperCase();
         const titleFont = isStory
             ? (rawTitle.length <= 13 ? 88 : (rawTitle.length <= 24 ? 72 : 58))
             : (isPost
-                ? (rawTitle.length <= 14 ? 54 : (rawTitle.length <= 24 ? 46 : 38))
-                : (rawTitle.length <= 14 ? 68 : (rawTitle.length <= 24 ? 56 : 46)));
+                ? (rawTitle.length <= 14 ? 52 : (rawTitle.length <= 24 ? 44 : 36))
+                : (rawTitle.length <= 14 ? 66 : (rawTitle.length <= 24 ? 54 : 44)));
         const lineStep = Math.round(titleFont * 1.08);
         ctx.font = `italic 700 ${titleFont}px Oswald, Impact, sans-serif`;
         const titleLines = wrapLines(ctx, rawTitle, innerW, 2);
@@ -1227,15 +1514,15 @@
         const swEstimate = showSpecs ? (isPost ? 32 : 42) : 0;
         const specRaw = (showSpecs && Array.isArray(product.specs) && product.specs.length) ? product.specs.slice(0, 2) : [];
         const specTextH = (showSpecs && specRaw.length) ? (isPost ? 22 : 28) : 0;
-        const idBlockToPriceGap = showSpecs ? (isPost ? 16 : (isStory ? 28 : 20)) : (isPost ? 20 : (isStory ? 44 : 28));
+        const idBlockToPriceGap = showSpecs ? (isPost ? 14 : (isStory ? 28 : 18)) : (isPost ? 16 : (isStory ? 44 : 24));
 
         const idBlockH = catSize + catToTitleGap + (titleLines.length * lineStep) + (showSpecs ? (12 + swEstimate + specTextH) : 0);
         const idStartY = priceY - idBlockToPriceGap - idBlockH;
 
         const stageGapTop = isPost ? 6 : 10;
-        const stageGapBot = isPost ? 12 : (isStory ? 24 : 16);
+        const stageGapBot = isPost ? 12 : (isStory ? 24 : 14);
         const stageY = curY + stageGapTop;
-        const stageH = Math.max(isPost ? 280 : 380, idStartY - stageGapBot - stageY);
+        const stageH = Math.max(isPost ? 260 : 360, idStartY - stageGapBot - stageY);
 
         drawProductHero(ctx, prodImg, logoImg, theme, {
             x: padX - (isPost ? 10 : 18),
@@ -1253,10 +1540,16 @@
         let ty = idStartY;
         ctx.save();
         ctx.font = `800 ${catSize}px Inter, system-ui, sans-serif`;
-        ctx.fillStyle = theme.categoryColor || theme.accentColor;
         ctx.textBaseline = 'top';
         ctx.textAlign = 'left';
-        ctx.fillText(catTxt, padX, ty, innerW - 115);
+        let titleCatX = padX;
+        if (activeShowCategory) {
+            const dotSize = Math.round(catSize * 0.72);
+            fillRoundRect(ctx, padX, ty + Math.round((catSize - dotSize) / 2), dotSize, dotSize, 4, catMeta.hex, null, 0);
+            titleCatX += dotSize + 9;
+        }
+        ctx.fillStyle = catTitleColor;
+        ctx.fillText(catTxt, titleCatX, ty, innerW - (activeShowCategory ? 138 : 115));
         ctx.fillStyle = theme.accentBright;
         ctx.textAlign = 'right';
         ctx.fillText(`★ ${Number(product.rating || 5).toFixed(1)}`, padX + innerW, ty);
@@ -1364,17 +1657,21 @@
         const talles = (product?.sizes && product.sizes.length) ? product.sizes.join(' · ') : 'Consultar disponibilidad';
         const marcaTag = product?.marca ? (' #' + String(product.marca).replace(/[^a-zA-Z0-9]/g, '')) : '';
         const name = product?.name || 'Botines Alta Gama';
+        const deadline = formatOfferDeadline(overrides?.offerDeadline || '');
+        const offerActive = overrides?.offerMode === true || Boolean(deadline);
+        const deadlineLineWa = (offerActive && deadline) ? `\n⏰ Oferta válida hasta el *${deadline}*` : '';
+        const deadlineLine = (offerActive && deadline) ? `\n⏰ Oferta válida hasta el ${deadline}` : '';
 
         if (platform === 'whatsapp') {
-            return `🔥 *${name}* en *${brand}*\n💸 Transferencia (-${pct}% OFF): *${tr}*\n💳 ${cuotasN} cuotas sin interés de *${cuota}* (Lista ${lista})\n👟 Talles disponibles: ${talles}\n📍 Bahía Blanca y envíos a todo el país 🇦🇷\n👉 Miralo acá: ${productUrl}`;
+            return `🔥 *${name}* en *${brand}*\n💸 Transferencia (-${pct}% OFF): *${tr}*\n💳 ${cuotasN} cuotas sin interés de *${cuota}* (Lista ${lista})${deadlineLineWa}\n👟 Talles disponibles: ${talles}\n📍 Bahía Blanca y envíos a todo el país 🇦🇷\n👉 Miralo acá: ${productUrl}`;
         }
         if (platform === 'facebook') {
-            return `⚽ ${name} — Nuevo ingreso en ${brand}\n✅ Transferencia: ${tr} (-${pct}% OFF) | ${cuotasN} cuotas s/i de ${cuota}\n👟 Talles: ${talles}\n📍 Bahía Blanca (entregas locales) y envíos en 24hs a toda Argentina.\n📲 Seguinos @${socialUser} · Compra directa: ${productUrl}`;
+            return `⚽ ${name} — Nuevo ingreso en ${brand}\n✅ Transferencia: ${tr} (-${pct}% OFF) | ${cuotasN} cuotas s/i de ${cuota}${deadlineLine}\n👟 Talles: ${talles}\n📍 Bahía Blanca (entregas locales) y envíos en 24hs a toda Argentina.\n📲 Seguinos @${socialUser} · Compra directa: ${productUrl}`;
         }
         if (platform === 'tiktok') {
-            return `🔥 ¿Viste los ${name}? ${tr} por transferencia (-${pct}% OFF) o ${cuotasN} cuotas s/i de ${cuota} ⚽ Talles: ${talles} 👇 @${socialUser} ${productUrl}\n\n#Botines #FutbolBahiaBlanca #BotinesAltaGama${marcaTag}`;
+            return `🔥 ¿Viste los ${name}? ${tr} por transferencia (-${pct}% OFF) o ${cuotasN} cuotas s/i de ${cuota}${deadline ? ' · Hasta ' + deadline : ''} ⚽ Talles: ${talles} 👇 @${socialUser} ${productUrl}\n\n#Botines #FutbolBahiaBlanca #BotinesAltaGama${marcaTag}`;
         }
-        return `🔥 ${name} disponibles en ${brand}!\n💸 Transferencia: ${tr} (-${pct}% OFF)\n💳 ${cuotasN} cuotas s/i de ${cuota} (Lista: ${lista})\n👟 Talles: ${talles}\n📍 Bahía Blanca · Envíos a todo el país\n📲 IG: @${socialUser} · Pedilo acá: ${productUrl}\n\n#BotinesAltaGama #BotinesBahiaBlanca #FutbolArgentina${marcaTag}`;
+        return `🔥 ${name} disponibles en ${brand}!\n💸 Transferencia: ${tr} (-${pct}% OFF)\n💳 ${cuotasN} cuotas s/i de ${cuota} (Lista: ${lista})${deadlineLine}\n👟 Talles: ${talles}\n📍 Bahía Blanca · Envíos a todo el país\n📲 IG: @${socialUser} · Pedilo acá: ${productUrl}\n\n#BotinesAltaGama #BotinesBahiaBlanca #FutbolArgentina${marcaTag}`;
     }
 
     function buildDefaultCaption(product, cfg, productUrl, overrides = {}) {
@@ -1484,6 +1781,9 @@
     global.PantherPlaqueEngine = {
         PRESETS,
         THEMES,
+        CATEGORY_PRESETS,
+        OFFER_COLOR_PRESETS,
+        resolveCategoryMeta,
         resolveEffectivePricing,
         renderPlaque,
         downloadPlaque,

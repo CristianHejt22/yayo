@@ -214,6 +214,88 @@ $studioBoot = [
                 </div>
             </div>
 
+            <!-- Diferenciador de Categorías (Especial Feed 4:5 y 1:1) -->
+            <div class="p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🏷️ Diferenciador Categoría (4:5 · 1:1)</span>
+                        <p class="text-[10px] text-zinc-400">Etiqueta y barra de color para distinguir cada línea en tu feed.</p>
+                    </div>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer px-2.5 py-1 rounded-xl bg-pantherCard border border-pantherBorder text-[11px] font-bold text-zinc-200 select-none">
+                        <input type="checkbox" id="admin-plaque-category-toggle" onchange="toggleAdminCategoryBadge(this.checked)" class="accent-amberGold w-3.5 h-3.5 cursor-pointer">
+                        <span>Visible</span>
+                    </label>
+                </div>
+
+                <div id="admin-plaque-categories" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button type="button" data-cat-key="auto" onclick="selectAdminCategory('auto')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5">✨ Auto producto</button>
+                    <button type="button" data-cat-key="cesped" onclick="selectAdminCategory('cesped')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#F5A623"></span><span>⚽ Césped FG</span></button>
+                    <button type="button" data-cat-key="papi" onclick="selectAdminCategory('papi')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#10B981"></span><span>🏟️ Papi Fútbol</span></button>
+                    <button type="button" data-cat-key="futsal" onclick="selectAdminCategory('futsal')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#38BDF8"></span><span>👟 Futsal</span></button>
+                    <button type="button" data-cat-key="mixto" onclick="selectAdminCategory('mixto')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#F97316"></span><span>🔩 Mixto SG</span></button>
+                    <button type="button" data-cat-key="mujer" onclick="selectAdminCategory('mujer')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#F472B6"></span><span>✨ Mujer</span></button>
+                    <button type="button" data-cat-key="ropa" onclick="selectAdminCategory('ropa')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#A855F7"></span><span>👕 Ropa</span></button>
+                    <button type="button" data-cat-key="ninos" onclick="selectAdminCategory('ninos')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#06B6D4"></span><span>⚡ Niños</span></button>
+                </div>
+
+                <div class="grid grid-cols-[1fr_auto_auto] gap-1.5 items-center">
+                    <input type="text" id="admin-plaque-category-label" placeholder="Etiqueta libre (ej: LÍNEA PAPI)" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                    <label title="Color de categoría" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-pantherCard border border-pantherBorder cursor-pointer text-[11px] text-zinc-200">
+                        <span class="text-[10px]">Color</span>
+                        <input type="color" id="admin-plaque-category-color" value="#F5A623" oninput="applyAdminCategoryColor(this.value)" class="w-5 h-5 bg-transparent border-0 cursor-pointer p-0">
+                    </label>
+                    <button type="button" onclick="tintGradientFromCategory()" title="Usar color de categoría en el fondo degradé" class="px-2.5 py-1.5 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright transition whitespace-nowrap">🎨 Degradé</button>
+                </div>
+            </div>
+
+            <!-- Diferenciador de Oferta: Termina el + Color -->
+            <div class="p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-rose-400">🔥 Placa de Oferta · Fecha Límite</span>
+                        <p class="text-[10px] text-zinc-400">Destacá el cierre de oferta con cinta y color propio.</p>
+                    </div>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer px-2.5 py-1 rounded-xl bg-pantherCard border border-pantherBorder text-[11px] font-bold text-zinc-200 select-none">
+                        <input type="checkbox" id="admin-plaque-offer-toggle" onchange="toggleAdminOfferMode(this.checked)" class="accent-rose-500 w-3.5 h-3.5 cursor-pointer">
+                        <span>Activar Oferta</span>
+                    </label>
+                </div>
+
+                <div class="space-y-2" id="admin-offer-controls-body">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[10px] text-zinc-400 mr-1">Color oferta:</span>
+                        <button type="button" data-offer-hex="#EF4444" onclick="selectAdminOfferColor('#EF4444')" title="Rojo Flash" class="offer-color-dot w-6 h-6 rounded-full border-2 transition shrink-0" style="background:#EF4444"></button>
+                        <button type="button" data-offer-hex="#FF2E8B" onclick="selectAdminOfferColor('#FF2E8B')" title="Fucsia Neón" class="offer-color-dot w-6 h-6 rounded-full border-2 transition shrink-0" style="background:#FF2E8B"></button>
+                        <button type="button" data-offer-hex="#F97316" onclick="selectAdminOfferColor('#F97316')" title="Naranja Fuego" class="offer-color-dot w-6 h-6 rounded-full border-2 transition shrink-0" style="background:#F97316"></button>
+                        <button type="button" data-offer-hex="#F5A623" onclick="selectAdminOfferColor('#F5A623')" title="Dorado VIP" class="offer-color-dot w-6 h-6 rounded-full border-2 transition shrink-0" style="background:#F5A623"></button>
+                        <button type="button" data-offer-hex="#10B981" onclick="selectAdminOfferColor('#10B981')" title="Verde Promo" class="offer-color-dot w-6 h-6 rounded-full border-2 transition shrink-0" style="background:#10B981"></button>
+                        <button type="button" data-offer-hex="#8B5CF6" onclick="selectAdminOfferColor('#8B5CF6')" title="Violeta Pro" class="offer-color-dot w-6 h-6 rounded-full border-2 transition shrink-0" style="background:#8B5CF6"></button>
+                        <label class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-pantherCard border border-pantherBorder cursor-pointer text-[10px] text-zinc-200 ml-auto">
+                            <span>Libre</span>
+                            <input type="color" id="admin-plaque-offer-color" value="#EF4444" oninput="selectAdminOfferColor(this.value)" class="w-5 h-5 bg-transparent border-0 cursor-pointer p-0">
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-[1fr_auto] gap-1.5 items-center">
+                        <div class="relative">
+                            <span class="text-[9px] font-bold uppercase text-zinc-400 block mb-0.5">Termina el:</span>
+                            <input type="text" id="admin-plaque-offer-deadline" placeholder="Ej: Dom 14/12 o 14/12/2026" oninput="onAdminOfferDeadlineInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                        <div class="pt-4">
+                            <input type="date" id="admin-plaque-offer-date" onchange="onAdminOfferDatePick(this.value)" title="Elegir fecha en calendario" class="bg-pantherCard border border-pantherBorder rounded-xl px-2 py-1.5 text-[11px] text-zinc-200 cursor-pointer focus:outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                        <button type="button" onclick="setAdminOfferQuickDeadline(0)" class="shrink-0 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-rose-400 text-[10px] font-bold text-zinc-200">Hoy</button>
+                        <button type="button" onclick="setAdminOfferQuickDeadline(1)" class="shrink-0 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-rose-400 text-[10px] font-bold text-zinc-200">Mañana</button>
+                        <button type="button" onclick="setAdminOfferQuickDeadline('weekend')" class="shrink-0 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-rose-400 text-[10px] font-bold text-zinc-200">Domingo</button>
+                        <button type="button" onclick="setAdminOfferQuickDeadline(7)" class="shrink-0 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-rose-400 text-[10px] font-bold text-zinc-200">+7 días</button>
+                        <button type="button" onclick="clearAdminOfferDeadline()" class="shrink-0 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-zinc-500 text-[10px] font-bold text-zinc-400 ml-auto">✕ Limpiar fecha</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Degradé Personalizado -->
             <div class="p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -299,7 +381,7 @@ $studioBoot = [
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                         <label class="block text-[10px] text-zinc-400 mb-0.5">Etiqueta Promo</label>
-                        <input type="text" id="admin-plaque-promo" placeholder="Ej: ⚡ OFERTA ESPECIAL" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 sm:py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                        <input type="text" id="admin-plaque-promo" placeholder="Ej: ⚡ BLACK FRIDAY" oninput="this.dataset.userEdited='1'; renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 sm:py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
                     </div>
                     <div>
                         <label class="block text-[10px] text-zinc-400 mb-0.5">Texto Botón CTA</label>
@@ -391,7 +473,7 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=12"></script>
+<script src="public/assets/js/social-plaque.js?v=13"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const plaqueState = {
@@ -403,6 +485,11 @@ $studioBoot = [
         customAccentHex: '',
         customSecondaryHex: '',
         customAccentName: '',
+        categoryKey: 'auto',
+        categoryColorHex: '',
+        categoryShowOverride: null,
+        offerMode: false,
+        offerColorHex: '#EF4444',
         selectedColor: '',
         imageUrl: '',
         customPhotoUrl: '',
@@ -445,8 +532,11 @@ $studioBoot = [
         if (pctEl) pctEl.value = Math.round(Number(STUDIO.config.transferPct ?? 15));
         if (cuEl) cuEl.value = Math.max(1, Math.round(Number(STUDIO.config.cuotas ?? 6)));
         if (promoEl && !promoEl.dataset.userEdited) {
-            promoEl.value = p && p.isOffer ? '⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES' : '';
+            promoEl.value = '';
         }
+        plaqueState.offerMode = Boolean(p && p.isOffer);
+        syncAdminOfferUI();
+        syncAdminCategoryUI();
     }
 
     function getProductShareUrl(p) {
@@ -634,6 +724,174 @@ $studioBoot = [
         }
         document.getElementById('admin-preview-badge').textContent = `${preset.ratio} · ${preset.width} × ${preset.height}`;
         document.getElementById('admin-preview-hint').textContent = preset.hint;
+        syncAdminCategoryUI();
+        renderAdminPlaque();
+    }
+
+    function resolveAdminShowCategory() {
+        if (typeof plaqueState.categoryShowOverride === 'boolean') {
+            return plaqueState.categoryShowOverride;
+        }
+        return plaqueState.formatKey === 'portrait' || plaqueState.formatKey === 'post';
+    }
+
+    function syncAdminCategoryUI() {
+        const p = getActiveAdminProduct();
+        const catMeta = (window.PantherPlaqueEngine && PantherPlaqueEngine.resolveCategoryMeta)
+            ? PantherPlaqueEngine.resolveCategoryMeta(
+                p || {},
+                plaqueState.categoryKey,
+                document.getElementById('admin-plaque-category-label')?.value || '',
+                plaqueState.categoryColorHex
+            )
+            : { hex: '#F5A623' };
+
+        const toggleEl = document.getElementById('admin-plaque-category-toggle');
+        if (toggleEl) {
+            toggleEl.checked = resolveAdminShowCategory();
+        }
+        const colorEl = document.getElementById('admin-plaque-category-color');
+        if (colorEl && catMeta && catMeta.hex) {
+            colorEl.value = catMeta.hex;
+        }
+        document.querySelectorAll('#admin-plaque-categories .cat-chip-btn').forEach((btn) => {
+            const active = btn.dataset.catKey === (plaqueState.categoryKey || 'auto');
+            btn.className = `cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 transition ${active
+                ? 'bg-amberGold text-pureBlack border-amberBright shadow'
+                : 'bg-pantherCard text-zinc-200 border-pantherBorder hover:border-amberGold'}`;
+        });
+    }
+
+    function selectAdminCategory(catKey) {
+        plaqueState.categoryKey = catKey || 'auto';
+        plaqueState.categoryColorHex = '';
+        if (catKey && catKey !== 'auto') {
+            plaqueState.categoryShowOverride = true;
+        } else {
+            plaqueState.categoryShowOverride = null;
+        }
+        syncAdminCategoryUI();
+        renderAdminPlaque();
+    }
+
+    function toggleAdminCategoryBadge(checked) {
+        plaqueState.categoryShowOverride = Boolean(checked);
+        syncAdminCategoryUI();
+        renderAdminPlaque();
+    }
+
+    function applyAdminCategoryColor(hex) {
+        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return;
+        plaqueState.categoryColorHex = hex.trim().toUpperCase();
+        if (plaqueState.categoryShowOverride === null) {
+            plaqueState.categoryShowOverride = true;
+        }
+        syncAdminCategoryUI();
+        renderAdminPlaque();
+    }
+
+    function tintGradientFromCategory() {
+        const p = getActiveAdminProduct();
+        const catMeta = (window.PantherPlaqueEngine && PantherPlaqueEngine.resolveCategoryMeta)
+            ? PantherPlaqueEngine.resolveCategoryMeta(
+                p || {},
+                plaqueState.categoryKey,
+                document.getElementById('admin-plaque-category-label')?.value || '',
+                plaqueState.categoryColorHex
+            )
+            : { hex: '#F5A623', hexEnd: '#EA580C', short: 'Categoría' };
+        applyPlaqueDualPreset(catMeta.hex, catMeta.hexEnd, catMeta.short);
+        showAdminStatus(`Degradé teñido con el color de ${catMeta.short}.`);
+    }
+
+    function syncAdminOfferUI() {
+        const toggleEl = document.getElementById('admin-plaque-offer-toggle');
+        if (toggleEl) {
+            toggleEl.checked = Boolean(plaqueState.offerMode);
+        }
+        const bodyEl = document.getElementById('admin-offer-controls-body');
+        if (bodyEl) {
+            bodyEl.classList.toggle('opacity-65', !plaqueState.offerMode);
+        }
+        const curHex = String(plaqueState.offerColorHex || '#EF4444').toUpperCase();
+        const colorInp = document.getElementById('admin-plaque-offer-color');
+        if (colorInp) colorInp.value = curHex;
+        document.querySelectorAll('.offer-color-dot').forEach((btn) => {
+            const active = String(btn.dataset.offerHex || '').toUpperCase() === curHex;
+            btn.className = `offer-color-dot w-6 h-6 rounded-full border-2 transition shrink-0 ${active
+                ? 'border-white scale-110 shadow-[0_0_12px_rgba(255,255,255,0.45)]'
+                : 'border-white/25 opacity-80 hover:opacity-100'}`;
+        });
+    }
+
+    function toggleAdminOfferMode(checked) {
+        plaqueState.offerMode = Boolean(checked);
+        syncAdminOfferUI();
+        if (!plaqueState.captionDirty) syncAdminCaption(plaqueState.captionPlatform);
+        renderAdminPlaque();
+    }
+
+    function selectAdminOfferColor(hex) {
+        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return;
+        plaqueState.offerColorHex = hex.trim().toUpperCase();
+        plaqueState.offerMode = true;
+        syncAdminOfferUI();
+        renderAdminPlaque();
+    }
+
+    function onAdminOfferDeadlineInput() {
+        const val = document.getElementById('admin-plaque-offer-deadline')?.value?.trim() || '';
+        if (val) {
+            plaqueState.offerMode = true;
+            syncAdminOfferUI();
+        }
+        if (!plaqueState.captionDirty) syncAdminCaption(plaqueState.captionPlatform);
+        renderAdminPlaque();
+    }
+
+    function onAdminOfferDatePick(isoDate) {
+        if (!isoDate) return;
+        const m = String(isoDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const formatted = m ? `${m[3]}/${m[2]}/${m[1]}` : isoDate;
+        const dlEl = document.getElementById('admin-plaque-offer-deadline');
+        if (dlEl) dlEl.value = formatted;
+        plaqueState.offerMode = true;
+        syncAdminOfferUI();
+        if (!plaqueState.captionDirty) syncAdminCaption(plaqueState.captionPlatform);
+        renderAdminPlaque();
+    }
+
+    function setAdminOfferQuickDeadline(offset) {
+        const now = new Date();
+        if (offset === 'weekend') {
+            const day = now.getDay();
+            const add = day === 0 ? 0 : (7 - day);
+            now.setDate(now.getDate() + add);
+        } else {
+            now.setDate(now.getDate() + Number(offset || 0));
+        }
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = now.getFullYear();
+        const iso = `${yyyy}-${mm}-${dd}`;
+        const dateEl = document.getElementById('admin-plaque-offer-date');
+        if (dateEl) dateEl.value = iso;
+        const dlEl = document.getElementById('admin-plaque-offer-deadline');
+        if (dlEl) {
+            dlEl.value = offset === 0 ? `HOY ${dd}/${mm}` : (offset === 1 ? `MAÑANA ${dd}/${mm}` : `${dd}/${mm}/${yyyy}`);
+        }
+        plaqueState.offerMode = true;
+        syncAdminOfferUI();
+        if (!plaqueState.captionDirty) syncAdminCaption(plaqueState.captionPlatform);
+        renderAdminPlaque();
+    }
+
+    function clearAdminOfferDeadline() {
+        const dlEl = document.getElementById('admin-plaque-offer-deadline');
+        const dateEl = document.getElementById('admin-plaque-offer-date');
+        if (dlEl) dlEl.value = '';
+        if (dateEl) dateEl.value = '';
+        if (!plaqueState.captionDirty) syncAdminCaption(plaqueState.captionPlatform);
         renderAdminPlaque();
     }
 
@@ -673,13 +931,21 @@ $studioBoot = [
         renderAdminPlaque();
     }
 
+    function getAdminCaptionOverrides() {
+        return {
+            ...getAdminPricingOverrides(),
+            offerMode: Boolean(plaqueState.offerMode),
+            offerDeadline: document.getElementById('admin-plaque-offer-deadline')?.value || '',
+        };
+    }
+
     function syncAdminCaption(platform) {
         const p = getActiveAdminProduct();
         const plat = platform || plaqueState.captionPlatform || 'instagram';
         plaqueState.captionPlatform = plat;
         const capEl = document.getElementById('admin-plaque-caption');
         if (capEl) {
-            capEl.value = PantherPlaqueEngine.buildPlatformCaption(plat, p, STUDIO.config, getProductShareUrl(p), getAdminPricingOverrides());
+            capEl.value = PantherPlaqueEngine.buildPlatformCaption(plat, p, STUDIO.config, getProductShareUrl(p), getAdminCaptionOverrides());
         }
     }
 
@@ -707,6 +973,10 @@ $studioBoot = [
         if (customInp) customInp.value = '';
         const promoEl = document.getElementById('admin-plaque-promo');
         if (promoEl) delete promoEl.dataset.userEdited;
+        plaqueState.categoryKey = 'auto';
+        plaqueState.categoryColorHex = '';
+        const catLblEl = document.getElementById('admin-plaque-category-label');
+        if (catLblEl) catLblEl.value = '';
         const pInit = getActiveAdminProduct();
         plaqueState.selectedColor = (pInit && pInit.colors && pInit.colors[0]) || '';
         if (pInit && plaqueState.selectedColor && pInit.colorImages && pInit.colorImages[plaqueState.selectedColor]) {
@@ -822,6 +1092,13 @@ $studioBoot = [
             showPrice: true,
             showSpecs: false,
             showLocationBadge: true,
+            showCategoryBadge: resolveAdminShowCategory(),
+            categoryKey: plaqueState.categoryKey || 'auto',
+            categoryLabel: document.getElementById('admin-plaque-category-label')?.value || '',
+            categoryColorHex: plaqueState.categoryColorHex || '',
+            offerMode: Boolean(plaqueState.offerMode),
+            offerDeadline: document.getElementById('admin-plaque-offer-deadline')?.value || '',
+            offerColorHex: plaqueState.offerColorHex || '#EF4444',
             overrideListPrice: ov.overrideListPrice,
             overrideTransferPct: ov.overrideTransferPct,
             overrideCuotas: ov.overrideCuotas,
@@ -906,7 +1183,7 @@ $studioBoot = [
 
     const STUDIO_TAB_LABELS = {
         foto: '👟 Foto & Producto',
-        degrade: '🎨 Tamaño & Colores Degradé',
+        degrade: '🎨 Degradé, Categoría & Oferta',
         encaje: '🔍 Encaje en Recuadro & Zoom',
         publicar: '🚀 Precio, Copy & Publicar',
     };

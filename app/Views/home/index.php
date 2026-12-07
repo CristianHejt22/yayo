@@ -1352,9 +1352,9 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             <div class="bg-pantherCard/80 border border-pantherBorder rounded-3xl p-4 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="flex items-center gap-3.5 min-w-0">
-                        <a href="<?= e($igUrl) ?>" target="_blank" rel="noopener noreferrer" class="w-12 h-12 rounded-full p-[2.5px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] shrink-0 block hover:scale-105 transition-transform">
-                            <span class="w-full h-full rounded-full bg-pureBlack flex items-center justify-center overflow-hidden p-1.5">
-                                <img src="public/assets/img/panther-logo.png?v=3" alt="@<?= e($usuarioSocial) ?>" class="w-full h-full object-contain">
+                        <a href="<?= e($igUrl) ?>" target="_blank" rel="noopener noreferrer" class="w-12 h-12 rounded-full p-[2.5px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] shrink-0 block hover:scale-105 transition-transform shadow-[0_0_14px_rgba(245,166,35,0.28)]">
+                            <span class="w-full h-full rounded-full bg-[radial-gradient(circle_at_50%_40%,#FFFDF5_0%,#E2E8F0_66%,#94A3B8_100%)] flex items-center justify-center overflow-hidden p-1.5">
+                                <img src="public/assets/img/panther-logo.png?v=3" alt="@<?= e($usuarioSocial) ?>" class="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.28)]">
                             </span>
                         </a>
                         <div class="min-w-0">
@@ -1422,7 +1422,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=12"></script>
+    <script src="public/assets/js/social-plaque.js?v=13"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -1432,14 +1432,14 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         const IG_URL = `https://www.instagram.com/${IG_HANDLE}/`;
 
         function getPantherSVG(sizeClass = 'w-11 h-11') {
-            return `<img src="public/assets/img/panther-logo.png?v=3" alt="BOTINES ALTA GAMA" class="${sizeClass} object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">`;
+            return `<span class="${sizeClass} inline-flex items-center justify-center rounded-full p-1 bg-[radial-gradient(circle_at_50%_40%,#FFFDF5_0%,#E2E8F0_64%,#94A3B8_100%)] ring-1 ring-amberGold/80 shadow-[0_0_16px_rgba(245,166,35,0.42)] shrink-0 overflow-hidden"><img src="public/assets/img/panther-logo.png?v=3" alt="BOTINES ALTA GAMA" class="w-full h-full object-contain select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.28)]"></span>`;
         }
 
         function getBrandLogoHTML(layout = 'horizontal') {
             if (layout === 'vertical') {
-                return `<div class="flex flex-col items-center">${getPantherSVG('w-24 h-24 sm:w-28 sm:h-28 mb-2')}<span class="font-brand font-bold italic text-3xl sm:text-4xl text-white tracking-wider leading-none">BOTINES</span><span class="font-sans font-bold text-[11px] text-amberGold tracking-[0.42em] mt-1.5">ALTA GAMA</span></div>`;
+                return `<div class="flex flex-col items-center">${getPantherSVG('w-24 h-24 sm:w-28 sm:h-28 mb-2 p-2.5')}<span class="font-brand font-bold italic text-3xl sm:text-4xl text-white tracking-wider leading-none">BOTINES</span><span class="font-sans font-bold text-[11px] text-amberGold tracking-[0.42em] mt-1.5">ALTA GAMA</span></div>`;
             }
-            return `${getPantherSVG('w-9 h-9 sm:w-10 sm:h-10')}<div class="flex flex-col leading-none"><span class="font-brand font-bold italic text-lg sm:text-xl text-white tracking-wider group-hover:text-amberBright transition-colors">BOTINES</span><span class="font-sans font-bold text-[7px] sm:text-[8px] text-amberGold tracking-[0.38em] mt-0.5">ALTA GAMA</span></div>`;
+            return `${getPantherSVG('w-10 h-10 sm:w-11 sm:h-11')}<div class="flex flex-col leading-none"><span class="font-brand font-bold italic text-lg sm:text-xl text-white tracking-wider group-hover:text-amberBright transition-colors">BOTINES</span><span class="font-sans font-bold text-[7px] sm:text-[8px] text-amberGold tracking-[0.38em] mt-0.5">ALTA GAMA</span></div>`;
         }
 
         const COLORS_MAP = BOOT.colorsMap || {};
@@ -2854,6 +2854,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 showPrice: true,
                 showSpecs: false,
                 showLocationBadge: true,
+                showCategoryBadge: (state.shareFormat === 'portrait' || state.shareFormat === 'post'),
+                offerMode: Boolean(p && p.isOffer),
             }).catch(() => {
                 showToast('No se pudo generar la placa para este producto.');
             });

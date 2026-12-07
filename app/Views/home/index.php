@@ -437,7 +437,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
             <div>
                 <div class="inline-flex flex-wrap items-center gap-2 mb-1">
-                    <span class="px-2.5 py-0.5 rounded-full bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold tracking-[0.2em] uppercase">VITRINA ORDENADA</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold tracking-[0.2em] uppercase">SLIDERS DE 6 PRODUCTOS</span>
                     <span id="showcase-rotate-pill" class="px-2 py-0.5 rounded-full bg-emeraldDeal/15 border border-emeraldDeal/40 text-emeraldDeal text-[10px] font-bold uppercase tracking-wider">🔄 Rotación Automática</span>
                 </div>
                 <h2 class="font-brand font-bold italic text-2xl sm:text-4xl text-white tracking-wide uppercase">EXPLORÁ POR CATEGORÍA</h2>
@@ -1415,7 +1415,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         let state = {
             desktopCols: 4,
             heroSlideIdx: 0, heroTimer: null, heroProgress: 0, heroPaused: false, heroTouchStartX: 0, heroSelectedColor: {}, heroGalleryIdx: {},
-            showcaseActiveCat: 'Todas', showcaseRotSeed: Math.floor(Math.random() * 97), showcaseAutoRotate: Boolean(SLIDER_SETTINGS.rotateProducts), showcasePaused: false, showcaseTimer: null,
+            showcaseActiveCat: 'Todas', showcaseRotSeed: Math.floor(Math.random() * 97), showcaseOffsets: {}, showcaseHoveredRow: {}, showcaseAutoRotate: Boolean(SLIDER_SETTINGS.rotateProducts), showcasePaused: false, showcaseTimer: null,
             type: 'all', category: 'Todos', search: '', maxPrice: maxProdPrice, color: null, size: null, tags: [], offersOnly: false, sort: 'featured',
             wishlist: JSON.parse(localStorage.getItem('bag_wishlist') || '[]'),
             wishlistOnly: false,
@@ -1729,8 +1729,11 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         }
 
         // ==========================================
-        // SLIDERS ORDENADOS POR CATEGORÍA & ROTATIVOS
+        // SLIDERS ORDENADOS POR CATEGORÍA (6 PRODUCTOS + ROTATIVO)
         // ==========================================
+        const MAX_SLIDER_PRODUCTS = 6;
+        const SLIDER_CARD_CLASS = 'snap-start shrink-0 w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3.75rem)/6)]';
+
         function getOrderedShowcaseGroups() {
             if (!PRODUCTS.length) return [];
             const map = new Map();
@@ -1759,7 +1762,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                             catId: 0,
                             name: prod.category || (pType === 'ropa' ? 'Ropa Deportiva' : 'Botines Destacados'),
                             type: pType,
-                            desc: 'Selección oficial lista para entrega inmediata',
+                            desc: '',
                             items: [],
                         });
                     }
@@ -1768,22 +1771,30 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             });
 
             const ordered = [...map.values()].filter(g => g.items.length > 0);
-
-            // Ordenar por tipo (Botines primero, Ropa después) manteniendo orden de categorías y rotar productos internamente
-            ordered.forEach((group) => {
+            ordered.forEach((group, idx) => {
                 group.items.sort((a, b) => {
                     const fa = a.isFeatured ? 1 : 0;
                     const fb = b.isFeatured ? 1 : 0;
                     if (fa !== fb) return fb - fa;
                     return Number(b.dbId || 0) - Number(a.dbId || 0);
                 });
-                if (state.showcaseAutoRotate && group.items.length > 1) {
-                    const shift = state.showcaseRotSeed % group.items.length;
-                    group.items = [...group.items.slice(shift), ...group.items.slice(0, shift)];
+                if (state.showcaseOffsets[group.key] === undefined) {
+                    state.showcaseOffsets[group.key] = (SLIDER_SETTINGS.rotateProducts && group.items.length > 1)
+                        ? ((state.showcaseRotSeed + idx) % group.items.length)
+                        : 0;
                 }
             });
 
             return ordered;
+        }
+
+        function getSliderWindowItems(group) {
+            const list = group.items || [];
+            if (!list.length) return [];
+            if (list.length === 1) return [list[0]];
+            const offset = ((state.showcaseOffsets[group.key] || 0) % list.length + list.length) % list.length;
+            const rotated = [...list.slice(offset), ...list.slice(0, offset)];
+            return rotated.slice(0, MAX_SLIDER_PRODUCTS);
         }
 
         function initCategorySliders() {
@@ -1799,82 +1810,23 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             startShowcaseAutoplay();
         }
 
-        function renderSliderProductCard(p, rowKey) {
-            const trPrice = getTransferPrice(p.listPrice);
-            const cuota = getInstallmentPrice(p.listPrice);
-            const safeName = (p.name || '').replace(/'/g, "\\'");
-            const firstBadge = (p.badges && p.badges[0]) ? p.badges[0] : (p.type === 'ropa' ? 'ROPA PRO' : 'ALTA GAMA');
-            const cols = p.colors || [];
-            const activeColor = (state.cardSelectedColor[p.id] && cols.includes(state.cardSelectedColor[p.id]))
-                ? state.cardSelectedColor[p.id]
-                : (cols[0] || '');
-            const mainImg = (activeColor && p.colorImages && p.colorImages[activeColor])
-                ? p.colorImages[activeColor]
-                : ((p.images && p.images[0]) ? p.images[0] : '');
-
-            return `
-                <article class="snap-start shrink-0 w-[72vw] sm:w-[270px] lg:w-[285px] bg-pantherCard border border-pantherBorder hover:border-amberGold/70 rounded-2xl overflow-hidden flex flex-col transition-all group">
-                    <div onclick="openProductModal('${p.id}')" class="relative aspect-[4/3] bg-white overflow-hidden cursor-pointer">
-                        ${mainImg ? `<img id="slider-img-${rowKey}-${p.id}" src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-500">` : ''}
-                        <div class="svg-fallback ${mainImg ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-pantherCard to-pureBlack">${mainImg ? '' : getFallbackSVG(p.name, p.category, p.type)}</div>
-                        <div class="absolute top-2 left-2 flex flex-col gap-1 max-w-[75%]">
-                            <span class="px-1.5 py-0.5 rounded bg-pureBlack/90 border border-white/15 text-[8px] font-bold uppercase text-white truncate">${firstBadge}</span>
-                            <span class="px-1.5 py-0.5 rounded bg-emeraldDeal text-pureBlack text-[8px] font-bold uppercase w-fit">-${CFG.transferPct || 15}% TRANSF.</span>
-                        </div>
-                        <button type="button" onclick="event.stopPropagation(); openShareModal('${p.id}')" class="absolute top-2 right-2 p-1.5 rounded-full bg-pureBlack/85 border border-white/15 text-zinc-200 hover:border-amberGold hover:text-amberBright" title="Compartir">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                        </button>
-                    </div>
-                    <div class="p-3 flex-1 flex flex-col justify-between gap-2">
-                        <div>
-                            <div class="flex items-center justify-between text-[9px] text-zinc-400">
-                                <span class="uppercase truncate">${p.marca ? p.marca + ' · ' : ''}${p.category}</span>
-                                <span class="text-amberBright font-bold">★ ${p.rating}</span>
-                            </div>
-                            <h3 onclick="openProductModal('${p.id}')" class="font-brand font-bold italic text-sm text-white group-hover:text-amberBright transition cursor-pointer uppercase leading-snug line-clamp-2 mt-0.5">${p.name}</h3>
-                            ${cols.length ? `
-                            <div class="flex items-center flex-wrap gap-1.5 mt-1.5" id="slider-colors-${rowKey}-${p.id}">
-                                ${cols.slice(0, 5).map((c) => {
-                                    const isAct = c === activeColor;
-                                    return `<button type="button" onclick="event.stopPropagation(); selectSliderCardColor('${rowKey}', '${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}" class="inline-flex items-center rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3 h-3 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
-                                }).join('')}
-                            </div>` : ''}
-                        </div>
-                        <div class="pt-2 border-t border-pantherBorder/70 space-y-1.5">
-                            <div class="flex items-baseline justify-between gap-1">
-                                <span class="font-display font-bold text-base text-emeraldDeal">${formatARS(trPrice)}</span>
-                                <span class="text-[9px] text-zinc-500 line-through">${formatARS(p.listPrice)}</span>
-                            </div>
-                            <p class="text-[9px] text-amberBright truncate">${CFG.cuotas || 6} cuotas s/i de ${formatARS(cuota)}</p>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <button onclick="openProductModal('${p.id}')" class="py-1.5 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-white text-[10px] font-semibold uppercase">Ver</button>
-                                <button onclick="quickAddToCart('${p.id}')" class="py-1.5 rounded-lg bg-amberGold hover:bg-amberBright text-pureBlack text-[10px] font-bold uppercase">+ Agregar</button>
-                            </div>
-                        </div>
-                    </div>
-                </article>`;
+        function renderShowcaseTrackContent(group, rowKey, animate = false) {
+            const track = document.getElementById(`showcase-track-${rowKey}`);
+            if (!track) return;
+            const visibleItems = getSliderWindowItems(group);
+            track.innerHTML = visibleItems.map(prod => buildProductCardHTML(prod, {
+                compact: true,
+                withCatalogIds: false,
+                extraClass: SLIDER_CARD_CLASS + (animate ? ' hero-fade' : ''),
+            })).join('');
+            track.scrollLeft = 0;
         }
 
-        function selectSliderCardColor(rowKey, pid, colorName) {
-            const p = PRODUCTS.find(x => x.id === pid);
-            if (!p) return;
-            state.cardSelectedColor[pid] = colorName;
-            const targetImg = (p.colorImages && p.colorImages[colorName]) || (p.images && p.images[0]) || '';
-            const imgEl = document.getElementById(`slider-img-${rowKey}-${pid}`);
-            if (imgEl && targetImg) {
-                imgEl.style.display = '';
-                imgEl.src = targetImg;
-                if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.add('hidden');
-            }
-            const swBox = document.getElementById(`slider-colors-${rowKey}-${pid}`);
-            if (swBox) {
-                swBox.innerHTML = (p.colors || []).slice(0, 5).map((c) => {
-                    const isAct = c === colorName;
-                    return `<button type="button" onclick="event.stopPropagation(); selectSliderCardColor('${rowKey}', '${pid}', '${c.replace(/'/g, "\\'")}')" title="${c}" class="inline-flex items-center rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3 h-3 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
-                }).join('');
-            }
-            const gridImgEl = document.getElementById('card-img-' + pid);
-            if (gridImgEl && targetImg) gridImgEl.src = targetImg;
+        function refreshShowcaseTracksOnly() {
+            const groups = getOrderedShowcaseGroups();
+            groups.forEach((g, idx) => {
+                renderShowcaseTrackContent(g, 'row_' + (idx + 1), false);
+            });
         }
 
         function renderCategoryShowcase() {
@@ -1910,53 +1862,39 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             listBox.innerHTML = visibleGroups.map((g) => {
                 const orderIdx = groups.findIndex(x => x.key === g.key) + 1;
                 const rowKey = 'row_' + orderIdx;
+                const safeKey = g.key.replace(/'/g, "\\'");
                 const navParam = g.catId > 0
                     ? `{type: '${g.type}', category: '${g.name.replace(/'/g, "\\'")}'}`
                     : `{type: '${g.type}'}`;
+                const windowItems = getSliderWindowItems(g);
+                const countLabel = g.items.length > MAX_SLIDER_PRODUCTS
+                    ? `Mostrando ${windowItems.length} de ${g.items.length} · Cambio automático`
+                    : `${g.items.length} ${g.items.length === 1 ? 'producto' : 'productos · Rotativo'}`;
                 return `
-                    <div class="bg-pantherDark/55 border border-pantherBorder rounded-3xl p-4 sm:p-5 space-y-3.5" onmouseenter="state.showcasePaused=true" onmouseleave="state.showcasePaused=false">
+                    <div class="bg-pantherDark/55 border border-pantherBorder rounded-2xl sm:rounded-3xl p-3 sm:p-4 space-y-3" data-showcase-row="${rowKey}" data-group-key="${g.key}" onmouseenter="state.showcaseHoveredRow['${safeKey}']=true" onmouseleave="state.showcaseHoveredRow['${safeKey}']=false">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="w-8 h-8 rounded-xl bg-amberGold/15 border border-amberGold/40 flex items-center justify-center font-mono font-bold text-xs text-amberBright shrink-0">${String(orderIdx).padStart(2, '0')}</span>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
                                         <span class="px-1.5 py-0.5 rounded bg-pureBlack border border-pantherBorder text-[9px] font-bold uppercase text-amberGold">${g.type === 'ropa' ? 'Indumentaria' : 'Botines'}</span>
-                                        <span class="text-[11px] text-zinc-400">${g.items.length} ${g.items.length === 1 ? 'producto' : 'productos'}</span>
+                                        <span class="text-[11px] text-zinc-400">${countLabel}</span>
                                     </div>
                                     <h3 class="font-brand font-bold italic text-lg sm:text-2xl text-white uppercase truncate">${g.name}</h3>
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="scrollShowcaseTrack('showcase-track-${rowKey}', -1)" class="w-8 h-8 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-zinc-200 hover:text-amberBright flex items-center justify-center transition" aria-label="Anterior">‹</button>
-                                <button type="button" onclick="scrollShowcaseTrack('showcase-track-${rowKey}', 1)" class="w-8 h-8 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-zinc-200 hover:text-amberBright flex items-center justify-center transition" aria-label="Siguiente">›</button>
+                                <button type="button" onclick="stepCategorySlider('${safeKey}', '${rowKey}', -1)" class="w-8 h-8 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-zinc-200 hover:text-amberBright flex items-center justify-center transition" aria-label="Anterior">‹</button>
+                                <button type="button" onclick="stepCategorySlider('${safeKey}', '${rowKey}', 1)" class="w-8 h-8 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-zinc-200 hover:text-amberBright flex items-center justify-center transition" aria-label="Siguiente">›</button>
                                 <button type="button" onclick="navigateToCatalog(${navParam})" class="px-3 py-1.5 rounded-full bg-pantherCard hover:bg-amberGold hover:text-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] font-bold uppercase tracking-wider text-amberBright transition">Ver todo →</button>
                             </div>
                         </div>
-                        <div id="showcase-track-${rowKey}" class="showcase-slider-track flex gap-3.5 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth pb-1">
-                            ${g.items.map(prod => renderSliderProductCard(prod, rowKey)).join('')}
-                            ${g.items.length === 1 ? (() => {
-                                const sp = g.items[0];
-                                const spSpecs = Array.isArray(sp.specs) ? sp.specs.slice(0, 4) : [];
-                                const spSizes = Array.isArray(sp.sizes) ? sp.sizes : [];
-                                return `
-                                <div class="hidden md:flex flex-1 min-w-[300px] bg-pureBlack/60 border border-pantherBorder/80 rounded-2xl p-5 flex-col justify-between gap-4">
-                                    <div class="space-y-2.5">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <span class="px-2.5 py-0.5 rounded-full bg-amberGold/15 border border-amberGold/35 text-amberBright text-[10px] font-bold uppercase tracking-wider">Destacado en ${g.name}</span>
-                                            <span class="text-xs text-zinc-400">${sp.totalStock > 0 ? `${sp.totalStock} en stock` : 'Consultar stock'}</span>
-                                        </div>
-                                        <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-3">${(sp.desc || g.desc || 'Calidad oficial con garantía y despacho rápido a todo el país.').trim()}</p>
-                                        ${spSpecs.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${spSpecs.map(t => `<span class="px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder text-[11px] text-zinc-200">• ${t}</span>`).join('')}</div>` : ''}
-                                    </div>
-                                    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-pantherBorder/60">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="text-[10px] font-bold uppercase text-zinc-400 mr-1">Talles:</span>
-                                            ${spSizes.length ? spSizes.slice(0, 8).map(sz => `<button type="button" onclick="openProductModal('${sp.id}')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] font-bold text-white transition">${sz}</button>`).join('') : '<span class="text-xs text-zinc-400">Consultar</span>'}
-                                        </div>
-                                        <button type="button" onclick="openProductModal('${sp.id}')" class="px-4 py-2 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider transition">Elegir Talle & Comprar →</button>
-                                    </div>
-                                </div>`;
-                            })() : ''}
+                        <div id="showcase-track-${rowKey}" class="showcase-slider-track flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth pb-1">
+                            ${windowItems.map(prod => buildProductCardHTML(prod, {
+                                compact: true,
+                                withCatalogIds: false,
+                                extraClass: SLIDER_CARD_CLASS,
+                            })).join('')}
                         </div>
                     </div>`;
             }).join('');
@@ -1967,26 +1905,43 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             renderCategoryShowcase();
         }
 
-        function scrollShowcaseTrack(trackId, dir) {
-            const track = document.getElementById(trackId);
-            if (!track) return;
-            const step = Math.max(260, Math.round(track.clientWidth * 0.72));
-            if (dir > 0 && track.scrollLeft + track.clientWidth >= track.scrollWidth - 16) {
-                track.scrollTo({ left: 0, behavior: 'smooth' });
-            } else if (dir < 0 && track.scrollLeft <= 12) {
-                track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
-            } else {
-                track.scrollBy({ left: dir * step, behavior: 'smooth' });
+        function stepCategorySlider(groupKey, rowKey, dir) {
+            const groups = getOrderedShowcaseGroups();
+            const group = groups.find(g => g.key === groupKey);
+            const track = document.getElementById(`showcase-track-${rowKey}`);
+            if (!group || !track) return;
+
+            const canScrollHoriz = track.scrollWidth > track.clientWidth + 16;
+            if (canScrollHoriz) {
+                const atStart = track.scrollLeft <= 12;
+                const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 16;
+                if ((dir > 0 && !atEnd) || (dir < 0 && !atStart)) {
+                    const step = Math.max(220, Math.round(track.clientWidth * 0.72));
+                    track.scrollBy({ left: dir * step, behavior: 'smooth' });
+                    return;
+                }
+            }
+
+            if (group.items.length >= 2) {
+                const cur = Number(state.showcaseOffsets[groupKey] || 0);
+                state.showcaseOffsets[groupKey] = (cur + dir + group.items.length) % group.items.length;
+                renderShowcaseTrackContent(group, rowKey, true);
             }
         }
 
         function rotateShowcaseOrder() {
-            state.showcaseRotSeed += 1;
+            const groups = getOrderedShowcaseGroups();
+            groups.forEach((g) => {
+                if (g.items.length >= 2) {
+                    const cur = Number(state.showcaseOffsets[g.key] || 0);
+                    state.showcaseOffsets[g.key] = (cur + 1) % g.items.length;
+                }
+            });
             if (HERO_SLIDES.length > 1) {
                 nextHeroSlide();
             }
             renderCategoryShowcase();
-            showToast('Productos rotados ordenadamente por categoría');
+            showToast('Productos cambiados en cada categoría');
         }
 
         function updateShowcaseAutoplayUI() {
@@ -2012,10 +1967,14 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             const ms = Math.max(3, Number(SLIDER_SETTINGS.intervalSec || 5)) * 1000;
             state.showcaseTimer = setInterval(() => {
                 if (state.showcasePaused || !state.showcaseAutoRotate) return;
-                document.querySelectorAll('.showcase-slider-track').forEach((track) => {
-                    if (track.scrollWidth > track.clientWidth + 16) {
-                        scrollShowcaseTrack(track.id, 1);
-                    }
+                const groups = getOrderedShowcaseGroups();
+                document.querySelectorAll('[data-showcase-row]').forEach((rowEl) => {
+                    const rowKey = rowEl.getAttribute('data-showcase-row');
+                    const groupKey = rowEl.getAttribute('data-group-key');
+                    if (!groupKey || state.showcaseHoveredRow[groupKey]) return;
+                    const group = groups.find(g => g.key === groupKey);
+                    if (!group || group.items.length < 2) return;
+                    stepCategorySlider(groupKey, rowKey, 1);
                 });
             }, ms);
         }
@@ -2325,6 +2284,76 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             renderQuickTypeTabs(); renderFilterControls(); renderProducts(); showToast('Filtros limpiados');
         }
 
+        function buildProductCardHTML(p, opts = {}) {
+            const compact = Boolean(opts.compact);
+            const extraClass = opts.extraClass || '';
+            const withCatalogIds = opts.withCatalogIds !== false;
+            const isFav = state.wishlist.includes(p.id);
+            const isCmp = state.compareList.includes(p.id);
+            const trPrice = getTransferPrice(p.listPrice);
+            const cuota = getInstallmentPrice(p.listPrice);
+            const safeName = (p.name || '').replace(/'/g, "\\'");
+            const firstBadge = (p.badges && p.badges[0]) ? p.badges[0] : (p.type === 'ropa' ? 'ROPA PRO' : 'ALTA GAMA');
+            const cols = p.colors || [];
+            const activeColor = (state.cardSelectedColor[p.id] && cols.includes(state.cardSelectedColor[p.id]))
+                ? state.cardSelectedColor[p.id]
+                : (cols[0] || '');
+            const mainImg = (activeColor && p.colorImages && p.colorImages[activeColor])
+                ? p.colorImages[activeColor]
+                : ((p.images && p.images[0]) ? p.images[0] : '');
+
+            return `
+                <article class="product-card group bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden flex flex-col ${extraClass}">
+                    <div onclick="openProductModal('${p.id}')" class="relative aspect-square bg-pureBlack overflow-hidden cursor-pointer">
+                        ${mainImg ? `<img ${withCatalogIds ? `id="card-img-${p.id}"` : ''} data-card-img="${p.id}" src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover">` : ''}
+                        <div class="svg-fallback ${mainImg ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-pantherCard to-pureBlack">${mainImg ? '' : getFallbackSVG(p.name, p.category, p.type)}</div>
+                        <div class="absolute top-2 left-2 flex flex-col gap-1 max-w-[70%]">
+                            <span class="px-1.5 py-0.5 rounded bg-pureBlack/85 border border-white/15 text-[8px] font-bold uppercase text-white truncate">${firstBadge}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-emeraldDeal text-pureBlack text-[8px] font-bold uppercase w-fit">-${CFG.transferPct || 15}% TRANSF.</span>
+                        </div>
+                        <div class="absolute top-2 right-2 flex flex-col gap-1">
+                            <button onclick="event.stopPropagation(); toggleWishlist('${p.id}')" class="p-1.5 rounded-full bg-pureBlack/75 border border-white/15 hover:border-amberGold" title="Favorito">
+                                <svg class="w-3.5 h-3.5 ${isFav ? 'text-amberBright fill-amberBright' : 'text-zinc-300'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                            </button>
+                            <button onclick="event.stopPropagation(); toggleCompare('${p.id}')" class="p-1.5 rounded-full bg-pureBlack/75 border ${isCmp ? 'border-amberBright text-amberBright' : 'border-white/15 text-zinc-300'}" title="Comparar">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+                            </button>
+                            <button onclick="event.stopPropagation(); openShareModal('${p.id}')" class="p-1.5 rounded-full bg-pureBlack/75 border border-white/15 text-zinc-300 hover:border-amberGold" title="Compartir">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="${compact ? 'p-2.5' : 'p-2.5 sm:p-3.5'} flex-1 flex flex-col justify-between gap-2">
+                        <div>
+                            <div class="flex items-center justify-between text-[9px] text-zinc-400">
+                                <span class="uppercase truncate">${p.category}</span>
+                                <span class="text-amberBright font-bold">★ ${p.rating}</span>
+                            </div>
+                            <h3 onclick="openProductModal('${p.id}')" class="font-brand font-bold italic ${compact ? 'text-xs xl:text-sm min-h-[2rem]' : 'text-sm sm:text-base min-h-[2.2rem]'} text-white group-hover:text-amberBright transition cursor-pointer uppercase leading-snug line-clamp-2">${p.name}</h3>
+                            <div class="flex items-center flex-wrap gap-1.5 mt-1.5" ${withCatalogIds ? `id="card-colors-${p.id}"` : ''} data-card-colors="${p.id}">
+                                ${cols.slice(0, 5).map((c) => {
+                                    const isAct = c === activeColor;
+                                    const cThumb = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
+                                    return `<button type="button" onclick="event.stopPropagation(); selectCardColor('${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}${cThumb ? ' (ver foto)' : ''}" class="inline-flex items-center gap-1 rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3.5 h-3.5 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-pantherBorder/70 space-y-1">
+                            <div class="flex items-baseline justify-between gap-1">
+                                <span class="font-display font-bold ${compact ? 'text-sm xl:text-[15px]' : 'text-sm sm:text-base'} text-emeraldDeal">${formatARS(trPrice)}</span>
+                                <span class="text-[9px] text-zinc-500 line-through">${formatARS(p.listPrice)}</span>
+                            </div>
+                            <p class="text-[9px] sm:text-[10px] text-amberBright truncate">${CFG.cuotas || 6} cuotas s/i de ${formatARS(cuota)}</p>
+                            <div class="grid grid-cols-2 gap-1.5 pt-1">
+                                <button onclick="openProductModal('${p.id}')" class="py-1.5 rounded-lg bg-pureBlack border border-pantherBorder text-white ${compact ? 'text-[9px] xl:text-[10px]' : 'text-[10px]'} font-semibold uppercase">Ver</button>
+                                <button onclick="quickAddToCart('${p.id}')" class="py-1.5 rounded-lg bg-amberGold hover:bg-amberBright text-pureBlack ${compact ? 'text-[9px] xl:text-[10px]' : 'text-[10px]'} font-bold uppercase">+ Agregar</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>`;
+        }
+
         function renderProducts() {
             let list = PRODUCTS.filter(p => {
                 if (state.type !== 'all' && p.type !== state.type) return false;
@@ -2352,72 +2381,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 grid.innerHTML = ''; return;
             }
 
-            grid.innerHTML = list.map(p => {
-                const isFav = state.wishlist.includes(p.id);
-                const isCmp = state.compareList.includes(p.id);
-                const trPrice = getTransferPrice(p.listPrice);
-                const cuota = getInstallmentPrice(p.listPrice);
-                const safeName = p.name.replace(/'/g, "\\'");
-                const firstBadge = (p.badges && p.badges[0]) ? p.badges[0] : (p.type === 'ropa' ? 'ROPA PRO' : 'ALTA GAMA');
-                const cols = p.colors || [];
-                const activeColor = (state.cardSelectedColor[p.id] && cols.includes(state.cardSelectedColor[p.id]))
-                    ? state.cardSelectedColor[p.id]
-                    : (cols[0] || '');
-                const mainImg = (activeColor && p.colorImages && p.colorImages[activeColor])
-                    ? p.colorImages[activeColor]
-                    : ((p.images && p.images[0]) ? p.images[0] : '');
-
-                return `
-                    <article class="product-card group bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden flex flex-col">
-                        <div onclick="openProductModal('${p.id}')" class="relative aspect-square bg-pureBlack overflow-hidden cursor-pointer">
-                            ${mainImg ? `<img id="card-img-${p.id}" src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover">` : ''}
-                            <div class="svg-fallback ${mainImg ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-pantherCard to-pureBlack">${mainImg ? '' : getFallbackSVG(p.name, p.category, p.type)}</div>
-                            <div class="absolute top-2 left-2 flex flex-col gap-1 max-w-[70%]">
-                                <span class="px-1.5 py-0.5 rounded bg-pureBlack/85 border border-white/15 text-[8px] font-bold uppercase text-white truncate">${firstBadge}</span>
-                                <span class="px-1.5 py-0.5 rounded bg-emeraldDeal text-pureBlack text-[8px] font-bold uppercase w-fit">-${CFG.transferPct || 15}% TRANSF.</span>
-                            </div>
-                            <div class="absolute top-2 right-2 flex flex-col gap-1">
-                                <button onclick="event.stopPropagation(); toggleWishlist('${p.id}')" class="p-1.5 rounded-full bg-pureBlack/75 border border-white/15 hover:border-amberGold" title="Favorito">
-                                    <svg class="w-3.5 h-3.5 ${isFav ? 'text-amberBright fill-amberBright' : 'text-zinc-300'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                                </button>
-                                <button onclick="event.stopPropagation(); toggleCompare('${p.id}')" class="p-1.5 rounded-full bg-pureBlack/75 border ${isCmp ? 'border-amberBright text-amberBright' : 'border-white/15 text-zinc-300'}" title="Comparar">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
-                                </button>
-                                <button onclick="event.stopPropagation(); openShareModal('${p.id}')" class="p-1.5 rounded-full bg-pureBlack/75 border border-white/15 text-zinc-300 hover:border-amberGold" title="Compartir">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
-                            <div>
-                                <div class="flex items-center justify-between text-[9px] text-zinc-400">
-                                    <span class="uppercase truncate">${p.category}</span>
-                                    <span class="text-amberBright font-bold">★ ${p.rating}</span>
-                                </div>
-                                <h3 onclick="openProductModal('${p.id}')" class="font-brand font-bold italic text-sm sm:text-base text-white group-hover:text-amberBright transition cursor-pointer uppercase leading-snug line-clamp-2 min-h-[2.2rem]">${p.name}</h3>
-                                <div class="flex items-center flex-wrap gap-1.5 mt-1.5" id="card-colors-${p.id}">
-                                    ${cols.slice(0, 5).map((c) => {
-                                        const isAct = c === activeColor;
-                                        const cThumb = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
-                                        return `<button type="button" onclick="event.stopPropagation(); selectCardColor('${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}${cThumb ? ' (ver foto)' : ''}" class="inline-flex items-center gap-1 rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3.5 h-3.5 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
-                                    }).join('')}
-                                </div>
-                            </div>
-                            <div class="pt-2 border-t border-pantherBorder/70 space-y-1">
-                                <div class="flex items-baseline justify-between gap-1">
-                                    <span class="font-display font-bold text-sm sm:text-base text-emeraldDeal">${formatARS(trPrice)}</span>
-                                    <span class="text-[9px] text-zinc-500 line-through">${formatARS(p.listPrice)}</span>
-                                </div>
-                                <p class="text-[9px] sm:text-[10px] text-amberBright truncate">${CFG.cuotas || 6} cuotas s/i de ${formatARS(cuota)}</p>
-                                <div class="grid grid-cols-2 gap-1.5 pt-1">
-                                    <button onclick="openProductModal('${p.id}')" class="py-1.5 rounded-lg bg-pureBlack border border-pantherBorder text-white text-[10px] font-semibold uppercase">Ver</button>
-                                    <button onclick="quickAddToCart('${p.id}')" class="py-1.5 rounded-lg bg-amberGold hover:bg-amberBright text-pureBlack text-[10px] font-bold uppercase">+ Agregar</button>
-                                </div>
-                            </div>
-                        </div>
-                    </article>`;
-            }).join('');
+            grid.innerHTML = list.map(p => buildProductCardHTML(p, { compact: false, withCatalogIds: true })).join('');
         }
 
         // ==========================================
@@ -2441,21 +2405,22 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function selectCardColor(pid, colorName) {
             const p = PRODUCTS.find(x => x.id === pid); if (!p) return;
             state.cardSelectedColor[pid] = colorName;
-            const imgEl = document.getElementById('card-img-' + pid);
             const targetImg = (p.colorImages && p.colorImages[colorName]) || (p.images && p.images[0]) || '';
-            if (imgEl && targetImg) {
-                imgEl.style.display = '';
-                imgEl.src = targetImg;
-                if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.add('hidden');
+            if (targetImg) {
+                document.querySelectorAll(`[data-card-img="${pid}"]`).forEach((imgEl) => {
+                    imgEl.style.display = '';
+                    imgEl.src = targetImg;
+                    if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.add('hidden');
+                });
             }
-            const swBox = document.getElementById('card-colors-' + pid);
-            if (swBox) {
-                swBox.innerHTML = (p.colors || []).slice(0, 5).map((c) => {
-                    const isAct = c === colorName;
-                    const cThumb = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
-                    return `<button type="button" onclick="event.stopPropagation(); selectCardColor('${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}${cThumb ? ' (ver foto)' : ''}" class="inline-flex items-center gap-1 rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3.5 h-3.5 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
-                }).join('');
-            }
+            const swMarkup = (p.colors || []).slice(0, 5).map((c) => {
+                const isAct = c === colorName;
+                const cThumb = (p.colorImages && p.colorImages[c]) ? p.colorImages[c] : '';
+                return `<button type="button" onclick="event.stopPropagation(); selectCardColor('${p.id}', '${c.replace(/'/g, "\\'")}')" title="${c}${cThumb ? ' (ver foto)' : ''}" class="inline-flex items-center gap-1 rounded-full p-0.5 border transition ${isAct ? 'border-amberGold bg-pureBlack' : 'border-transparent hover:border-white/30'}"><span class="w-3.5 h-3.5 rounded-full border border-white/25 block" style="background:${getProductColorHex(p, c)}"></span></button>`;
+            }).join('');
+            document.querySelectorAll(`[data-card-colors="${pid}"]`).forEach((swBox) => {
+                swBox.innerHTML = swMarkup;
+            });
         }
 
         function findProductVariant(p, color, size) {
@@ -2845,7 +2810,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 if (state.compareList.length >= 3) { showToast('Máximo 3 productos en el comparador'); return; }
                 state.compareList.push(pid); showToast('Agregado al comparador');
             }
-            updateHeaderBadges(); renderProducts();
+            updateHeaderBadges(); renderProducts(); refreshShowcaseTracksOnly();
         }
         function openCompareModal() {
             const items = state.compareList.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
@@ -2873,7 +2838,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function toggleWishlist(id) {
             state.wishlist = state.wishlist.includes(id) ? state.wishlist.filter(x => x !== id) : [...state.wishlist, id];
             localStorage.setItem('bag_wishlist', JSON.stringify(state.wishlist));
-            updateHeaderBadges(); renderProducts();
+            updateHeaderBadges(); renderProducts(); refreshShowcaseTracksOnly();
             showToast(state.wishlist.includes(id) ? 'Guardado en Favoritos' : 'Quitado de Favoritos');
         }
         function updateHeaderBadges() {

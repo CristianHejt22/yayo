@@ -450,6 +450,7 @@ class ProductoModel {
                 'variants' => $variantMatrix,
                 'totalStock' => $totalStock,
                 'images' => $images,
+                'ogImage' => !empty($p['og_imagen_url']) ? resolveMediaUrl((string)$p['og_imagen_url']) : '',
                 'desc' => $p['descripcion'] ?? '',
                 'specs' => is_array($specs) ? $specs : [],
                 'reviews' => $revsByProd[$pid] ?? [],

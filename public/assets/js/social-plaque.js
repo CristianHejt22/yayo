@@ -29,6 +29,14 @@
             height: 1080,
             hint: 'Instagram Feed, Facebook, Catálogo WhatsApp',
         },
+        og_dark: {
+            key: 'og_dark',
+            label: 'Portada URL Oscura',
+            ratio: '1:1',
+            width: 1080,
+            height: 1080,
+            hint: '1:1 Oscuro Auto-Enfoque · Logo lateral derecho superior · Compartir URL',
+        },
         landscape: {
             key: 'landscape',
             label: 'Banner / Portada',
@@ -654,6 +662,102 @@
         }
     }
 
+    const subjectBoundsCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+    function analyzeImageSubjectBounds(img) {
+        const fallback = {
+            minX: 0, minY: 0, maxX: 1, maxY: 1,
+            cx: 0.5, cy: 0.5, subW: 1, subH: 1,
+            autoZoom: 1, autoOffsetX: 0, autoOffsetY: 0, hasSubject: false,
+        };
+        if (!img) return fallback;
+        if (subjectBoundsCache && subjectBoundsCache.has(img)) {
+            return subjectBoundsCache.get(img);
+        }
+        try {
+            const N = 64;
+            const c = document.createElement('canvas');
+            c.width = N;
+            c.height = N;
+            const tctx = c.getContext('2d');
+            tctx.drawImage(img, 0, 0, N, N);
+            const data = tctx.getImageData(0, 0, N, N).data;
+
+            const corners = [
+                [0, 0], [N - 1, 0], [0, N - 1], [N - 1, N - 1],
+            ].map(([cx, cy]) => {
+                const idx = (cy * N + cx) * 4;
+                return { r: data[idx], g: data[idx + 1], b: data[idx + 2], a: data[idx + 3] };
+            });
+
+            const transpCorners = corners.filter((p) => p.a < 28).length;
+            let useTransparent = transpCorners >= 3;
+            let useUniformBg = false;
+            let bgR = 255, bgG = 255, bgB = 255;
+
+            if (!useTransparent) {
+                const opaque = corners.filter((p) => p.a >= 200);
+                if (opaque.length >= 3) {
+                    bgR = Math.round(opaque.reduce((s, p) => s + p.r, 0) / opaque.length);
+                    bgG = Math.round(opaque.reduce((s, p) => s + p.g, 0) / opaque.length);
+                    bgB = Math.round(opaque.reduce((s, p) => s + p.b, 0) / opaque.length);
+                    const matching = opaque.filter((p) =>
+                        Math.abs(p.r - bgR) <= 32 && Math.abs(p.g - bgG) <= 32 && Math.abs(p.b - bgB) <= 32
+                    ).length;
+                    useUniformBg = matching >= 3;
+                }
+            }
+
+            if (!useTransparent && !useUniformBg) {
+                if (subjectBoundsCache) subjectBoundsCache.set(img, fallback);
+                return fallback;
+            }
+
+            let minPxX = N, minPxY = N, maxPxX = -1, maxPxY = -1;
+            for (let y = 0; y < N; y++) {
+                for (let x = 0; x < N; x++) {
+                    const idx = (y * N + x) * 4;
+                    const a = data[idx + 3];
+                    const isSub = useTransparent
+                        ? a >= 32
+                        : (a >= 32 && (Math.abs(data[idx] - bgR) + Math.abs(data[idx + 1] - bgG) + Math.abs(data[idx + 2] - bgB) > 44));
+                    if (isSub) {
+                        if (x < minPxX) minPxX = x;
+                        if (y < minPxY) minPxY = y;
+                        if (x > maxPxX) maxPxX = x;
+                        if (y > maxPxY) maxPxY = y;
+                    }
+                }
+            }
+
+            if (maxPxX <= minPxX || maxPxY <= minPxY) {
+                if (subjectBoundsCache) subjectBoundsCache.set(img, fallback);
+                return fallback;
+            }
+
+            const minX = Math.max(0, minPxX / N);
+            const minY = Math.max(0, minPxY / N);
+            const maxX = Math.min(1, (maxPxX + 1) / N);
+            const maxY = Math.min(1, (maxPxY + 1) / N);
+            const subW = Math.max(0.18, maxX - minX);
+            const subH = Math.max(0.18, maxY - minY);
+            const cx = (minX + maxX) / 2;
+            const cy = (minY + maxY) / 2;
+            const autoZoom = Math.max(1.0, Math.min(1.68, 0.84 / Math.max(subW, subH)));
+            const autoOffsetX = Math.max(-35, Math.min(35, Math.round((0.5 - cx) * 100 * 0.72)));
+            const autoOffsetY = Math.max(-35, Math.min(35, Math.round((0.5 - cy) * 100 * 0.72)));
+
+            const res = {
+                minX, minY, maxX, maxY, cx, cy, subW, subH,
+                autoZoom, autoOffsetX, autoOffsetY, hasSubject: true,
+            };
+            if (subjectBoundsCache) subjectBoundsCache.set(img, res);
+            return res;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
     function roundRectPath(ctx, x, y, w, h, r) {
         const rad = Math.max(0, Math.min(r, w / 2, h / 2));
         ctx.beginPath();
@@ -916,6 +1020,95 @@
         return logoSize;
     }
 
+    function drawBrandHeaderTopRight(ctx, logoImg, cfg, theme, x, y, maxW, scaleFactor = 1, socialUser = 'botines_altagama.ok') {
+        const logoSize = Math.round(88 * scaleFactor);
+        const titleSize = Math.round(37 * scaleFactor);
+        const subSize = Math.round(13.5 * scaleFactor);
+        const brandName = (cfg?.nombreTienda || 'BOTINES ALTA GAMA').toUpperCase();
+        const words = brandName.split(/\s+/);
+        const mainWord = words[0] || 'BOTINES';
+        const subWords = words.slice(1).join(' ') || 'ALTA GAMA';
+
+        ctx.save();
+        const rightEdge = x + maxW;
+        let textRightX = rightEdge;
+
+        if (logoImg) {
+            const logoX = rightEdge - logoSize;
+            const cx = logoX + logoSize / 2;
+            const cy = y + logoSize / 2;
+            const radius = logoSize / 2;
+
+            const outerHalo = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius * 1.48);
+            outerHalo.addColorStop(0, hexRgba(theme.accentColor || '#F5A623', 0.44));
+            outerHalo.addColorStop(0.55, hexRgba(theme.accentBright || '#FBBF24', 0.22));
+            outerHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = outerHalo;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * 1.48, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+            ctx.shadowBlur = Math.round(18 * scaleFactor);
+            ctx.shadowOffsetY = Math.round(5 * scaleFactor);
+            const plateGrad = ctx.createRadialGradient(cx, cy - radius * 0.12, radius * 0.08, cx, cy, radius);
+            plateGrad.addColorStop(0, '#FFFDF5');
+            plateGrad.addColorStop(0.62, '#E2E8F0');
+            plateGrad.addColorStop(0.88, '#CBD5E1');
+            plateGrad.addColorStop(1, '#94A3B8');
+            ctx.fillStyle = plateGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - Math.max(3, 3.5 * scaleFactor), 0, Math.PI * 2);
+            ctx.clip();
+            const padLogo = Math.round(logoSize * 0.12);
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+            ctx.shadowBlur = Math.round(6 * scaleFactor);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(logoImg, logoX + padLogo, y + padLogo, logoSize - padLogo * 2, logoSize - padLogo * 2);
+            ctx.restore();
+
+            ctx.save();
+            const ringGrad = ctx.createLinearGradient(logoX, y, logoX + logoSize, y + logoSize);
+            ringGrad.addColorStop(0, '#FDE68A');
+            ringGrad.addColorStop(0.5, theme.accentBright || '#F5A623');
+            ringGrad.addColorStop(1, theme.accentColor || '#FBBF24');
+            ctx.strokeStyle = ringGrad;
+            ctx.lineWidth = Math.max(2.2, 2.8 * scaleFactor);
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            textRightX = logoX - Math.round(14 * scaleFactor);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.font = `italic 700 ${titleSize}px Oswald, Impact, sans-serif`;
+        ctx.fillStyle = theme.titleColor || '#FFFFFF';
+        ctx.fillText(mainWord, textRightX, y + Math.round(logoSize * 0.08));
+
+        ctx.font = `800 ${subSize}px Inter, system-ui, sans-serif`;
+        ctx.fillStyle = theme.accentBright || '#FBBF24';
+        ctx.fillText(subWords.split('').join(' '), textRightX, y + Math.round(logoSize * 0.56));
+
+        if (socialUser) {
+            ctx.font = `600 ${Math.round(14 * scaleFactor)}px Inter, system-ui, sans-serif`;
+            ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
+            ctx.fillText(`@${socialUser}`, textRightX, y + Math.round(logoSize * 0.79));
+        }
+        ctx.restore();
+        return logoSize;
+    }
+
     function drawProductHero(ctx, prodImg, logoImg, theme, box, options = {}) {
         const { x, y, w, h } = box;
         const scale = options.scale || 1;
@@ -923,9 +1116,12 @@
         const zoom = Math.max(0.60, Math.min(2.20, Number(options.zoom) || 1));
         const offsetX = Math.max(-45, Math.min(45, Number(options.offsetX) || 0));
         const offsetY = Math.max(-45, Math.min(45, Number(options.offsetY) || 0));
+        const autoFocus = Boolean(options.autoFocus);
+        const darkFrame = Boolean(options.darkFrame);
         const frameR = Math.round(32 * scale);
 
         const studioBg = (fitMode !== 'cover' && prodImg) ? getStudioLightBgColor(prodImg) : '';
+        const bounds = (autoFocus && prodImg) ? analyzeImageSubjectBounds(prodImg) : null;
 
         // Fondo y sombra del recuadro de imagen
         ctx.save();
@@ -936,14 +1132,14 @@
         let stageFill = studioBg;
         if (!stageFill) {
             const boxGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-            boxGrad.addColorStop(0, theme.isLight ? '#FFFFFF' : '#181B24');
-            boxGrad.addColorStop(1, theme.isLight ? '#F1F5F9' : '#0B0D12');
+            boxGrad.addColorStop(0, (!darkFrame && theme.isLight) ? '#FFFFFF' : '#181B24');
+            boxGrad.addColorStop(1, (!darkFrame && theme.isLight) ? '#F1F5F9' : '#0B0D12');
             stageFill = boxGrad;
         }
         fillRoundRect(ctx, x, y, w, h, frameR, stageFill, null, 0);
         ctx.restore();
 
-        // Dibujo de la imagen original ajustada dentro del recuadro con zoom manual
+        // Dibujo de la imagen ajustada y enfocada dentro del recuadro
         ctx.save();
         roundRectPath(ctx, x, y, w, h, frameR);
         ctx.clip();
@@ -951,26 +1147,52 @@
         if (prodImg) {
             const iw = prodImg.naturalWidth || prodImg.width || 600;
             const ih = prodImg.naturalHeight || prodImg.height || 600;
-            const pad = (fitMode === 'cover' || !studioBg) ? 0 : Math.round(Math.min(w, h) * 0.045);
+            const pad = (fitMode === 'cover' || !studioBg) ? 0 : Math.round(Math.min(w, h) * 0.042);
             const targetW = Math.max(20, w - pad * 2);
             const targetH = Math.max(20, h - pad * 2);
-            const baseScale = fitMode === 'cover'
+
+            let baseScale = fitMode === 'cover'
                 ? Math.max(w / iw, h / ih)
                 : Math.min(targetW / iw, targetH / ih);
+
+            let subCenterX = 0.5;
+            let subCenterY = 0.5;
+            if (bounds && bounds.hasSubject && fitMode !== 'cover') {
+                const subFitScale = Math.min(
+                    (targetW * 0.86) / (bounds.subW * iw),
+                    (targetH * 0.86) / (bounds.subH * ih)
+                );
+                baseScale = Math.max(baseScale, Math.min(baseScale * 1.72, subFitScale));
+                subCenterX = bounds.cx;
+                subCenterY = bounds.cy;
+            }
+
             const finalScale = baseScale * zoom;
             const dw = iw * finalScale;
             const dh = ih * finalScale;
 
-            const cx = x + w / 2 + (offsetX / 100) * w * 0.65;
-            const cy = y + h / 2 + (offsetY / 100) * h * 0.65;
+            const boxCx = x + w / 2 + (offsetX / 100) * w * 0.65;
+            const boxCy = y + h / 2 + (offsetY / 100) * h * 0.65;
 
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(prodImg, cx - dw / 2, cy - dh / 2, dw, dh);
+            ctx.drawImage(prodImg, boxCx - subCenterX * dw, boxCy - subCenterY * dh, dw, dh);
         } else if (logoImg) {
             const fb = Math.min(w, h) * 0.42;
             ctx.globalAlpha = 0.85;
             ctx.drawImage(logoImg, x + (w - fb) / 2, y + (h - fb) / 2, fb, fb);
+        }
+
+        if (darkFrame) {
+            // Viñeta oscura perimetral sutil para integrar bordes del recuadro en placas oscuras
+            const edgeShade = ctx.createRadialGradient(
+                x + w / 2, y + h / 2, Math.min(w, h) * 0.34,
+                x + w / 2, y + h / 2, Math.max(w, h) * 0.72
+            );
+            edgeShade.addColorStop(0, 'rgba(0,0,0,0)');
+            edgeShade.addColorStop(1, 'rgba(6, 8, 13, 0.24)');
+            ctx.fillStyle = edgeShade;
+            ctx.fillRect(x, y, w, h);
         }
         ctx.restore();
 
@@ -1321,6 +1543,7 @@
             zoom = 1,
             offsetX = 0,
             offsetY = 0,
+            autoFocus = undefined,
             promoText = '',
             ctaText = '',
             showLogo = true,
@@ -1371,7 +1594,25 @@
             && (typeof tintPlaqueByCategory === 'boolean' ? tintPlaqueByCategory : defaultTintFromSaved);
 
         let theme;
-        if (shouldTintFeedPlaque) {
+        if (preset.key === 'og_dark') {
+            theme = {
+                ...THEMES.obsidian,
+                key: 'og_dark',
+                isLight: false,
+                useGradientWash: true,
+                bgStops: ['#05070B', '#0F131D', '#040508'],
+                rayLeftHex: '#F5A623',
+                rayRightHex: '#1E293B',
+                beamColor: 'rgba(255, 255, 255, 0.022)',
+                categoryColor: catMeta.hex || '#F5A623',
+                accentColor: '#F5A623',
+                accentBright: '#FBBF24',
+                priceGlassTop: 'rgba(255, 255, 255, 0.08)',
+                priceGlassMid: 'rgba(15, 19, 29, 0.82)',
+                priceGlassBot: 'rgba(5, 7, 11, 0.94)',
+                priceBorder: 'rgba(245, 166, 35, 0.34)',
+            };
+        } else if (shouldTintFeedPlaque) {
             theme = resolveThemeAccent(baseTheme, catMeta.hex, catMeta.hexEnd);
             if (!baseTheme.isLight) {
                 theme.bgStops = [
@@ -1423,15 +1664,15 @@
 
         const focalCenter = preset.key === 'landscape'
             ? { x: W * 0.27, y: H * 0.50 }
-            : (preset.key === 'story' ? { x: W * 0.50, y: H * 0.375 } : { x: W * 0.50, y: H * 0.36 });
+            : (preset.key === 'story' ? { x: W * 0.50, y: H * 0.375 } : { x: W * 0.50, y: H * 0.38 });
 
         drawBackground(ctx, W, H, theme, focalCenter);
 
-        // Barra identificadora superior para Feed 4:5 / 1:1 o modo Oferta
-        if (activeShowCategory || isOfferActive) {
-            const barH = preset.key === 'story' ? 8 : 7;
-            const barLeft = activeShowCategory ? catMeta.hex : resolvedOfferColor;
-            const barRight = activeShowCategory ? catMeta.hexEnd : shadeHex(resolvedOfferColor, -28);
+        // Barra identificadora superior para Feed 4:5 / 1:1, Portada URL Oscura o modo Oferta
+        if (preset.key === 'og_dark' || activeShowCategory || isOfferActive) {
+            const barH = preset.key === 'story' ? 8 : 6;
+            const barLeft = preset.key === 'og_dark' ? '#F5A623' : (activeShowCategory ? catMeta.hex : resolvedOfferColor);
+            const barRight = preset.key === 'og_dark' ? '#B45309' : (activeShowCategory ? catMeta.hexEnd : shadeHex(resolvedOfferColor, -28));
             const barGrad = ctx.createLinearGradient(0, 0, W, 0);
             barGrad.addColorStop(0, barLeft);
             barGrad.addColorStop(1, barRight);
@@ -1461,6 +1702,94 @@
         const footerLoc = showLocationBadge ? 'BAHÍA BLANCA  ·  ' : '';
         const footerLine = `BOTINES ALTA GAMA  ·  ${footerLoc}@${socialUser}`;
 
+        // Placa 1:1 Oscura Auto-Enfoque con Logo Web en Lateral Derecho Superior (Compartir URL / Portada)
+        if (preset.key === 'og_dark') {
+            const padX = 50;
+            const innerW = W - padX * 2;
+            const safeTop = 34;
+
+            if (showLogo) {
+                drawBrandHeaderTopRight(ctx, logoImg, cfg, theme, padX, safeTop, innerW, 0.88, socialUser);
+            }
+            drawTopBadgesRows(ctx, product, pricing, theme, padX, safeTop + 4, Math.round(innerW * 0.50), 0.78, {
+                ...badgeOpts,
+                catMeta,
+                showCategoryBadge: true,
+            });
+
+            const footerY = H - 30 - 16;
+            const priceScaleOg = 0.74;
+            const priceBoxH = showPrice ? Math.round(PRICE_BOX_BASE_H * priceScaleOg) : 0;
+            const priceY = showPrice ? (footerY - 16 - priceBoxH) : footerY - 10;
+
+            const ogRawTitle = (product.name || 'Botines Alta Gama').toUpperCase();
+            const ogTitleFont = ogRawTitle.length <= 16 ? 50 : (ogRawTitle.length <= 28 ? 42 : 34);
+            const ogLineStep = Math.round(ogTitleFont * 1.08);
+            ctx.font = `italic 700 ${ogTitleFont}px Oswald, Impact, sans-serif`;
+            const ogLines = wrapLines(ctx, ogRawTitle, innerW, 2);
+
+            const ogCatSize = 18;
+            const ogIdH = ogCatSize + 6 + ogLines.length * ogLineStep;
+            const ogIdY = priceY - 16 - ogIdH;
+
+            const ogStageY = safeTop + 98;
+            const ogStageH = Math.max(360, ogIdY - 14 - ogStageY);
+
+            drawProductHero(ctx, prodImg, logoImg, theme, {
+                x: padX,
+                y: ogStageY,
+                w: innerW,
+                h: ogStageH,
+            }, {
+                fitMode,
+                zoom,
+                offsetX,
+                offsetY,
+                autoFocus: autoFocus !== false,
+                darkFrame: true,
+                scale: 0.94,
+            });
+
+            let oty = ogIdY;
+            ctx.save();
+            ctx.font = `800 ${ogCatSize}px Inter, system-ui, sans-serif`;
+            ctx.textBaseline = 'top';
+            ctx.textAlign = 'left';
+            const ogDotSize = 13;
+            fillRoundRect(ctx, padX, oty + 3, ogDotSize, ogDotSize, 4, catMeta.hex, null, 0);
+            ctx.fillStyle = catMeta.hex;
+            ctx.fillText(`${catMeta.short}${brandPart}`.toUpperCase(), padX + ogDotSize + 9, oty, innerW - 130);
+            ctx.fillStyle = theme.accentBright;
+            ctx.textAlign = 'right';
+            ctx.fillText(`★ ${Number(product.rating || 5).toFixed(1)}`, padX + innerW, oty);
+            ctx.restore();
+            oty += ogCatSize + 6;
+
+            ctx.save();
+            ctx.font = `italic 700 ${ogTitleFont}px Oswald, Impact, sans-serif`;
+            ctx.fillStyle = theme.titleColor;
+            ctx.textBaseline = 'top';
+            ctx.textAlign = 'left';
+            ogLines.forEach((ln) => {
+                ctx.fillText(ln, padX, oty);
+                oty += ogLineStep;
+            });
+            ctx.restore();
+
+            if (showPrice) {
+                drawPricingBox(ctx, pricing, theme, padX, priceY, innerW, priceScaleOg, true);
+            }
+
+            ctx.save();
+            ctx.font = '600 15px Inter, system-ui, sans-serif';
+            ctx.fillStyle = theme.mutedColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`${footerLine}  ·  ENVÍOS TODO EL PAÍS`, W / 2, footerY, innerW);
+            ctx.restore();
+            return canvas;
+        }
+
         if (preset.key === 'landscape') {
             const padX = 64;
             const safeTop = 46;
@@ -1479,6 +1808,7 @@
                 zoom,
                 offsetX,
                 offsetY,
+                autoFocus: Boolean(autoFocus),
                 scale: 1.05,
             });
 
@@ -1632,6 +1962,7 @@
             zoom,
             offsetX,
             offsetY,
+            autoFocus: Boolean(autoFocus),
             scale: isPost ? 0.85 : (isStory ? 1.05 : 0.94),
         });
 
@@ -1883,6 +2214,7 @@
         OFFER_COLOR_PRESETS,
         shadeHex,
         slugifyCategoryKey,
+        analyzeImageSubjectBounds,
         resolveCategoryMeta,
         resolveEffectivePricing,
         renderPlaque,

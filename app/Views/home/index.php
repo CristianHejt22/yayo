@@ -29,6 +29,8 @@ $ogType      = $seoMeta['ogType'] ?? 'website';
 $ogTitle     = $seoMeta['ogTitle'] ?? $seoTitle;
 $ogDesc      = $seoMeta['ogDesc'] ?? $seoDesc;
 $ogImage     = $seoMeta['ogImage'] ?? baseUrl('public/assets/img/panther-logo.png?v=3');
+$ogWidth     = $seoMeta['ogImageWidth'] ?? '';
+$ogHeight    = $seoMeta['ogImageHeight'] ?? '';
 $jsonLd      = $seoMeta['jsonLd'] ?? null;
 ?>
 <!DOCTYPE html>
@@ -55,6 +57,10 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <meta property="og:description" content="<?= e($ogDesc) ?>">
     <meta property="og:url" content="<?= e($seoCanon) ?>">
     <meta property="og:image" content="<?= e($ogImage) ?>">
+    <?php if ($ogWidth !== '' && $ogHeight !== ''): ?>
+        <meta property="og:image:width" content="<?= e($ogWidth) ?>">
+        <meta property="og:image:height" content="<?= e($ogHeight) ?>">
+    <?php endif; ?>
     <meta property="og:image:alt" content="<?= e($ogTitle) ?>">
     <?php if (!empty($seoMeta['isProduct']) && !empty($seoMeta['priceAmount'])): ?>
         <meta property="product:price:amount" content="<?= e($seoMeta['priceAmount']) ?>">
@@ -859,6 +865,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                         <button type="button" data-fmt="story" onclick="selectStorePlaqueFormat('story')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">9:16 Historia/Reel</button>
                         <button type="button" data-fmt="portrait" onclick="selectStorePlaqueFormat('portrait')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">4:5 Vertical IG</button>
                         <button type="button" data-fmt="post" onclick="selectStorePlaqueFormat('post')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">1:1 Cuadrado</button>
+                        <button type="button" data-fmt="og_dark" onclick="selectStorePlaqueFormat('og_dark')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">1:1 URL Oscura</button>
                         <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">16:9 Banner</button>
                     </div>
 
@@ -876,22 +883,25 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     <div id="store-plaque-gallery" class="hidden flex gap-1.5 overflow-x-auto pb-1"></div>
 
                     <div class="bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 space-y-2 text-[11px]">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <span id="store-plaque-dims" class="text-amberBright font-semibold">1080 × 1920 px</span>
                             <div class="flex gap-1">
                                 <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Encajar original</button>
                                 <button type="button" id="store-fit-cover" onclick="setStorePlaqueFit('cover')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Cubrir recuadro</button>
+                                <button type="button" onclick="autoFocusStorePlaque()" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold bg-amberGold/15 border border-amberGold/40 text-amberBright">✨ Auto</button>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] text-zinc-400 shrink-0">Zoom manual</span>
+                            <span class="text-[10px] text-zinc-400 shrink-0">Zoom</span>
+                            <button type="button" onclick="setStorePlaqueZoom((state.shareZoom || 100) - 5)" class="w-8 h-8 sm:w-6 sm:h-6 rounded-lg bg-pantherCard border border-pantherBorder text-white font-bold">−</button>
                             <input type="range" id="store-plaque-zoom" min="65" max="200" value="100" oninput="setStorePlaqueZoom(this.value)" class="w-full accent-[#F5A623]">
+                            <button type="button" onclick="setStorePlaqueZoom((state.shareZoom || 100) + 5)" class="w-8 h-8 sm:w-6 sm:h-6 rounded-lg bg-pantherCard border border-pantherBorder text-white font-bold">+</button>
                             <span id="store-plaque-zoom-val" class="text-[10px] font-bold text-amberBright w-9 text-right">100%</span>
                         </div>
                     </div>
 
-                    <div class="bg-pureBlack border border-pantherBorder rounded-2xl p-2 sm:p-3 flex items-center justify-center min-h-[220px] sm:min-h-[280px]">
-                        <canvas id="store-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full max-h-[42vh] sm:max-h-[52vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10 object-contain"></canvas>
+                    <div class="bg-pureBlack border border-pantherBorder rounded-2xl p-1.5 sm:p-3 flex items-center justify-center min-h-[180px] sm:min-h-[280px]">
+                        <canvas id="store-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full max-h-[29vh] sm:max-h-[52vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10 object-contain"></canvas>
                     </div>
                 </div>
 
@@ -1422,7 +1432,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=14"></script>
+    <script src="public/assets/js/social-plaque.js?v=15"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -2723,6 +2733,14 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             state.shareTheme = state.shareTheme || 'neon';
             state.shareFit = state.shareFit || 'contain';
             const p = PRODUCTS.find(x => x.id === pid);
+            state.shareZoom = 100;
+            state.shareOffsetX = 0;
+            state.shareOffsetY = 0;
+            state.shareManualFocused = false;
+            const zEl = document.getElementById('store-plaque-zoom');
+            if (zEl) zEl.value = '100';
+            const zLbl = document.getElementById('store-plaque-zoom-val');
+            if (zLbl) zLbl.textContent = '100%';
             const prefColor = state.cardSelectedColor[pid] || ((p && p.colors && p.colors[0]) || '');
             state.shareSelectedColor = prefColor;
             state.shareImageUrl = (p && prefColor && p.colorImages && p.colorImages[prefColor])
@@ -2757,6 +2775,9 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function selectStorePlaqueColor(cName) {
             const { p } = getSharePayload();
             state.shareSelectedColor = cName;
+            state.shareOffsetX = 0;
+            state.shareOffsetY = 0;
+            state.shareManualFocused = false;
             if (p && p.colorImages && p.colorImages[cName]) {
                 state.shareImageUrl = p.colorImages[cName];
             }
@@ -2782,6 +2803,9 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         }
         function selectStorePlaqueImage(url) {
             state.shareImageUrl = url;
+            state.shareOffsetX = 0;
+            state.shareOffsetY = 0;
+            state.shareManualFocused = false;
             const { p } = getSharePayload();
             renderStorePlaqueGallery(p);
             renderStorePlaque();
@@ -2829,9 +2853,35 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function setStorePlaqueZoom(val) {
             const z = Math.max(65, Math.min(200, Number(val) || 100));
             state.shareZoom = z;
+            const zEl = document.getElementById('store-plaque-zoom');
+            if (zEl) zEl.value = String(z);
             const lbl = document.getElementById('store-plaque-zoom-val');
             if (lbl) lbl.textContent = `${z}%`;
             renderStorePlaque();
+        }
+        async function autoFocusStorePlaque() {
+            const src = state.shareImageUrl || '';
+            if (!src || !window.PantherPlaqueEngine || !PantherPlaqueEngine.analyzeImageSubjectBounds) {
+                setStorePlaqueZoom(100);
+                return;
+            }
+            const isExt = /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
+            const loadUrl = isExt ? `?c=Home&a=media_proxy&url=${encodeURIComponent(src)}` : src;
+            try {
+                const img = await new Promise((resolve, reject) => {
+                    const i = new Image();
+                    i.onload = () => resolve(i);
+                    i.onerror = reject;
+                    i.src = loadUrl;
+                });
+                const bounds = PantherPlaqueEngine.analyzeImageSubjectBounds(img);
+                state.shareOffsetX = bounds.autoOffsetX || 0;
+                state.shareOffsetY = bounds.autoOffsetY || 0;
+                state.shareManualFocused = true;
+                setStorePlaqueZoom(Math.max(100, Math.min(185, Math.round((bounds.autoZoom || 1.15) * 100))));
+            } catch (e) {
+                setStorePlaqueZoom(100);
+            }
         }
         function renderStorePlaque() {
             if (!window.PantherPlaqueEngine) {
@@ -2840,6 +2890,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             }
             const { p } = getSharePayload();
             const zoomPct = Number(state.shareZoom || document.getElementById('store-plaque-zoom')?.value || 100);
+            const isFeed = state.shareFormat === 'portrait' || state.shareFormat === 'post';
             state.shareRenderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('store-plaque-canvas'), {
                 product: p,
                 cfg: CFG,
@@ -2850,13 +2901,16 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 imageUrl: state.shareImageUrl || '',
                 fitMode: state.shareFit || 'contain',
                 zoom: zoomPct / 100,
+                offsetX: state.shareOffsetX || 0,
+                offsetY: state.shareOffsetY || 0,
+                autoFocus: state.shareFormat === 'og_dark' && !state.shareManualFocused,
                 showLogo: true,
                 showPrice: true,
                 showSpecs: false,
                 showLocationBadge: true,
-                showCategoryBadge: (state.shareFormat === 'portrait' || state.shareFormat === 'post'),
+                showCategoryBadge: isFeed,
                 plaqueCategorySettings: BOOT.plaqueCategorySettings || null,
-                tintPlaqueByCategory: (state.shareFormat === 'portrait' || state.shareFormat === 'post'),
+                tintPlaqueByCategory: isFeed,
                 manualGradientOverride: false,
                 offerMode: Boolean(p && p.isOffer),
             }).catch(() => {

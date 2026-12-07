@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS productos (
     badges_json TEXT,
     specs_json TEXT,
     imagen_principal TEXT DEFAULT NULL,
+    og_imagen_url TEXT DEFAULT NULL,
     estado_publicacion ENUM('activo', 'pausado', 'oculto') NOT NULL DEFAULT 'activo',
     destacado TINYINT(1) NOT NULL DEFAULT 0,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

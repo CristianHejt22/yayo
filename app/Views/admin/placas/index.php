@@ -68,8 +68,12 @@ $studioBoot = [
         box-shadow: 0 0 10px rgba(245, 166, 35, 0.45);
         cursor: pointer;
     }
-    #admin-plaque-canvas { max-height: 34vh; }
-    #admin-preview-card.preview-expanded #admin-plaque-canvas { max-height: 62vh; }
+    #admin-plaque-canvas { max-height: 25vh; }
+    #admin-preview-card.preview-expanded #admin-plaque-canvas { max-height: 54vh; }
+    @media (min-width: 640px) and (max-width: 1279px) {
+        #admin-plaque-canvas { max-height: 30vh; }
+        #admin-preview-card.preview-expanded #admin-plaque-canvas { max-height: 58vh; }
+    }
     @media (max-width: 1279px) {
         .studio-mobile-hidden { display: none !important; }
     }
@@ -79,7 +83,7 @@ $studioBoot = [
     }
 </style>
 
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 mb-3 sm:mb-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 mb-2.5 sm:mb-6">
     <div>
         <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-amberGold">Marketing, SEO & Social Studio</p>
         <h2 class="font-brand font-bold italic text-xl sm:text-2xl text-white uppercase leading-tight">Placas Pro & Difusión en Redes</h2>
@@ -100,10 +104,10 @@ $studioBoot = [
     </div>
 <?php endif; ?>
 
-<div class="grid grid-cols-1 xl:grid-cols-12 xl:grid-rows-[auto_1fr] gap-4 sm:gap-6 items-start pb-24 xl:pb-0">
+<div class="grid grid-cols-1 xl:grid-cols-12 xl:grid-rows-[auto_1fr] gap-3 sm:gap-6 items-start pb-28 xl:pb-0">
     <!-- Vista Previa Placa (Arriba & Fija en Móvil, Columna Derecha en Desktop) -->
-    <div id="admin-preview-card" class="order-1 xl:order-none xl:col-span-7 xl:col-start-6 xl:row-start-1 sticky top-16 z-20 xl:static bg-pantherCard/95 backdrop-blur-md border border-pantherBorder rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 flex flex-col items-center shadow-2xl xl:shadow-none">
-        <div class="w-full flex flex-wrap items-center justify-between gap-2 border-b border-pantherBorder pb-2 sm:pb-3 mb-2 sm:mb-4">
+    <div id="admin-preview-card" class="order-1 xl:order-none xl:col-span-7 xl:col-start-6 xl:row-start-1 sticky top-16 z-20 xl:static bg-pantherCard/95 backdrop-blur-md border border-pantherBorder rounded-2xl sm:rounded-3xl p-2 sm:p-5 flex flex-col items-center shadow-2xl xl:shadow-none">
+        <div class="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 border-b border-pantherBorder pb-1.5 sm:pb-3 mb-1.5 sm:mb-4">
             <div class="flex items-center gap-1.5 min-w-0">
                 <button type="button" onclick="cycleAdminFormatMobile()" title="Cambiar formato rápido" class="xl:pointer-events-none px-2.5 py-1 rounded-full bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold uppercase whitespace-nowrap">
                     <span id="admin-preview-badge">9:16 · 1080 × 1920</span>
@@ -111,9 +115,9 @@ $studioBoot = [
                 <span id="admin-preview-hint" class="hidden sm:inline text-[11px] text-zinc-400 truncate"></span>
                 <span id="admin-rendering-ind" class="hidden text-[10px] sm:text-[11px] text-amberGold font-semibold animate-pulse">Renderizando...</span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" id="admin-drag-toggle-btn" onclick="toggleAdminDragMove()" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300 hover:border-amberGold transition">
-                    ✋ Mover foto
+            <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <button type="button" id="admin-drag-toggle-btn" onclick="toggleAdminDragMove()" class="px-2 sm:px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300 hover:border-amberGold transition">
+                    ✋ Mover
                 </button>
                 <button type="button" id="admin-pin-toggle-btn" onclick="toggleAdminPreviewPin()" class="xl:hidden px-2 py-1 rounded-lg bg-amberGold/15 border border-amberGold/40 text-[10px] font-bold text-amberBright transition">
                     📌 Fija
@@ -124,18 +128,18 @@ $studioBoot = [
             </div>
         </div>
 
-        <div id="admin-preview-stage" class="w-full flex items-center justify-center bg-pureBlack border border-pantherBorder rounded-xl sm:rounded-2xl p-2 sm:p-4 min-h-[210px] sm:min-h-[380px] transition-all">
+        <div id="admin-preview-stage" class="w-full flex items-center justify-center bg-pureBlack border border-pantherBorder rounded-xl sm:rounded-2xl p-1.5 sm:p-4 min-h-[145px] sm:min-h-[380px] transition-all">
             <canvas id="admin-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full w-auto h-auto rounded-lg sm:rounded-xl shadow-2xl border border-white/10 object-contain touch-pan-y select-none transition-[max-height] duration-200"></canvas>
         </div>
 
-        <p id="admin-drag-hint" class="hidden text-[10px] text-amberBright font-semibold mt-1.5 text-center">✋ Deslizá el dedo o mouse dentro del recuadro para encuadrar la imagen. Tocá "✋ Mover foto" otra vez para volver a deslizar la página.</p>
+        <p id="admin-drag-hint" class="hidden text-[10px] text-amberBright font-semibold mt-1 text-center">✋ Deslizá el dedo dentro de la imagen para encuadrar. Tocá "✓ Listo" para volver a deslizar la página.</p>
 
         <!-- Barra rápida móvil bajo la vista previa -->
-        <div class="xl:hidden w-full grid grid-cols-4 gap-1.5 mt-2">
-            <button type="button" onclick="downloadAdminPlaque('image/png')" class="py-2 px-1.5 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[10px] uppercase tracking-tight">⬇ PNG</button>
-            <button type="button" onclick="downloadAdminPlaque('image/jpeg')" class="py-2 px-1.5 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/45 text-emeraldDeal font-extrabold text-[10px] uppercase tracking-tight">⚡ JPG</button>
-            <button type="button" onclick="resetAdminImageTransform()" class="py-2 px-1.5 rounded-xl bg-pureBlack border border-pantherBorder text-zinc-200 font-bold text-[10px] uppercase tracking-tight">↺ 100%</button>
-            <button type="button" onclick="shareAdminNetwork('native')" class="py-2 px-1.5 rounded-xl bg-pantherSurface border border-white/15 text-white font-bold text-[10px] uppercase tracking-tight">📱 Subir</button>
+        <div class="xl:hidden w-full grid grid-cols-4 gap-1.5 mt-1.5">
+            <button type="button" onclick="downloadAdminPlaque('image/png')" class="py-2 px-1 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[10px] uppercase tracking-tight">⬇ PNG</button>
+            <button type="button" onclick="downloadAdminPlaque('image/jpeg')" class="py-2 px-1 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/45 text-emeraldDeal font-extrabold text-[10px] uppercase tracking-tight">⚡ JPG</button>
+            <button type="button" onclick="autoFocusAdminImage()" class="py-2 px-1 rounded-xl bg-pureBlack border border-amberGold/45 text-amberBright font-bold text-[10px] uppercase tracking-tight">✨ Auto</button>
+            <button type="button" onclick="shareAdminNetwork('native')" class="py-2 px-1 rounded-xl bg-pantherSurface border border-white/15 text-white font-bold text-[10px] uppercase tracking-tight">📱 Subir</button>
         </div>
     </div>
 
@@ -201,6 +205,23 @@ $studioBoot = [
                         <p class="font-bold text-xs">🖼️ Banner (16:9)</p>
                         <p class="text-[10px] opacity-75">1920 × 1080 · FB / X / Web</p>
                     </button>
+                    <button type="button" data-format="og_dark" onclick="selectAdminFormat('og_dark')" class="fmt-btn col-span-2 p-2.5 rounded-xl border text-left min-h-[50px]">
+                        <p class="font-bold text-xs">🔗 Placa URL Oscura (1:1 Auto-Enfoque)</p>
+                        <p class="text-[10px] opacity-75">1080 × 1080 · Fondo oscuro + Logo web arriba derecha · Ideal compartir URL</p>
+                    </button>
+                </div>
+
+                <!-- BANNER PORTADA 1:1 OSCURA (cuando og_dark está activo) -->
+                <div id="admin-og-dark-banner" class="hidden p-3 rounded-2xl bg-pureBlack border border-amberGold/40 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🌑 Placa URL 1:1 Oscura (Auto-Enfoque)</span>
+                            <p class="text-[10px] text-zinc-400">Encaja y enfoca la foto automáticamente sobre fondo oscuro con el logo de la web arriba a la derecha.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="saveAdminOgUrlImage()" id="admin-save-og-inline-btn" class="w-full py-2.5 px-3 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[11px] uppercase tracking-wider transition">
+                        🔗 Guardar como Portada al Compartir URL
+                    </button>
                 </div>
 
                 <!-- PANEL DE COLOR PARA FEED 4:5 Y 1:1 (SOLO CATEGORÍAS FIJAS, SIMPLE Y DIRECTO) -->
@@ -216,7 +237,7 @@ $studioBoot = [
                         </div>
                     </div>
 
-                    <div id="admin-plaque-categories" class="space-y-1.5 max-h-[270px] overflow-y-auto pr-0.5"></div>
+                    <div id="admin-plaque-categories" class="space-y-1.5 max-h-none xl:max-h-[260px] overflow-visible xl:overflow-y-auto pr-0.5"></div>
 
                     <!-- Paleta rápida de 1 toque para la categoría activa -->
                     <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl bg-pantherCard/70 border border-pantherBorder">
@@ -317,13 +338,14 @@ $studioBoot = [
                         </label>
                     </div>
 
-                    <div class="grid grid-cols-[1fr_auto] gap-1.5 items-center">
-                        <div class="relative">
+                    <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+                        <div>
                             <span class="text-[9px] font-bold uppercase text-zinc-400 block mb-0.5">Termina el:</span>
-                            <input type="text" id="admin-plaque-offer-deadline" placeholder="Ej: Dom 14/12 o 14/12/2026" oninput="onAdminOfferDeadlineInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400">
+                            <input type="text" id="admin-plaque-offer-deadline" placeholder="Ej: Dom 14/12 o 14/12/2026" oninput="onAdminOfferDeadlineInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 sm:py-1.5 text-xs text-white focus:outline-none focus:border-rose-400">
                         </div>
-                        <div class="pt-4">
-                            <input type="date" id="admin-plaque-offer-date" onchange="onAdminOfferDatePick(this.value)" title="Elegir fecha en calendario" class="bg-pantherCard border border-pantherBorder rounded-xl px-2 py-1.5 text-[11px] text-zinc-200 cursor-pointer focus:outline-none focus:border-rose-400">
+                        <div>
+                            <span class="sm:hidden text-[9px] font-bold uppercase text-zinc-400 block mb-0.5">Calendario:</span>
+                            <input type="date" id="admin-plaque-offer-date" onchange="onAdminOfferDatePick(this.value)" title="Elegir fecha en calendario" class="w-full sm:w-auto bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2 sm:py-1.5 text-xs sm:text-[11px] text-zinc-200 cursor-pointer focus:outline-none focus:border-rose-400">
                         </div>
                     </div>
 
@@ -366,31 +388,56 @@ $studioBoot = [
             </div>
         </section>
 
-        <!-- TAB 3: ENCAJE DE IMAGEN ORIGINAL EN RECUADRO Y ZOOM MANUAL -->
+        <!-- TAB 3: ENCAJE DE IMAGEN ORIGINAL EN RECUADRO, AUTO-ENFOQUE Y ZOOM MANUAL -->
         <section data-studio-section="encaje" class="studio-section p-3.5 rounded-2xl bg-pureBlack border border-pantherBorder space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-amberGold">🔍 Encaje en Recuadro (Imagen Original)</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amberGold">🔍 Encaje &amp; Enfoque en Recuadro</span>
                 <div class="flex gap-1 bg-pantherCard p-1 rounded-xl border border-pantherBorder">
                     <button type="button" id="fit-contain-btn" onclick="setAdminFitMode('contain')" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold">Encajar original</button>
                     <button type="button" id="fit-cover-btn" onclick="setAdminFitMode('cover')" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold">Cubrir recuadro</button>
                 </div>
             </div>
 
+            <button type="button" onclick="autoFocusAdminImage()" class="w-full py-2.5 px-3 rounded-xl bg-amberGold/15 border border-amberGold/55 hover:bg-amberGold hover:text-pureBlack text-amberBright font-extrabold text-xs uppercase tracking-wider transition">
+                ✨ Auto-Encajar y Enfocar Imagen
+            </button>
+
             <div>
                 <div class="flex justify-between text-[11px] text-zinc-300 mb-1.5">
-                    <span>Zoom manual en recuadro</span>
+                    <span>Zoom manual</span>
                     <span id="admin-zoom-val" class="text-amberBright font-bold">100%</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="stepAdminControl('admin-plaque-zoom', -5)" class="w-10 h-10 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">−</button>
-                    <input type="range" id="admin-plaque-zoom" min="65" max="200" value="100" oninput="renderAdminPlaque()" class="plaque-slider w-full">
-                    <button type="button" onclick="stepAdminControl('admin-plaque-zoom', 5)" class="w-10 h-10 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">+</button>
+                    <button type="button" onclick="stepAdminControl('admin-plaque-zoom', -5)" class="w-11 h-11 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">−</button>
+                    <input type="range" id="admin-plaque-zoom" min="65" max="200" value="100" oninput="plaqueState.manualFocused = true; renderAdminPlaque()" class="plaque-slider w-full">
+                    <button type="button" onclick="stepAdminControl('admin-plaque-zoom', 5)" class="w-11 h-11 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">+</button>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5 pt-2">
+                    <button type="button" onclick="setAdminZoomPreset(85)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">85%</button>
+                    <button type="button" onclick="setAdminZoomPreset(100)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">100%</button>
+                    <button type="button" onclick="setAdminZoomPreset(120)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">120%</button>
+                    <button type="button" onclick="setAdminZoomPreset(140)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">140%</button>
+                    <button type="button" onclick="setAdminZoomPreset(165)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">165%</button>
+                </div>
+            </div>
+
+            <!-- Mover fino táctil para celular -->
+            <div class="p-2.5 rounded-xl bg-pantherCard/70 border border-pantherBorder space-y-2">
+                <div class="flex items-center justify-between text-[10px] text-zinc-300">
+                    <span class="font-bold uppercase tracking-wider text-zinc-400">Mover en recuadro</span>
+                    <span id="admin-offset-val" class="font-mono text-amberBright">X:0 · Y:0</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="nudgeAdminOffset(-5, 0)" class="py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-sm font-bold text-white">⬅</button>
+                    <button type="button" onclick="nudgeAdminOffset(0, -5)" class="py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-sm font-bold text-white">⬆</button>
+                    <button type="button" onclick="nudgeAdminOffset(0, 5)" class="py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-sm font-bold text-white">⬇</button>
+                    <button type="button" onclick="nudgeAdminOffset(5, 0)" class="py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-sm font-bold text-white">➡</button>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" id="admin-drag-inline-btn" onclick="toggleAdminDragMove()" class="py-2.5 px-3 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-xs font-bold text-zinc-200 transition flex items-center justify-center gap-1.5">
-                    <span>✋ Mover en recuadro</span>
+                    <span>✋ Arrastrar dedo</span>
                 </button>
                 <button type="button" onclick="resetAdminImageTransform()" class="py-2.5 px-3 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-xs font-bold text-amberGold transition">
                     ↺ Restablecer 100%
@@ -473,18 +520,20 @@ $studioBoot = [
     <div id="admin-og-preview-card" class="order-3 xl:order-none xl:col-span-7 xl:col-start-6 xl:row-start-2 bg-pantherCard border border-pantherBorder rounded-2xl sm:rounded-3xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Previsualización de URL Compartida</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Portada URL (1:1 Oscura Auto-Enfocada)</p>
                 <h3 class="font-brand font-bold italic text-sm sm:text-base text-white uppercase">Cómo se ve tu enlace en WhatsApp, Facebook &amp; X</h3>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-1.5 sm:gap-2">
+                <button type="button" id="og-save-url-btn" onclick="saveAdminOgUrlImage()" class="px-3 py-2 sm:py-1.5 rounded-full bg-emeraldDeal/20 border border-emeraldDeal/50 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">💾 Fijar Portada URL</button>
                 <button type="button" onclick="copyAdminProductUrl()" class="px-3 py-2 sm:py-1.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-[11px] uppercase transition">🔗 Copiar URL</button>
                 <a id="og-preview-open-link" href="#" target="_blank" class="px-3 py-2 sm:py-1.5 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-200 text-[11px] font-semibold transition">Probar Link ↗</a>
             </div>
         </div>
 
         <div class="bg-[#0B141A] border border-white/10 rounded-2xl overflow-hidden flex flex-col sm:flex-row">
-            <div class="sm:w-44 aspect-video sm:aspect-square bg-pureBlack shrink-0 flex items-center justify-center overflow-hidden">
+            <div class="sm:w-44 aspect-square bg-pureBlack shrink-0 flex items-center justify-center overflow-hidden relative">
                 <img id="og-preview-img" src="" alt="" class="w-full h-full object-contain">
+                <span id="og-preview-saved-badge" class="hidden absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emeraldDeal/90 text-pureBlack text-[9px] font-extrabold uppercase">✓ Guardada</span>
             </div>
             <div class="p-3.5 space-y-1 min-w-0 flex-1 flex flex-col justify-center">
                 <p id="og-preview-domain" class="text-[10px] uppercase tracking-wider text-emeraldDeal font-bold"></p>
@@ -493,6 +542,7 @@ $studioBoot = [
                 <p id="og-preview-url" class="text-[11px] font-mono text-zinc-400 truncate pt-1"></p>
             </div>
         </div>
+        <p id="admin-og-save-feedback" class="hidden text-[10px] font-semibold px-3 py-2 rounded-xl border"></p>
     </div>
 </div>
 
@@ -514,7 +564,7 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=14"></script>
+<script src="public/assets/js/social-plaque.js?v=15"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const INITIAL_CAT_SETTINGS = JSON.parse(JSON.stringify(STUDIO.plaqueCategorySettings || { feedOnly: true, tintFeedPlaques: true, items: {} }));
@@ -524,6 +574,7 @@ $studioBoot = [
         fitMode: 'contain',
         offsetX: 0,
         offsetY: 0,
+        manualFocused: false,
         customAccentHex: '',
         customSecondaryHex: '',
         customAccentName: '',
@@ -543,6 +594,7 @@ $studioBoot = [
         mobilePinned: true,
         mobileCompactPreview: true,
         dragMoveMode: false,
+        ogRenderSeq: 0,
         renderPromise: Promise.resolve(),
     };
 
@@ -621,7 +673,20 @@ $studioBoot = [
             readout.textContent = `Transf: $${tr.toLocaleString('es-AR')} · ${cuotas}x $${cuota.toLocaleString('es-AR')}`;
         }
 
-        document.getElementById('og-preview-img').src = plaqueState.imageUrl || STUDIO.fallbackLogoUrl;
+        const imgEl = document.getElementById('og-preview-img');
+        const savedBadge = document.getElementById('og-preview-saved-badge');
+        if (imgEl) {
+            if (p && p.ogImage) {
+                imgEl.src = p.ogImage;
+                savedBadge?.classList.remove('hidden');
+            } else {
+                savedBadge?.classList.add('hidden');
+                if (!imgEl.src) {
+                    imgEl.src = plaqueState.imageUrl || STUDIO.fallbackLogoUrl;
+                }
+                renderAdminOgPreviewThumb();
+            }
+        }
         try {
             document.getElementById('og-preview-domain').textContent = new URL(url, window.location.href).host;
         } catch (e) {
@@ -633,6 +698,86 @@ $studioBoot = [
         document.getElementById('og-preview-desc').textContent = `${cuotas} cuotas s/i de $${cuota.toLocaleString('es-AR')} · Talles: ${sizes} · Envíos en Bahía Blanca y todo el país.`;
         document.getElementById('og-preview-url').textContent = url;
         document.getElementById('og-preview-open-link').href = url;
+    }
+
+    async function renderAdminOgPreviewThumb() {
+        const p = getActiveAdminProduct();
+        if (!p || typeof PantherPlaqueEngine === 'undefined') return;
+        const seq = ++plaqueState.ogRenderSeq;
+        const offscreen = document.createElement('canvas');
+        try {
+            const opts = getCurrentRenderOptions('og_dark');
+            opts.zoom = 1;
+            opts.offsetX = 0;
+            opts.offsetY = 0;
+            opts.autoFocus = true;
+            await PantherPlaqueEngine.renderPlaque(offscreen, opts);
+            if (seq !== plaqueState.ogRenderSeq) return;
+            const imgEl = document.getElementById('og-preview-img');
+            if (imgEl && !(p && p.ogImage)) {
+                imgEl.src = offscreen.toDataURL('image/jpeg', 0.86);
+            }
+        } catch (err) {}
+    }
+
+    async function saveAdminOgUrlImage() {
+        const p = getActiveAdminProduct();
+        if (!p || !p.dbId || typeof PantherPlaqueEngine === 'undefined') {
+            showAdminStatus('Guardá el producto antes de fijar una portada URL.');
+            return;
+        }
+        const btnCard = document.getElementById('og-save-url-btn');
+        const btnInline = document.getElementById('admin-save-og-inline-btn');
+        const fb = document.getElementById('admin-og-save-feedback');
+        [btnCard, btnInline].forEach((b) => { if (b) b.disabled = true; });
+        try {
+            const offscreen = document.createElement('canvas');
+            const opts = getCurrentRenderOptions('og_dark');
+            if (plaqueState.formatKey !== 'og_dark') {
+                opts.zoom = 1;
+                opts.offsetX = 0;
+                opts.offsetY = 0;
+                opts.autoFocus = true;
+            }
+            await PantherPlaqueEngine.renderPlaque(offscreen, opts);
+            const dataUrl = offscreen.toDataURL('image/jpeg', 0.90);
+
+            const resp = await fetch('?c=Admin&a=placas_og_save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({
+                    productoId: p.dbId,
+                    imageData: dataUrl,
+                }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) {
+                throw new Error(data.error || 'No se pudo guardar la portada URL.');
+            }
+            p.ogImage = data.resolvedUrl || data.ogImageUrl;
+            const imgEl = document.getElementById('og-preview-img');
+            if (imgEl) imgEl.src = dataUrl;
+            document.getElementById('og-preview-saved-badge')?.classList.remove('hidden');
+            if (fb) {
+                fb.textContent = '✓ ' + (data.message || 'Portada 1:1 Oscura guardada para compartir URL.');
+                fb.className = 'text-[10px] font-semibold px-3 py-2 rounded-xl border bg-emeraldDeal/10 border-emeraldDeal/40 text-emeraldDeal';
+                fb.classList.remove('hidden');
+            }
+            showAdminStatus(data.message || 'Portada 1:1 Oscura guardada para URL.');
+        } catch (err) {
+            if (fb) {
+                fb.textContent = err.message || 'Error al guardar portada URL.';
+                fb.className = 'text-[10px] font-semibold px-3 py-2 rounded-xl border bg-red-500/10 border-red-500/40 text-red-300';
+                fb.classList.remove('hidden');
+            }
+            showAdminStatus(err.message || 'Error al guardar portada URL.');
+        } finally {
+            [btnCard, btnInline].forEach((b) => { if (b) b.disabled = false; });
+        }
     }
 
     async function uploadTempPlaquePhoto(input) {
@@ -694,6 +839,9 @@ $studioBoot = [
     function selectAdminProductColor(cName) {
         const p = getActiveAdminProduct();
         plaqueState.selectedColor = cName;
+        plaqueState.offsetX = 0;
+        plaqueState.offsetY = 0;
+        plaqueState.manualFocused = false;
         const cImg = (p && p.colorImages && p.colorImages[cName]) ? p.colorImages[cName] : '';
         if (cImg) {
             plaqueState.imageUrl = cImg;
@@ -738,6 +886,9 @@ $studioBoot = [
 
     function selectAdminImage(url) {
         plaqueState.imageUrl = url;
+        plaqueState.offsetX = 0;
+        plaqueState.offsetY = 0;
+        plaqueState.manualFocused = false;
         const p = getActiveAdminProduct();
         if (p && p.colorImages) {
             const matchedColor = Object.keys(p.colorImages).find((k) => p.colorImages[k] === url);
@@ -757,7 +908,8 @@ $studioBoot = [
         plaqueState.manualGradientOverride = false;
         document.querySelectorAll('#admin-plaque-formats .fmt-btn').forEach((btn) => {
             const active = btn.dataset.format === fmt;
-            btn.className = `fmt-btn p-2.5 rounded-xl border text-left min-h-[54px] ${active
+            const spanClass = btn.dataset.format === 'og_dark' ? 'col-span-2 ' : '';
+            btn.className = `fmt-btn ${spanClass}p-2.5 rounded-xl border text-left min-h-[50px] ${active
                 ? 'bg-amberGold text-pureBlack border-amberBright shadow-[0_0_20px_rgba(245,166,35,0.25)]'
                 : 'bg-pureBlack text-zinc-200 border-pantherBorder hover:border-amberGold'}`;
         });
@@ -872,11 +1024,14 @@ $studioBoot = [
     }
 
     function syncAdminCategoryUI() {
+        const isOgDark = plaqueState.formatKey === 'og_dark';
         const isFeed = isFeedFormatKey();
+        const ogBanner = document.getElementById('admin-og-dark-banner');
         const feedCard = document.getElementById('admin-feed-category-card');
         const nonFeedWrap = document.getElementById('admin-nonfeed-gradient-wrap');
-        if (feedCard) feedCard.classList.toggle('hidden', !isFeed);
-        if (nonFeedWrap) nonFeedWrap.classList.toggle('hidden', isFeed);
+        if (ogBanner) ogBanner.classList.toggle('hidden', !isOgDark);
+        if (feedCard) feedCard.classList.toggle('hidden', isOgDark || !isFeed);
+        if (nonFeedWrap) nonFeedWrap.classList.toggle('hidden', isOgDark || isFeed);
 
         const isClean = plaqueState.themeKey === 'clean';
         const darkBtn = document.getElementById('feed-surface-dark-btn');
@@ -1182,6 +1337,7 @@ $studioBoot = [
         if (zoomEl) zoomEl.value = '100';
         plaqueState.offsetX = 0;
         plaqueState.offsetY = 0;
+        plaqueState.manualFocused = false;
         renderAdminPlaque();
     }
 
@@ -1222,7 +1378,9 @@ $studioBoot = [
         plaqueState.imageUrl = '';
         plaqueState.offsetX = 0;
         plaqueState.offsetY = 0;
+        plaqueState.manualFocused = false;
         plaqueState.captionDirty = false;
+        document.getElementById('admin-og-save-feedback')?.classList.add('hidden');
         const customInp = document.getElementById('admin-custom-photo');
         if (customInp) customInp.value = '';
         const promoEl = document.getElementById('admin-plaque-promo');
@@ -1345,6 +1503,7 @@ $studioBoot = [
             zoom: zoomPct / 100,
             offsetX: plaqueState.offsetX || 0,
             offsetY: plaqueState.offsetY || 0,
+            autoFocus: targetFmt === 'og_dark' && !plaqueState.manualFocused,
             promoText: document.getElementById('admin-plaque-promo')?.value || '',
             ctaText: document.getElementById('admin-plaque-cta').value,
             showLogo: true,
@@ -1364,6 +1523,14 @@ $studioBoot = [
         };
     }
 
+    function updateEncajeReadouts() {
+        const zoomPct = Number(document.getElementById('admin-plaque-zoom')?.value || 100);
+        const zv = document.getElementById('admin-zoom-val');
+        if (zv) zv.textContent = `${zoomPct}%`;
+        const ov = document.getElementById('admin-offset-val');
+        if (ov) ov.textContent = `X:${Math.round(plaqueState.offsetX || 0)} · Y:${Math.round(plaqueState.offsetY || 0)}`;
+    }
+
     function renderAdminPlaque() {
         const p = getActiveAdminProduct();
         if (!p) return Promise.resolve();
@@ -1373,8 +1540,7 @@ $studioBoot = [
             showAdminStatus('Error: no se pudo cargar el motor de placas (social-plaque.js). Recargá la página.');
             return Promise.resolve();
         }
-        const zoomPct = Number(document.getElementById('admin-plaque-zoom').value || 100);
-        document.getElementById('admin-zoom-val').textContent = `${zoomPct}%`;
+        updateEncajeReadouts();
 
         ind.classList.remove('hidden');
         plaqueState.renderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('admin-plaque-canvas'), getCurrentRenderOptions())
@@ -1382,6 +1548,9 @@ $studioBoot = [
                 showAdminStatus('No se pudo renderizar la placa: ' + ((err && err.message) ? err.message : 'revisá la imagen del producto.'));
             }).finally(() => {
                 ind.classList.add('hidden');
+                if (!(p && p.ogImage)) {
+                    renderAdminOgPreviewThumb();
+                }
             });
         return plaqueState.renderPromise;
     }
@@ -1531,8 +1700,8 @@ $studioBoot = [
             card.classList.toggle('preview-expanded', !plaqueState.mobileCompactPreview);
         }
         if (stage) {
-            stage.classList.toggle('min-h-[210px]', plaqueState.mobileCompactPreview);
-            stage.classList.toggle('min-h-[320px]', !plaqueState.mobileCompactPreview);
+            stage.classList.toggle('min-h-[145px]', plaqueState.mobileCompactPreview);
+            stage.classList.toggle('min-h-[300px]', !plaqueState.mobileCompactPreview);
         }
         if (btn) {
             btn.textContent = plaqueState.mobileCompactPreview ? '⤢ Grande' : '⤡ Compacta';
@@ -1541,7 +1710,7 @@ $studioBoot = [
 
     function cycleAdminFormatMobile() {
         if (window.innerWidth >= 1280) return;
-        const order = ['story', 'portrait', 'post', 'landscape'];
+        const order = ['story', 'portrait', 'post', 'og_dark', 'landscape'];
         const curIdx = order.indexOf(plaqueState.formatKey || 'story');
         const nextFmt = order[(curIdx + 1) % order.length];
         selectAdminFormat(nextFmt);
@@ -1555,7 +1724,52 @@ $studioBoot = [
         const cur = Number(el.value || 0);
         const next = Math.max(min, Math.min(max, cur + Number(delta || 0)));
         el.value = String(next);
+        plaqueState.manualFocused = true;
         renderAdminPlaque();
+    }
+
+    function setAdminZoomPreset(pct) {
+        const el = document.getElementById('admin-plaque-zoom');
+        if (!el) return;
+        el.value = String(Math.max(65, Math.min(200, Number(pct) || 100)));
+        plaqueState.manualFocused = true;
+        renderAdminPlaque();
+    }
+
+    function nudgeAdminOffset(dx, dy) {
+        plaqueState.offsetX = Math.max(-45, Math.min(45, Math.round((plaqueState.offsetX || 0) + Number(dx || 0))));
+        plaqueState.offsetY = Math.max(-45, Math.min(45, Math.round((plaqueState.offsetY || 0) + Number(dy || 0))));
+        plaqueState.manualFocused = true;
+        renderAdminPlaque();
+    }
+
+    async function autoFocusAdminImage() {
+        const src = plaqueState.imageUrl;
+        if (!src || !window.PantherPlaqueEngine || !PantherPlaqueEngine.analyzeImageSubjectBounds) {
+            resetAdminImageTransform();
+            return;
+        }
+        const isExternalHttp = /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
+        const loadUrl = isExternalHttp ? `?c=Home&a=media_proxy&url=${encodeURIComponent(src)}` : src;
+        try {
+            const img = await new Promise((resolve, reject) => {
+                const i = new Image();
+                i.onload = () => resolve(i);
+                i.onerror = reject;
+                i.src = loadUrl;
+            });
+            const bounds = PantherPlaqueEngine.analyzeImageSubjectBounds(img);
+            const targetZoom = Math.max(100, Math.min(185, Math.round((bounds.autoZoom || 1.15) * 100)));
+            const zoomEl = document.getElementById('admin-plaque-zoom');
+            if (zoomEl) zoomEl.value = String(targetZoom);
+            plaqueState.offsetX = bounds.autoOffsetX || 0;
+            plaqueState.offsetY = bounds.autoOffsetY || 0;
+            plaqueState.manualFocused = true;
+            setAdminFitMode('contain');
+            showAdminStatus(`✨ Auto-enfoque aplicado (${targetZoom}%).`);
+        } catch (err) {
+            showAdminStatus('No se pudo analizar la imagen para auto-enfoque.');
+        }
     }
 
     function toggleAdminDragMove(forceState) {
@@ -1628,6 +1842,7 @@ $studioBoot = [
             const sensY = 100 / Math.max(120, rect.height * 0.42);
             plaqueState.offsetX = Math.max(-45, Math.min(45, Math.round(startOffX + (e.clientX - startClientX) * sensX)));
             plaqueState.offsetY = Math.max(-45, Math.min(45, Math.round(startOffY + (e.clientY - startClientY) * sensY)));
+            plaqueState.manualFocused = true;
             scheduleRender();
             e.preventDefault();
         });

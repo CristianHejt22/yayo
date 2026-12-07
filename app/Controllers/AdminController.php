@@ -1303,6 +1303,53 @@ class AdminController extends Controller {
         }
     }
 
+    public function placas_og_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->jsonResponse(['ok' => false, 'error' => 'Método no permitido.'], 405);
+        }
+
+        $rawBody = file_get_contents('php://input');
+        $payload = $rawBody !== '' ? json_decode($rawBody, true) : null;
+        if (!is_array($payload)) {
+            $this->jsonResponse(['ok' => false, 'error' => 'Carga JSON inválida.'], 400);
+        }
+
+        $productoId = (int)($payload['productoId'] ?? 0);
+        $imageData = trim((string)($payload['imageData'] ?? ''));
+        if ($productoId <= 0 || !preg_match('#^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$#', $imageData, $m)) {
+            $this->jsonResponse(['ok' => false, 'error' => 'Producto o imagen base64 inválida.'], 400);
+        }
+
+        $mime = $m[1];
+        $ext = $mime === 'image/png' ? 'png' : ($mime === 'image/webp' ? 'webp' : 'jpg');
+        $bytes = base64_decode(preg_replace('/\s+/', '', $m[2]), true);
+        if ($bytes === false || $bytes === '') {
+            $this->jsonResponse(['ok' => false, 'error' => 'No se pudo decodificar la placa generada.'], 400);
+        }
+
+        $errMsg = null;
+        $storedUrl = storeMediaBytesInDatabase($bytes, "og_plaque_1x1_{$productoId}.{$ext}", $mime, $errMsg);
+        if ($storedUrl === null) {
+            $this->jsonResponse(['ok' => false, 'error' => $errMsg ?: 'No se pudo guardar la imagen en la base de datos.'], 500);
+        }
+
+        try {
+            $pdo = (new Database())->getConnection();
+            Database::ensureSchemaUpgrades($pdo);
+            $stmt = $pdo->prepare('UPDATE productos SET og_imagen_url = :url WHERE id = :id');
+            $stmt->execute([':url' => $storedUrl, ':id' => $productoId]);
+            $this->jsonResponse([
+                'ok'          => true,
+                'productoId'  => $productoId,
+                'ogImageUrl'  => $storedUrl,
+                'resolvedUrl' => baseUrl(ltrim($storedUrl, '/')),
+                'message'     => 'Portada 1:1 Oscura fijada como imagen oficial al compartir la URL del producto.',
+            ]);
+        } catch (PDOException $e) {
+            $this->jsonResponse(['ok' => false, 'error' => $this->formatDbError($e, 'Error guardando portada OG del producto')], 500);
+        }
+    }
+
     // ==================== CONFIGURACIÓN TIENDA & PAGOS ====================
     public function configuracion(): void {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {

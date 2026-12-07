@@ -398,7 +398,9 @@ class HomeController extends Controller {
             $trPrice   = round($listPrice * (1 - ($transferPct / 100)));
             $cuotaVal  = round($listPrice / $cuotasN);
             $pSizes    = !empty($sharedProduct['sizes']) ? implode(', ', array_slice($sharedProduct['sizes'], 0, 6)) : 'Consultar';
-            $pImg      = $this->resolveAbsoluteUrl($sharedProduct['images'][0] ?? '');
+            $pImg      = !empty($sharedProduct['ogImage'])
+                ? $this->resolveAbsoluteUrl($sharedProduct['ogImage'])
+                : ($pId > 0 ? baseUrl('?c=Home&a=og_image&id=' . $pId) : $this->resolveAbsoluteUrl($sharedProduct['images'][0] ?? ''));
             $canonUrl  = baseUrl('?producto=' . $pId);
             $inStock   = !empty($sharedProduct['sizes']) && array_reduce($sharedProduct['variants'] ?? [], static fn($acc, $v) => $acc + (int)($v['stock'] ?? 0), 0) > 0;
 
@@ -441,10 +443,12 @@ class HomeController extends Controller {
                 'keywords'    => implode(', ', array_unique($keywordsBase)),
                 'canonical'   => $canonUrl,
                 'ogType'      => 'product',
-                'ogTitle'     => ($pBrand !== '' && stripos($pName, $pBrand) === false ? "{$pBrand} " : '') . "{$pName} · " . formatARS($trPrice) . ' (-' . number_format($transferPct, 0) . '% Transf.)',
-                'ogDesc'      => "{$cuotasN} cuotas s/i de " . formatARS($cuotaVal) . " · Talles: {$pSizes} · Envíos en Bahía Blanca y todo el país.",
-                'ogImage'     => $pImg,
-                'priceAmount' => number_format($trPrice > 0 ? $trPrice : $listPrice, 2, '.', ''),
+                'ogTitle'       => ($pBrand !== '' && stripos($pName, $pBrand) === false ? "{$pBrand} " : '') . "{$pName} · " . formatARS($trPrice) . ' (-' . number_format($transferPct, 0) . '% Transf.)',
+                'ogDesc'        => "{$cuotasN} cuotas s/i de " . formatARS($cuotaVal) . " · Talles: {$pSizes} · Envíos en Bahía Blanca y todo el país.",
+                'ogImage'       => $pImg,
+                'ogImageWidth'  => '1080',
+                'ogImageHeight' => '1080',
+                'priceAmount'   => number_format($trPrice > 0 ? $trPrice : $listPrice, 2, '.', ''),
                 'social'      => $social,
                 'jsonLd'      => ['@context' => 'https://schema.org', '@graph' => $graph],
             ];
@@ -770,5 +774,252 @@ class HomeController extends Controller {
         header('Cache-Control: public, max-age=86400');
         echo $body;
         exit;
+    }
+
+    /**
+     * Genera o entrega una imagen cuadrada 1:1 oscura (auto-encajada con logo en lateral derecho superior)
+     * para previsualización enriquecida al compartir URLs de productos.
+     */
+    public function og_image(): void {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(404);
+            exit('Producto no especificado');
+        }
+
+        $pdo = (new Database())->getConnection();
+        Database::ensureSchemaUpgrades($pdo);
+        $stmt = $pdo->prepare('SELECT id, nombre, imagen_principal, og_imagen_url FROM productos WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $id]);
+        $prod = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$prod) {
+            http_response_code(404);
+            exit('Producto no encontrado');
+        }
+
+        $loadBytesAndMime = function (?string $ref) use ($pdo): ?array {
+            $raw = trim((string)$ref);
+            if ($raw === '') {
+                return null;
+            }
+            if (preg_match('/media&id=(\d+)/i', $raw, $m)) {
+                $st = $pdo->prepare('SELECT mime_type, contenido FROM media_assets WHERE id = :id LIMIT 1');
+                $st->execute([':id' => (int)$m[1]]);
+                $row = $st->fetch(PDO::FETCH_ASSOC);
+                if ($row && !empty($row['contenido'])) {
+                    return ['bytes' => (string)$row['contenido'], 'mime' => (string)($row['mime_type'] ?: 'image/jpeg')];
+                }
+            }
+            if (preg_match('#^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$#', $raw, $m)) {
+                $bin = base64_decode($m[2], true);
+                if ($bin !== false && $bin !== '') {
+                    return ['bytes' => $bin, 'mime' => $m[1]];
+                }
+            }
+            $localPath = ltrim($raw, '/');
+            if (!preg_match('#^https?://#i', $raw) && is_file($localPath)) {
+                $bin = @file_get_contents($localPath);
+                if ($bin !== false && $bin !== '') {
+                    $ext = strtolower(pathinfo($localPath, PATHINFO_EXTENSION));
+                    $mime = $ext === 'png' ? 'image/png' : ($ext === 'webp' ? 'image/webp' : 'image/jpeg');
+                    return ['bytes' => $bin, 'mime' => $mime];
+                }
+            }
+            if (preg_match('#^https?://#i', $raw) && function_exists('curl_init')) {
+                $parts = parse_url($raw);
+                $host = strtolower($parts['host'] ?? '');
+                if ($host !== '' && $host !== 'localhost' && $host !== '::1') {
+                    $ch = curl_init($raw);
+                    curl_setopt_array($ch, [
+                        CURLOPT_RETURNTRANSFER => true,
+                        CURLOPT_FOLLOWLOCATION => true,
+                        CURLOPT_MAXREDIRS      => 3,
+                        CURLOPT_TIMEOUT        => 6,
+                        CURLOPT_USERAGENT      => 'Mozilla/5.0',
+                    ]);
+                    $body = curl_exec($ch);
+                    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    $mime = strtolower(trim(explode(';', (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
+                    curl_close($ch);
+                    if ($body !== false && $body !== '' && $status < 400 && strpos($mime, 'image/') === 0) {
+                        return ['bytes' => $body, 'mime' => $mime];
+                    }
+                }
+            }
+            return null;
+        };
+
+        // 1. Si ya tiene placa 1:1 guardada desde Admin, servirla directo
+        if (!empty($prod['og_imagen_url'])) {
+            $saved = $loadBytesAndMime((string)$prod['og_imagen_url']);
+            if ($saved !== null) {
+                header('Content-Type: ' . $saved['mime']);
+                header('Cache-Control: public, max-age=86400');
+                header('X-Content-Type-Options: nosniff');
+                echo $saved['bytes'];
+                exit;
+            }
+        }
+
+        // 2. Cargar foto principal / galería / variante para encuadrar automáticamente
+        $srcData = $loadBytesAndMime($prod['imagen_principal'] ?? '');
+        if ($srcData === null) {
+            $stGal = $pdo->prepare('SELECT url_imagen FROM producto_imagenes WHERE producto_id = :pid ORDER BY orden ASC, id ASC LIMIT 1');
+            $stGal->execute([':pid' => $id]);
+            $galUrl = $stGal->fetchColumn();
+            if ($galUrl) {
+                $srcData = $loadBytesAndMime((string)$galUrl);
+            }
+        }
+        if ($srcData === null) {
+            $stVar = $pdo->prepare("SELECT imagen_url FROM producto_variantes WHERE producto_id = :pid AND imagen_url IS NOT NULL AND imagen_url <> '' ORDER BY id ASC LIMIT 1");
+            $stVar->execute([':pid' => $id]);
+            $varUrl = $stVar->fetchColumn();
+            if ($varUrl) {
+                $srcData = $loadBytesAndMime((string)$varUrl);
+            }
+        }
+
+        if ($srcData !== null && extension_loaded('gd') && function_exists('imagecreatefromstring')) {
+            $srcImg = @imagecreatefromstring($srcData['bytes']);
+            if ($srcImg !== false) {
+                $W = 1080;
+                $H = 1080;
+                $canvas = imagecreatetruecolor($W, $H);
+                imagesavealpha($canvas, false);
+
+                // Fondo oscuro estadio (#07090F) con franja superior oro (#F5A623)
+                $bgDark = imagecolorallocate($canvas, 7, 9, 15);
+                $bgCard = imagecolorallocate($canvas, 17, 22, 34);
+                $borderCol = imagecolorallocate($canvas, 44, 52, 72);
+                $goldAccent = imagecolorallocate($canvas, 245, 166, 35);
+                imagefilledrectangle($canvas, 0, 0, $W, $H, $bgDark);
+                imagefilledrectangle($canvas, 0, 0, $W, 6, $goldAccent);
+
+                // Marco central del producto
+                $boxX = 56;
+                $boxY = 148;
+                $boxW = 968;
+                $boxH = 856;
+                imagefilledrectangle($canvas, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $bgCard);
+                imagerectangle($canvas, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $borderCol);
+
+                // Auto-detectar bordes reales del producto
+                $sw = imagesx($srcImg);
+                $sh = imagesy($srcImg);
+                $minX = $sw;
+                $minY = $sh;
+                $maxX = 0;
+                $maxY = 0;
+                $stepX = max(1, (int)floor($sw / 96));
+                $stepY = max(1, (int)floor($sh / 96));
+                $c0 = imagecolorat($srcImg, 0, 0);
+                $bgAlpha = ($c0 >> 24) & 0x7F;
+                $bgR = ($c0 >> 16) & 0xFF;
+                $bgG = ($c0 >> 8) & 0xFF;
+                $bgB = $c0 & 0xFF;
+
+                for ($yy = 0; $yy < $sh; $yy += $stepY) {
+                    for ($xx = 0; $xx < $sw; $xx += $stepX) {
+                        $px = imagecolorat($srcImg, $xx, $yy);
+                        $al = ($px >> 24) & 0x7F;
+                        $r = ($px >> 16) & 0xFF;
+                        $g = ($px >> 8) & 0xFF;
+                        $b = $px & 0xFF;
+                        $isSubject = $bgAlpha > 95 ? ($al < 105) : (abs($r - $bgR) + abs($g - $bgG) + abs($b - $bgB) > 42);
+                        if ($isSubject) {
+                            if ($xx < $minX) $minX = $xx;
+                            if ($yy < $minY) $minY = $yy;
+                            if ($xx > $maxX) $maxX = $xx;
+                            if ($yy > $maxY) $maxY = $yy;
+                        }
+                    }
+                }
+                if ($minX >= $maxX || $minY >= $maxY) {
+                    $minX = 0; $minY = 0; $maxX = $sw - 1; $maxY = $sh - 1;
+                } else {
+                    $padCropX = (int)round(($maxX - $minX) * 0.08);
+                    $padCropY = (int)round(($maxY - $minY) * 0.08);
+                    $minX = max(0, $minX - $padCropX);
+                    $minY = max(0, $minY - $padCropY);
+                    $maxX = min($sw - 1, $maxX + $padCropX);
+                    $maxY = min($sh - 1, $maxY + $padCropY);
+                }
+                $cropW = max(10, $maxX - $minX + 1);
+                $cropH = max(10, $maxY - $minY + 1);
+
+                $availW = $boxW - 64;
+                $availH = $boxH - 64;
+                $scale = min($availW / $cropW, $availH / $cropH);
+                $dw = (int)round($cropW * $scale);
+                $dh = (int)round($cropH * $scale);
+                $dx = $boxX + (int)round(($boxW - $dw) / 2);
+                $dy = $boxY + (int)round(($boxH - $dh) / 2);
+
+                if ($bgAlpha <= 95 && $bgR > 228 && $bgG > 228 && $bgB > 228) {
+                    $studioBgCol = imagecolorallocate($canvas, $bgR, $bgG, $bgB);
+                    imagefilledrectangle($canvas, $boxX + 2, $boxY + 2, $boxX + $boxW - 2, $boxY + $boxH - 2, $studioBgCol);
+                }
+                imagecopyresampled($canvas, $srcImg, $dx, $dy, $minX, $minY, $dw, $dh, $cropW, $cropH);
+                imagedestroy($srcImg);
+
+                // Logo web en lateral derecho superior sobre medallón luminoso
+                $logoPath = 'public/assets/img/panther-logo.png';
+                if (is_file($logoPath)) {
+                    $logoImg = @imagecreatefrompng($logoPath);
+                    if ($logoImg !== false) {
+                        imagealphablending($canvas, true);
+                        $medSize = 86;
+                        $medX = $W - 56 - ($medSize / 2);
+                        $medY = 32 + ($medSize / 2);
+                        $medRim = imagecolorallocate($canvas, 245, 166, 35);
+                        $medFill = imagecolorallocate($canvas, 241, 245, 249);
+                        imagefilledellipse($canvas, (int)$medX, (int)$medY, $medSize, $medSize, $medRim);
+                        imagefilledellipse($canvas, (int)$medX, (int)$medY, $medSize - 6, $medSize - 6, $medFill);
+                        $padL = 10;
+                        imagecopyresampled(
+                            $canvas,
+                            $logoImg,
+                            (int)($medX - $medSize / 2 + $padL),
+                            (int)($medY - $medSize / 2 + $padL),
+                            0,
+                            0,
+                            $medSize - $padL * 2,
+                            $medSize - $padL * 2,
+                            imagesx($logoImg),
+                            imagesy($logoImg)
+                        );
+                        imagedestroy($logoImg);
+                    }
+                }
+
+                header('Content-Type: image/jpeg');
+                header('Cache-Control: public, max-age=3600');
+                header('X-Content-Type-Options: nosniff');
+                imagejpeg($canvas, null, 90);
+                imagedestroy($canvas);
+                exit;
+            }
+        }
+
+        if ($srcData !== null) {
+            header('Content-Type: ' . $srcData['mime']);
+            header('Cache-Control: public, max-age=3600');
+            header('X-Content-Type-Options: nosniff');
+            echo $srcData['bytes'];
+            exit;
+        }
+
+        $fallbackLogo = 'public/assets/img/panther-logo.png';
+        if (is_file($fallbackLogo)) {
+            header('Content-Type: image/png');
+            header('Cache-Control: public, max-age=3600');
+            readfile($fallbackLogo);
+            exit;
+        }
+
+        http_response_code(404);
+        exit('Imagen no disponible');
     }
 }

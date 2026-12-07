@@ -59,14 +59,50 @@ function isServerless(): bool {
     return false;
 }
 
-function storeMediaInDatabase(string $tmpFile, string $origName, string $ext, ?string &$errorMsg = null): ?string {
-    $bytes = @file_get_contents($tmpFile);
-    if ($bytes === false || $bytes === '') {
-        $errorMsg = 'No se pudo leer el archivo subido.';
+function storeMediaBytesInDatabase(string $bytes, string $origName, string $mime = 'image/jpeg', ?string &$errorMsg = null): ?string {
+    if ($bytes === '') {
+        $errorMsg = 'El archivo de imagen está vacío.';
         return null;
     }
     if (strlen($bytes) > 4 * 1024 * 1024) {
         $errorMsg = 'La imagen supera los 4 MB permitidos para guardado en base de datos.';
+        return null;
+    }
+    if (!class_exists('Database')) {
+        $errorMsg = 'Servicio de base de datos no disponible para multimedia.';
+        return null;
+    }
+
+    $pdo = (new Database())->tryConnect();
+    if ($pdo === null) {
+        $errorMsg = 'No hay conexión a la base de datos para guardar el archivo.';
+        return null;
+    }
+
+    try {
+        Database::ensureSchemaUpgrades($pdo);
+        $safeBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($origName));
+        $safeBase = substr($safeBase ?: 'imagen.jpg', 0, 160);
+
+        $stmt = $pdo->prepare('INSERT INTO media_assets (nombre_archivo, mime_type, size_bytes, contenido) VALUES (:nom, :mime, :sz, :bin)');
+        $stmt->bindValue(':nom', $safeBase, PDO::PARAM_STR);
+        $stmt->bindValue(':mime', $mime, PDO::PARAM_STR);
+        $stmt->bindValue(':sz', strlen($bytes), PDO::PARAM_INT);
+        $stmt->bindValue(':bin', $bytes, PDO::PARAM_LOB);
+        $stmt->execute();
+
+        $id = (int)$pdo->lastInsertId();
+        return $id > 0 ? '?c=Home&a=media&id=' . $id : null;
+    } catch (Throwable $e) {
+        $errorMsg = 'Error al guardar archivo en BD: ' . $e->getMessage();
+        return null;
+    }
+}
+
+function storeMediaInDatabase(string $tmpFile, string $origName, string $ext, ?string &$errorMsg = null): ?string {
+    $bytes = @file_get_contents($tmpFile);
+    if ($bytes === false || $bytes === '') {
+        $errorMsg = 'No se pudo leer el archivo subido.';
         return null;
     }
 
@@ -94,35 +130,7 @@ function storeMediaInDatabase(string $tmpFile, string $origName, string $ext, ?s
         }
     }
 
-    if (!class_exists('Database')) {
-        $errorMsg = 'Servicio de base de datos no disponible para multimedia.';
-        return null;
-    }
-
-    $pdo = (new Database())->tryConnect();
-    if ($pdo === null) {
-        $errorMsg = 'No hay conexión a la base de datos para guardar el archivo.';
-        return null;
-    }
-
-    try {
-        Database::ensureSchemaUpgrades($pdo);
-        $safeBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($origName));
-        $safeBase = substr($safeBase ?: ('archivo.' . $ext), 0, 160);
-
-        $stmt = $pdo->prepare('INSERT INTO media_assets (nombre_archivo, mime_type, size_bytes, contenido) VALUES (:nom, :mime, :sz, :bin)');
-        $stmt->bindValue(':nom', $safeBase, PDO::PARAM_STR);
-        $stmt->bindValue(':mime', $mime, PDO::PARAM_STR);
-        $stmt->bindValue(':sz', strlen($bytes), PDO::PARAM_INT);
-        $stmt->bindValue(':bin', $bytes, PDO::PARAM_LOB);
-        $stmt->execute();
-
-        $id = (int)$pdo->lastInsertId();
-        return $id > 0 ? '?c=Home&a=media&id=' . $id : null;
-    } catch (Throwable $e) {
-        $errorMsg = 'Error al guardar archivo en BD: ' . $e->getMessage();
-        return null;
-    }
+    return storeMediaBytesInDatabase($bytes, $origName, $mime, $errorMsg);
 }
 
 function uploadMediaFile(

@@ -262,6 +262,14 @@ class Database {
             } catch (Throwable $ignored) {
             }
 
+            try {
+                $hasOgProdCol = (bool)$pdo->query("SHOW COLUMNS FROM productos LIKE 'og_imagen_url'")->fetchColumn();
+                if (!$hasOgProdCol) {
+                    $pdo->exec('ALTER TABLE productos ADD COLUMN og_imagen_url TEXT DEFAULT NULL AFTER imagen_principal');
+                }
+            } catch (Throwable $ignored) {
+            }
+
             $hasMedia = (bool)$pdo->query("SHOW TABLES LIKE 'media_assets'")->fetchColumn();
             if ($hasMedia) {
                 return;

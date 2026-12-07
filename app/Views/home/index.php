@@ -403,7 +403,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     <div id="hero-progress-bar" class="h-full bg-gradient-to-r from-amberDeep via-amberGold to-amberBright transition-all duration-100" style="width: 0%"></div>
                 </div>
 
-                <div id="hero-slide-content" class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-11 min-h-[420px] sm:min-h-[480px]"></div>
+                <div id="hero-slide-content" class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center p-4 sm:p-6 lg:p-8"></div>
 
                 <button id="hero-prev-btn" onclick="prevHeroSlide()" aria-label="Anterior" class="hidden absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-pureBlack/75 backdrop-blur-md border border-pantherBorder hover:border-amberGold hover:bg-amberGold hover:text-pureBlack text-white items-center justify-center transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
@@ -727,8 +727,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             <button onclick="closeProductModal()" class="absolute top-3.5 right-3.5 z-30 p-2 rounded-full bg-pureBlack/85 border border-pantherBorder text-zinc-300 hover:text-white hover:border-amberGold transition">✕</button>
 
             <div class="w-full lg:w-[46%] bg-pureBlack p-4 sm:p-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-pantherBorder">
-                <div id="modal-zoom-container" class="zoom-container relative aspect-square max-h-[34vh] lg:max-h-none w-full rounded-2xl bg-pantherCard overflow-hidden border border-pantherBorder">
-                    <img id="modal-main-img" src="" alt="" class="zoom-image w-full h-full object-cover">
+                <div id="modal-zoom-container" class="zoom-container relative aspect-square max-w-[320px] sm:max-w-[390px] lg:max-w-none mx-auto w-full rounded-2xl bg-pureBlack overflow-hidden border border-pantherBorder">
+                    <img id="modal-main-img" src="" alt="" class="zoom-image w-full h-full object-cover object-center">
                     <div id="modal-svg-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-pantherCard to-pureBlack"></div>
                     <div id="zoom-hint" class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-pureBlack/85 border border-pantherBorder text-[10px] text-zinc-300 pointer-events-none">Zoom 2.2x · Mové el cursor o tocá</div>
                 </div>
@@ -1632,13 +1632,13 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 nextBtn.classList.add('sm:flex');
                 prevBtn.classList.remove('hidden');
                 nextBtn.classList.remove('hidden');
-                box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:px-14 sm:py-8 lg:px-16 lg:py-11 min-h-[420px] sm:min-h-[480px]';
+                box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center p-4 sm:px-12 sm:py-6 lg:px-14 lg:py-7';
             } else {
                 prevBtn.classList.remove('sm:flex');
                 nextBtn.classList.remove('sm:flex');
                 prevBtn.classList.add('hidden');
                 nextBtn.classList.add('hidden');
-                box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-11 min-h-[420px] sm:min-h-[480px]';
+                box.className = 'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center p-4 sm:p-6 lg:p-8';
             }
             tabsBar.classList.remove('hidden');
             const s = HERO_SLIDES[state.heroSlideIdx] || HERO_SLIDES[0];
@@ -1695,14 +1695,14 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                         <button onclick="quickAddToCart('${p.id}')" class="px-4 py-3 rounded-full bg-pureBlack hover:bg-emeraldDeal hover:text-pureBlack border border-emeraldDeal/50 text-emeraldDeal font-bold text-xs uppercase">+ Agregar</button>
                     </div>
                 </div>
-                <div class="lg:col-span-6 relative flex items-center justify-center hero-fade order-1 lg:order-2 py-2">
+                <div class="lg:col-span-6 relative flex items-center justify-center hero-fade order-1 lg:order-2">
                     <div class="absolute w-64 h-64 rounded-full bg-amberGold/15 blur-3xl pointer-events-none"></div>
-                    <div onclick="openProductModal('${p.id}')" class="relative w-full max-w-[330px] sm:max-w-[390px] rounded-3xl overflow-hidden bg-pantherCard border border-amberGold/40 shadow-2xl cursor-pointer group animate-float-slow flex flex-col">
-                        <div class="relative w-full aspect-square bg-white overflow-hidden flex items-center justify-center">
-                            <img src="${heroImgSrc}" alt="${p.name}" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-contain p-2.5 sm:p-3.5 group-hover:scale-105 transition-transform duration-500">
+                    <div onclick="openProductModal('${p.id}')" class="relative w-full max-w-[400px] lg:max-w-[430px] rounded-2xl overflow-hidden bg-pantherCard border border-amberGold/40 hover:border-amberBright shadow-2xl cursor-pointer group flex flex-col transition-colors">
+                        <div class="relative w-full h-[260px] sm:h-[300px] lg:h-[320px] bg-pureBlack overflow-hidden">
+                            <img src="${heroImgSrc}" alt="${p.name}" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                             <div class="svg-fallback hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-pantherCard to-pureBlack"></div>
                         </div>
-                        <div class="bg-pureBlack/95 border-t border-pantherBorder px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="bg-pureBlack/95 border-t border-pantherBorder px-4 py-2.5 flex items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <p class="text-[9px] font-bold uppercase text-amberBright">Categoría / Spec</p>
                                 <p class="text-xs font-semibold text-white truncate">${s.techHighlight || p.category}</p>
@@ -1758,7 +1758,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
 
             let cardsHtml = tiles.map((t) => `
                 <div onclick="openProductModal('${t.productId}')" class="group relative aspect-square rounded-2xl overflow-hidden bg-pureBlack border border-pantherBorder hover:border-[#ee2a7b] cursor-pointer transition-all">
-                    <img src="${t.src}" alt="${t.title}" loading="lazy" decoding="async" class="w-full h-full object-contain bg-white p-1.5 group-hover:scale-105 transition-transform duration-500">
+                    <img src="${t.src}" alt="${t.title}" loading="lazy" decoding="async" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2.5">
                         <span class="text-[9px] font-bold uppercase text-amberBright truncate">${t.label}</span>
                         <span class="text-[11px] font-brand font-bold italic text-white truncate uppercase">${t.title}</span>
@@ -1792,7 +1792,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     const activeG = Number.isInteger(state.heroGalleryIdx[p.id]) ? state.heroGalleryIdx[p.id] : 0;
                     box.innerHTML = imgs.slice(0, 6).map((src, idx) => {
                         const act = idx === activeG;
-                        return `<button onclick="goToHeroGallery('${p.id}', ${idx})" class="flex items-center gap-2 min-w-[140px] flex-1 text-left p-2 rounded-xl border transition-all ${act ? 'bg-amberGold/15 border-amberGold text-white' : 'bg-pantherCard/50 border-pantherBorder/60 text-zinc-400 hover:text-zinc-200'}"><img src="${src}" alt="${p.name} vista ${idx + 1}" class="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shrink-0"><div class="min-w-0"><span class="font-mono text-[9px] font-bold ${act ? 'text-amberBright' : 'text-zinc-500'}">${String(idx + 1).padStart(2, '0')}</span><p class="text-[10px] font-bold truncate">${s.shortCat} · Vista ${idx + 1}</p></div></button>`;
+                        return `<button onclick="goToHeroGallery('${p.id}', ${idx})" class="flex items-center gap-2 min-w-[140px] flex-1 text-left p-2 rounded-xl border transition-all ${act ? 'bg-amberGold/15 border-amberGold text-white' : 'bg-pantherCard/50 border-pantherBorder/60 text-zinc-400 hover:text-zinc-200'}"><img src="${src}" alt="${p.name} vista ${idx + 1}" class="w-8 h-8 rounded-lg object-cover bg-pureBlack shrink-0"><div class="min-w-0"><span class="font-mono text-[9px] font-bold ${act ? 'text-amberBright' : 'text-zinc-500'}">${String(idx + 1).padStart(2, '0')}</span><p class="text-[10px] font-bold truncate">${s.shortCat} · Vista ${idx + 1}</p></div></button>`;
                     }).join('');
                     return;
                 }
@@ -2419,7 +2419,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             return `
                 <article class="product-card group bg-pantherCard border border-pantherBorder rounded-2xl overflow-hidden flex flex-col ${extraClass}">
                     <div onclick="openProductModal('${p.id}')" class="relative aspect-square bg-pureBlack overflow-hidden cursor-pointer">
-                        ${mainImg ? `<img ${withCatalogIds ? `id="card-img-${p.id}"` : ''} data-card-img="${p.id}" src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover">` : ''}
+                        ${mainImg ? `<img ${withCatalogIds ? `id="card-img-${p.id}"` : ''} data-card-img="${p.id}" src="${mainImg}" alt="${p.name}" loading="lazy" decoding="async" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="product-img w-full h-full object-cover object-center">` : ''}
                         <div class="svg-fallback ${mainImg ? 'hidden' : ''} absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-pantherCard to-pureBlack">${mainImg ? '' : getFallbackSVG(p.name, p.category, p.type)}</div>
                         <div class="absolute top-2 left-2 flex flex-col gap-1 max-w-[70%]">
                             <span class="px-1.5 py-0.5 rounded bg-pureBlack/85 border border-white/15 text-[8px] font-bold uppercase text-white truncate">${firstBadge}</span>

@@ -1881,6 +1881,7 @@
         THEMES,
         CATEGORY_PRESETS,
         OFFER_COLOR_PRESETS,
+        shadeHex,
         slugifyCategoryKey,
         resolveCategoryMeta,
         resolveEffectivePricing,

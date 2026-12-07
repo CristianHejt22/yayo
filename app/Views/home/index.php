@@ -2856,7 +2856,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 showLocationBadge: true,
                 showCategoryBadge: (state.shareFormat === 'portrait' || state.shareFormat === 'post'),
                 plaqueCategorySettings: BOOT.plaqueCategorySettings || null,
-                tintPlaqueByCategory: BOOT.plaqueCategorySettings ? (BOOT.plaqueCategorySettings.tintFeedPlaques !== false) : true,
+                tintPlaqueByCategory: (state.shareFormat === 'portrait' || state.shareFormat === 'post'),
+                manualGradientOverride: false,
                 offerMode: Boolean(p && p.isOffer),
             }).catch(() => {
                 showToast('No se pudo generar la placa para este producto.');

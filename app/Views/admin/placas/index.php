@@ -203,72 +203,90 @@ $studioBoot = [
                     </button>
                 </div>
 
-                <!-- Temas Degradé -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="admin-plaque-themes">
-                    <button type="button" data-theme="neon" onclick="selectAdminTheme('neon')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#00F0D4,#FF2E8B)"></span><span>Turquesa → Fucsia</span></button>
-                    <button type="button" data-theme="obsidian" onclick="selectAdminTheme('obsidian')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#FBBF24,#EA580C)"></span><span>Obsidian → Oro</span></button>
-                    <button type="button" data-theme="bahia" onclick="selectAdminTheme('bahia')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#00E5FF,#2563EB)"></span><span>Bahía → Cian</span></button>
-                    <button type="button" data-theme="emerald" onclick="selectAdminTheme('emerald')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#10B981,#06B6D4)"></span><span>Esmeralda → Cian</span></button>
-                    <button type="button" data-theme="flash" onclick="selectAdminTheme('flash')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#E11D48,#F97316)"></span><span>Carmesí → Naranja</span></button>
-                    <button type="button" data-theme="violet" onclick="selectAdminTheme('violet')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#8B5CF6,#EC4899)"></span><span>Violeta → Neón</span></button>
-                    <button type="button" data-theme="clean" onclick="selectAdminTheme('clean')" class="theme-btn sm:col-span-3 col-span-2 px-2.5 py-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0 border border-zinc-400" style="background:linear-gradient(135deg,#FFFFFF,#CBD5E1)"></span><span>Editorial Blanco Pro</span></button>
-                </div>
-            </div>
-
-            <!-- Diferenciador de Categorías por Color de Placa (SOLO Feed 4:5 y 1:1 — Ajustable y Guardable) -->
-            <div class="p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🏷️ Color de Placa por Categoría (Solo 4:5 y 1:1)</span>
-                        <p class="text-[10px] text-zinc-400">Cada categoría toma su propio color en Feed 4:5 y 1:1 (no afecta 9:16 ni 16:9).</p>
+                <!-- PANEL DE COLOR PARA FEED 4:5 Y 1:1 (SOLO CATEGORÍAS FIJAS, SIMPLE Y DIRECTO) -->
+                <div id="admin-feed-category-card" class="hidden p-3 rounded-2xl bg-pureBlack border border-amberGold/35 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🎨 Colores Fijos por Categoría (4:5 y 1:1)</span>
+                            <p class="text-[10px] text-zinc-400">Fijá y guardá el color de las categorías seleccionadas para 4:5 y 1:1.</p>
+                        </div>
+                        <div class="inline-flex rounded-xl bg-pantherCard border border-pantherBorder p-0.5 shrink-0">
+                            <button type="button" id="feed-surface-dark-btn" onclick="setFeedSurfaceMode('neon')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition">🌙 Oscuro</button>
+                            <button type="button" id="feed-surface-light-btn" onclick="setFeedSurfaceMode('clean')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition">☀️ Blanco</button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0" id="admin-cat-scope-wrap">
-                        <span id="admin-cat-scope-badge" class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border">Solo 4:5 / 1:1</span>
-                        <button type="button" onclick="selectAdminFormat('portrait')" class="cat-jump-btn px-2 py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[9px] font-bold text-amberBright">4:5</button>
-                        <button type="button" onclick="selectAdminFormat('post')" class="cat-jump-btn px-2 py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[9px] font-bold text-amberBright">1:1</button>
-                    </div>
-                </div>
 
-                <div class="grid grid-cols-2 gap-1.5">
-                    <label class="inline-flex items-center justify-between gap-1.5 cursor-pointer px-2.5 py-1.5 rounded-xl bg-pantherCard border border-pantherBorder text-[10px] font-bold text-zinc-200 select-none">
-                        <span>Mostrar en 4:5 y 1:1</span>
-                        <input type="checkbox" id="admin-plaque-category-toggle" onchange="toggleAdminCategoryBadge(this.checked)" class="accent-amberGold w-3.5 h-3.5 cursor-pointer">
-                    </label>
-                    <label class="inline-flex items-center justify-between gap-1.5 cursor-pointer px-2.5 py-1.5 rounded-xl bg-pantherCard border border-pantherBorder text-[10px] font-bold text-zinc-200 select-none">
-                        <span>Teñir placa</span>
-                        <input type="checkbox" id="admin-plaque-cat-tint-toggle" onchange="toggleAdminCategoryTint(this.checked)" class="accent-amberGold w-3.5 h-3.5 cursor-pointer">
-                    </label>
-                </div>
+                    <div id="admin-plaque-categories" class="space-y-1.5 max-h-[270px] overflow-y-auto pr-0.5"></div>
 
-                <div id="admin-plaque-categories" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+                    <!-- Paleta rápida de 1 toque para la categoría activa -->
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl bg-pantherCard/70 border border-pantherBorder">
+                        <span id="admin-cat-editing-name" class="text-[10px] font-bold text-amberBright truncate">✨ Categoría actual</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="applyAdminCategoryColor('#F5A623')" title="Oro Estadio" class="w-5 h-5 rounded-full border border-white/30 hover:scale-110 transition" style="background:#F5A623"></button>
+                            <button type="button" onclick="applyAdminCategoryColor('#10B981')" title="Verde Cancha" class="w-5 h-5 rounded-full border border-white/30 hover:scale-110 transition" style="background:#10B981"></button>
+                            <button type="button" onclick="applyAdminCategoryColor('#38BDF8')" title="Celeste Futsal" class="w-5 h-5 rounded-full border border-white/30 hover:scale-110 transition" style="background:#38BDF8"></button>
+                            <button type="button" onclick="applyAdminCategoryColor('#F97316')" title="Naranja Mixto" class="w-5 h-5 rounded-full border border-white/30 hover:scale-110 transition" style="background:#F97316"></button>
+                            <button type="button" onclick="applyAdminCategoryColor('#F472B6')" title="Rosa" class="w-5 h-5 rounded-full border border-white/30 hover:scale-110 transition" style="background:#F472B6"></button>
+                            <button type="button" onclick="applyAdminCategoryColor('#A855F7')" title="Violeta" class="w-5 h-5 rounded-full border border-white/30 hover:scale-110 transition" style="background:#A855F7"></button>
+                            <button type="button" onclick="applyAdminCategoryColor('#EF4444')" title="Rojo" class="w-5 h-5 rounded-full border border-white/30 hover:scale-110 transition" style="background:#EF4444"></button>
+                        </div>
+                    </div>
 
-                <div class="p-2.5 rounded-xl bg-pantherCard/60 border border-pantherBorder space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span id="admin-cat-editing-name" class="text-[10px] font-bold text-amberBright truncate">Editando categoría del producto</span>
-                        <span id="admin-cat-editing-hex" class="text-[10px] font-mono text-zinc-400 shrink-0"></span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <label class="inline-flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-pureBlack border border-pantherBorder cursor-pointer text-[10px] text-zinc-200">
-                            <span>Color Placa</span>
-                            <input type="color" id="admin-plaque-category-color" value="#F5A623" oninput="applyAdminCategoryColor(this.value)" class="w-5 h-5 bg-transparent border-0 cursor-pointer p-0">
-                        </label>
-                        <label class="inline-flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-pureBlack border border-pantherBorder cursor-pointer text-[10px] text-zinc-200">
-                            <span>Color Acento</span>
-                            <input type="color" id="admin-plaque-category-secondary" value="#EA580C" oninput="applyAdminCategorySecondaryColor(this.value)" class="w-5 h-5 bg-transparent border-0 cursor-pointer p-0">
-                        </label>
-                    </div>
-                    <div class="flex gap-1.5 items-center">
-                        <input type="text" id="admin-plaque-category-label" placeholder="Etiqueta visible en placa (ej: CÉSPED FG)" oninput="applyAdminCategoryLabelInput(this.value)" class="flex-1 min-w-0 bg-pureBlack border border-pantherBorder rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
-                        <button type="button" onclick="resetSelectedCategoryColor()" title="Restaurar color sugerido de esta categoría" class="px-2.5 py-1.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300 shrink-0">↺ Base</button>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <button type="button" id="admin-save-cat-colors-btn" onclick="saveAdminCategoryColors()" class="flex-1 py-2 px-3 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[11px] uppercase tracking-wider transition shadow">
-                        💾 Guardar Colores Categorías
+                    <button type="button" id="admin-save-cat-colors-btn" onclick="saveAdminCategoryColors()" class="w-full py-2.5 px-3 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[11px] uppercase tracking-wider transition shadow">
+                        💾 Guardar Colores Fijos (4:5 y 1:1)
                     </button>
+                    <p id="admin-cat-save-feedback" class="hidden text-[10px] font-semibold px-2.5 py-1.5 rounded-xl border"></p>
                 </div>
-                <p id="admin-cat-save-feedback" class="hidden text-[10px] font-semibold px-2.5 py-1.5 rounded-xl border"></p>
+
+                <!-- PANEL DE DEGRADÉ LIBRE PARA 9:16 Y 16:9 -->
+                <div id="admin-nonfeed-gradient-wrap" class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-pureBlack border border-pantherBorder">
+                        <span id="admin-cat-scope-badge" class="text-[10px] text-zinc-400 font-semibold">🎨 Colores fijos por categoría aplican solo en Feed 4:5 y 1:1</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="selectAdminFormat('portrait')" class="px-2 py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright">Ver 4:5</button>
+                            <button type="button" onclick="selectAdminFormat('post')" class="px-2 py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright">Ver 1:1</button>
+                        </div>
+                    </div>
+
+                    <!-- Temas Degradé (Solo 9:16 y 16:9) -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="admin-plaque-themes">
+                        <button type="button" data-theme="neon" onclick="selectAdminTheme('neon')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#00F0D4,#FF2E8B)"></span><span>Turquesa → Fucsia</span></button>
+                        <button type="button" data-theme="obsidian" onclick="selectAdminTheme('obsidian')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#FBBF24,#EA580C)"></span><span>Obsidian → Oro</span></button>
+                        <button type="button" data-theme="bahia" onclick="selectAdminTheme('bahia')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#00E5FF,#2563EB)"></span><span>Bahía → Cian</span></button>
+                        <button type="button" data-theme="emerald" onclick="selectAdminTheme('emerald')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#10B981,#06B6D4)"></span><span>Esmeralda → Cian</span></button>
+                        <button type="button" data-theme="flash" onclick="selectAdminTheme('flash')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#E11D48,#F97316)"></span><span>Carmesí → Naranja</span></button>
+                        <button type="button" data-theme="violet" onclick="selectAdminTheme('violet')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#8B5CF6,#EC4899)"></span><span>Violeta → Neón</span></button>
+                        <button type="button" data-theme="clean" onclick="selectAdminTheme('clean')" class="theme-btn sm:col-span-3 col-span-2 px-2.5 py-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0 border border-zinc-400" style="background:linear-gradient(135deg,#FFFFFF,#CBD5E1)"></span><span>Editorial Blanco Pro</span></button>
+                    </div>
+
+                    <!-- Degradé Personalizado (Solo 9:16 y 16:9) -->
+                    <div class="p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🎨 Degradé Personalizado (2 Colores)</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="admin-plaque-color-badge" class="hidden text-[10px] font-mono text-zinc-200 px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder"></span>
+                                <button type="button" id="admin-plaque-color-reset" onclick="resetAdminCustomColor()" class="hidden text-[11px] font-bold text-zinc-400 hover:text-amberBright py-0.5 px-1.5">↺ Tema</button>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                            <button type="button" onclick="applyPlaqueDualPreset('#00F0D4', '#FF2E8B', 'Turquesa → Fucsia')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-cyan-400 text-[10px] font-bold text-cyan-300">Turquesa → Fucsia</button>
+                            <button type="button" onclick="applyPlaqueDualPreset('#F5A623', '#EF4444', 'Oro → Carmesí')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright">Oro → Carmesí</button>
+                            <button type="button" onclick="applyPlaqueDualPreset('#38BDF8', '#6366F1', 'Cian → Índigo')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-sky-400 text-[10px] font-bold text-sky-300">Cian → Índigo</button>
+                            <button type="button" onclick="applyPlaqueDualPreset('#10B981', '#06B6D4', 'Esmeralda → Cian')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-emerald-400 text-[10px] font-bold text-emerald-300">Esmeralda → Cian</button>
+                        </div>
+                        <div id="admin-plaque-detected-colors" class="flex flex-wrap gap-1.5"></div>
+                        <div class="grid grid-cols-2 gap-2 pt-0.5">
+                            <label class="inline-flex items-center justify-between gap-2 px-3 py-2 sm:py-1.5 rounded-xl bg-pantherCard border border-pantherBorder cursor-pointer text-[11px] sm:text-[10px] text-zinc-200">
+                                <span>Degradé Inicio</span>
+                                <input type="color" id="admin-plaque-color-input" value="#00F0D4" oninput="applyPlaqueCustomColor(this.value, 'Inicio')" class="w-6 h-6 sm:w-5 sm:h-5 bg-transparent border-0 cursor-pointer p-0">
+                            </label>
+                            <label class="inline-flex items-center justify-between gap-2 px-3 py-2 sm:py-1.5 rounded-xl bg-pantherCard border border-pantherBorder cursor-pointer text-[11px] sm:text-[10px] text-zinc-200">
+                                <span>Degradé Fin</span>
+                                <input type="color" id="admin-plaque-secondary-input" value="#FF2E8B" oninput="applyPlaqueSecondaryColor(this.value)" class="w-6 h-6 sm:w-5 sm:h-5 bg-transparent border-0 cursor-pointer p-0">
+                            </label>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Diferenciador de Oferta: Termina el + Color -->
@@ -500,7 +518,6 @@ $studioBoot = [
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const INITIAL_CAT_SETTINGS = JSON.parse(JSON.stringify(STUDIO.plaqueCategorySettings || { feedOnly: true, tintFeedPlaques: true, items: {} }));
-    const BASELINE_CAT_ITEMS = JSON.parse(JSON.stringify(INITIAL_CAT_SETTINGS.items || {}));
     const plaqueState = {
         formatKey: 'story',
         themeKey: 'neon',
@@ -761,9 +778,7 @@ $studioBoot = [
     }
 
     function resolveAdminShowCategory(fmt) {
-        const target = fmt || plaqueState.formatKey;
-        if (!isFeedFormatKey(target)) return false;
-        return plaqueState.categoryShowOverride !== false;
+        return isFeedFormatKey(fmt || plaqueState.formatKey);
     }
 
     function resolveEditingCategoryKey() {
@@ -782,6 +797,14 @@ $studioBoot = [
         return keys[0] || 'cesped';
     }
 
+    function getProductMatchedCategoryKey() {
+        const p = getActiveAdminProduct();
+        if (window.PantherPlaqueEngine && PantherPlaqueEngine.resolveCategoryMeta) {
+            return PantherPlaqueEngine.resolveCategoryMeta(p || {}, 'auto', '', '', '', plaqueState.categorySettings).key || 'cesped';
+        }
+        return 'cesped';
+    }
+
     function renderAdminCategoryChips() {
         const box = document.getElementById('admin-plaque-categories');
         if (!box) return;
@@ -791,71 +814,91 @@ $studioBoot = [
         const visibleList = dbEntries.length ? dbEntries : allEntries;
 
         const autoActive = (plaqueState.categoryKey || 'auto') === 'auto';
-        const chipsHtml = [
-            `<button type="button" data-cat-key="auto" onclick="selectAdminCategory('auto')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 transition ${autoActive ? 'bg-amberGold text-pureBlack border-amberBright shadow' : 'bg-pantherCard text-zinc-200 border-pantherBorder hover:border-amberGold'}">✨ Auto producto</button>`,
-            ...visibleList.map((it) => {
-                const k = String(it.key || it.slug || '');
-                const active = plaqueState.categoryKey === k;
-                const escK = k.replace(/'/g, "\\'");
-                const nameEsc = String(it.name || k).replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                return `<button type="button" data-cat-key="${escK}" onclick="selectAdminCategory('${escK}')" class="cat-chip-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 transition ${active ? 'bg-amberGold text-pureBlack border-amberBright shadow' : 'bg-pantherCard text-zinc-200 border-pantherBorder hover:border-amberGold'}"><span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background:linear-gradient(135deg,${it.hex || '#F5A623'},${it.hexEnd || it.hex || '#EA580C'})"></span><span>${it.icon || '⚽'} ${nameEsc}</span></button>`;
-            }),
-        ];
-        box.innerHTML = chipsHtml.join('');
+        const prodMatchKey = getProductMatchedCategoryKey();
+        const escapeTxt = (s) => String(s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        const autoBtn = `
+            <button type="button" data-cat-key="auto" onclick="selectAdminCategory('auto')"
+                class="cat-chip-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold transition ${autoActive
+                    ? 'bg-amberGold/15 text-amberBright border-amberGold'
+                    : 'bg-pantherCard/60 text-zinc-300 border-pantherBorder hover:border-amberGold/60'}">
+                <span>✨ Auto según categoría del producto</span>
+                <span class="text-[10px] font-semibold opacity-80">${autoActive ? 'Activo' : 'Usar auto'}</span>
+            </button>`;
+
+        const rowsHtml = visibleList.map((it) => {
+            const k = String(it.key || it.slug || '');
+            const escK = k.replace(/'/g, "\\'");
+            const isSelected = plaqueState.categoryKey === k || (autoActive && k === prodMatchKey);
+            const isPinnedOrSaved = Boolean(it.isSaved || it.isPinned);
+            const hexUp = String(it.hex || '#F5A623').toUpperCase();
+            const hexEndUp = String(it.hexEnd || it.hex || '#EA580C').toUpperCase();
+            const statusPill = it._dirty
+                ? '<span class="px-1.5 py-0.5 rounded bg-amberGold/20 text-amberBright text-[9px] font-bold uppercase shrink-0">Sin guardar</span>'
+                : (isPinnedOrSaved
+                    ? '<span class="px-1.5 py-0.5 rounded bg-emeraldDeal/20 text-emeraldDeal text-[9px] font-bold uppercase shrink-0">🔒 Fijado</span>'
+                    : '<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[9px] font-semibold shrink-0">Base</span>');
+
+            const resetBtn = (it._dirty || isPinnedOrSaved)
+                ? `<button type="button" onclick="resetCategoryColorByKey('${escK}')" title="Volver al color base" class="px-1.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] text-zinc-400 hover:text-amberBright shrink-0">↺</button>`
+                : '';
+
+            return `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border transition ${isSelected
+                    ? 'bg-pantherCard border-amberGold shadow-[0_0_14px_rgba(245,166,35,0.14)]'
+                    : 'bg-pantherCard/50 border-pantherBorder hover:border-amberGold/50'}">
+                    <button type="button" data-cat-key="${escK}" onclick="selectAdminCategory('${escK}')" class="cat-chip-btn flex-1 min-w-0 flex items-center gap-2 text-left py-0.5">
+                        <span data-cat-dot="${escK}" class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/30" style="background:linear-gradient(135deg,${hexUp},${hexEndUp})"></span>
+                        <span class="text-[11px] font-bold text-white truncate">${it.icon || '⚽'} ${escapeTxt(it.name || k)}</span>
+                        ${statusPill}
+                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span data-cat-hex="${escK}" class="hidden sm:inline text-[10px] font-mono text-zinc-400">${hexUp}</span>
+                        <label title="Elegir color para ${escapeTxt(it.name || k)}" class="inline-flex items-center justify-center p-0.5 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold cursor-pointer">
+                            <input type="color" data-cat-color-input="${escK}" value="${hexUp}" oninput="applyCategoryRowColor('${escK}', this.value)" onchange="syncAdminCategoryUI()" class="w-6 h-6 bg-transparent border-0 cursor-pointer p-0 rounded-full">
+                        </label>
+                        ${resetBtn}
+                    </div>
+                </div>`;
+        }).join('');
+
+        box.innerHTML = autoBtn + rowsHtml;
+    }
+
+    function setFeedSurfaceMode(themeKey) {
+        plaqueState.themeKey = themeKey === 'clean' ? 'clean' : 'neon';
+        syncAdminCategoryUI();
+        selectAdminTheme(plaqueState.themeKey);
     }
 
     function syncAdminCategoryUI() {
-        renderAdminCategoryChips();
-
         const isFeed = isFeedFormatKey();
-        const preset = (window.PantherPlaqueEngine && PantherPlaqueEngine.PRESETS && PantherPlaqueEngine.PRESETS[plaqueState.formatKey]) || { ratio: '9:16' };
-        const scopeBadge = document.getElementById('admin-cat-scope-badge');
-        if (scopeBadge) {
-            scopeBadge.textContent = isFeed ? `✓ Activo (${preset.ratio})` : `Solo 4:5 / 1:1 (no en ${preset.ratio})`;
-            scopeBadge.className = isFeed
-                ? 'px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border bg-emeraldDeal/15 border-emeraldDeal/45 text-emeraldDeal'
-                : 'px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border bg-zinc-900 border-pantherBorder text-zinc-400';
-        }
-        document.querySelectorAll('.cat-jump-btn').forEach((jb) => {
-            const targetFmt = jb.textContent.includes('4:5') ? 'portrait' : 'post';
-            const onThis = plaqueState.formatKey === targetFmt;
-            jb.className = onThis
-                ? 'cat-jump-btn px-2 py-0.5 rounded-lg bg-amberGold text-pureBlack border border-amberBright text-[9px] font-extrabold'
-                : 'cat-jump-btn px-2 py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[9px] font-bold text-amberBright';
-        });
+        const feedCard = document.getElementById('admin-feed-category-card');
+        const nonFeedWrap = document.getElementById('admin-nonfeed-gradient-wrap');
+        if (feedCard) feedCard.classList.toggle('hidden', !isFeed);
+        if (nonFeedWrap) nonFeedWrap.classList.toggle('hidden', isFeed);
 
-        const toggleEl = document.getElementById('admin-plaque-category-toggle');
-        if (toggleEl) {
-            toggleEl.checked = plaqueState.categoryShowOverride !== false;
+        const isClean = plaqueState.themeKey === 'clean';
+        const darkBtn = document.getElementById('feed-surface-dark-btn');
+        const lightBtn = document.getElementById('feed-surface-light-btn');
+        if (darkBtn) {
+            darkBtn.className = `px-2 py-1 rounded-lg text-[10px] font-bold transition ${!isClean ? 'bg-amberGold text-pureBlack' : 'text-zinc-300 hover:text-white'}`;
         }
-        const tintEl = document.getElementById('admin-plaque-cat-tint-toggle');
-        if (tintEl) {
-            tintEl.checked = plaqueState.categorySettings?.tintFeedPlaques !== false;
+        if (lightBtn) {
+            lightBtn.className = `px-2 py-1 rounded-lg text-[10px] font-bold transition ${isClean ? 'bg-amberGold text-pureBlack' : 'text-zinc-300 hover:text-white'}`;
         }
+
+        renderAdminCategoryChips();
 
         const editKey = resolveEditingCategoryKey();
         const item = (plaqueState.categorySettings && plaqueState.categorySettings.items && plaqueState.categorySettings.items[editKey]) || null;
-        const fallbackMeta = (!item && window.PantherPlaqueEngine && PantherPlaqueEngine.resolveCategoryMeta)
-            ? PantherPlaqueEngine.resolveCategoryMeta(getActiveAdminProduct() || {}, plaqueState.categoryKey, '', '', '', plaqueState.categorySettings)
-            : null;
-        const activeStyle = item || fallbackMeta || { name: 'Categoría', hex: '#F5A623', hexEnd: '#EA580C', label: 'CÉSPED NATURAL FG' };
-
         const nameEl = document.getElementById('admin-cat-editing-name');
-        const hexEl = document.getElementById('admin-cat-editing-hex');
-        const color1 = document.getElementById('admin-plaque-category-color');
-        const color2 = document.getElementById('admin-plaque-category-secondary');
-        const lblEl = document.getElementById('admin-plaque-category-label');
         if (nameEl) {
-            const prefix = plaqueState.categoryKey === 'auto' ? 'Auto producto · ' : '';
-            nameEl.textContent = `${prefix}${activeStyle.icon || '🏷️'} ${activeStyle.name || activeStyle.label}`;
-        }
-        if (hexEl) {
-            hexEl.textContent = `${String(activeStyle.hex || '#F5A623').toUpperCase()} → ${String(activeStyle.hexEnd || activeStyle.hex || '#EA580C').toUpperCase()}`;
-        }
-        if (color1 && activeStyle.hex) color1.value = String(activeStyle.hex).toUpperCase();
-        if (color2 && (activeStyle.hexEnd || activeStyle.hex)) color2.value = String(activeStyle.hexEnd || activeStyle.hex).toUpperCase();
-        if (lblEl && document.activeElement !== lblEl) {
-            lblEl.value = activeStyle.label || '';
+            if (item) {
+                nameEl.textContent = `${item.icon || '🏷️'} ${item.name || editKey} (${String(item.hex || '#F5A623').toUpperCase()})`;
+            } else {
+                nameEl.textContent = '✨ Categoría actual';
+            }
         }
     }
 
@@ -887,69 +930,62 @@ $studioBoot = [
     function selectAdminCategory(catKey) {
         plaqueState.categoryKey = catKey || 'auto';
         plaqueState.manualGradientOverride = false;
+        if (catKey && catKey !== 'auto') {
+            const item = ensureEditableCategoryItem(catKey);
+            item.isPinned = true;
+            delete item._reset;
+        }
         syncAdminCategoryUI();
         renderAdminPlaque();
     }
 
-    function toggleAdminCategoryBadge(checked) {
-        plaqueState.categoryShowOverride = Boolean(checked);
-        syncAdminCategoryUI();
-        renderAdminPlaque();
-    }
-
-    function toggleAdminCategoryTint(checked) {
-        if (!plaqueState.categorySettings) plaqueState.categorySettings = { feedOnly: true, tintFeedPlaques: true, items: {} };
-        plaqueState.categorySettings.tintFeedPlaques = Boolean(checked);
+    function applyCategoryRowColor(catKey, hex) {
+        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return;
+        const cleanHex = hex.trim().toUpperCase();
+        const item = ensureEditableCategoryItem(catKey);
+        item.hex = cleanHex;
+        item.hexEnd = (window.PantherPlaqueEngine && PantherPlaqueEngine.shadeHex)
+            ? PantherPlaqueEngine.shadeHex(cleanHex, -38)
+            : cleanHex;
+        item.isPinned = true;
+        item._dirty = true;
+        delete item._reset;
+        plaqueState.categoryKey = catKey;
         plaqueState.manualGradientOverride = false;
-        syncAdminCategoryUI();
+
+        // Actualizar indicadores visuales inline sin destruir el <input type="color"> mientras se elige tono
+        const dotEl = document.querySelector(`[data-cat-dot="${catKey}"]`);
+        if (dotEl) dotEl.style.background = `linear-gradient(135deg,${item.hex},${item.hexEnd})`;
+        const hexLbl = document.querySelector(`[data-cat-hex="${catKey}"]`);
+        if (hexLbl) hexLbl.textContent = cleanHex;
+        const nameEl = document.getElementById('admin-cat-editing-name');
+        if (nameEl) {
+            nameEl.textContent = `${item.icon || '🏷️'} ${item.name || catKey} (${cleanHex})`;
+        }
+        const activeInp = document.activeElement;
+        if (!activeInp || activeInp.dataset?.catColorInput !== catKey) {
+            syncAdminCategoryUI();
+        }
         renderAdminPlaque();
     }
 
     function applyAdminCategoryColor(hex) {
-        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return;
-        const editKey = resolveEditingCategoryKey();
-        const item = ensureEditableCategoryItem(editKey);
-        item.hex = hex.trim().toUpperCase();
-        plaqueState.manualGradientOverride = false;
+        applyCategoryRowColor(resolveEditingCategoryKey(), hex);
         syncAdminCategoryUI();
-        renderAdminPlaque();
     }
 
-    function applyAdminCategorySecondaryColor(hex) {
-        if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex.trim())) return;
-        const editKey = resolveEditingCategoryKey();
-        const item = ensureEditableCategoryItem(editKey);
-        item.hexEnd = hex.trim().toUpperCase();
-        plaqueState.manualGradientOverride = false;
-        syncAdminCategoryUI();
-        renderAdminPlaque();
-    }
-
-    function applyAdminCategoryLabelInput(val) {
-        const editKey = resolveEditingCategoryKey();
-        const item = ensureEditableCategoryItem(editKey);
-        item.label = String(val || '').trim().toUpperCase() || String(item.name || 'CATEGORÍA').toUpperCase();
-        syncAdminCategoryUI();
-        renderAdminPlaque();
-    }
-
-    function resetSelectedCategoryColor() {
-        const editKey = resolveEditingCategoryKey();
-        const item = ensureEditableCategoryItem(editKey);
-        const def = BASELINE_CAT_ITEMS[editKey];
-        if (def) {
-            item.hex = def.hex;
-            item.hexEnd = def.hexEnd;
-            item.label = def.label;
-        } else if (window.PantherPlaqueEngine && PantherPlaqueEngine.resolveCategoryMeta) {
-            const meta = PantherPlaqueEngine.resolveCategoryMeta({ category: item.name, type: item.tipo }, 'auto');
-            item.hex = meta.hex;
-            item.hexEnd = meta.hexEnd;
-            item.label = meta.label;
-        }
-        const lblEl = document.getElementById('admin-plaque-category-label');
-        if (lblEl) lblEl.value = item.label || '';
-        plaqueState.manualGradientOverride = false;
+    function resetCategoryColorByKey(catKey) {
+        const item = ensureEditableCategoryItem(catKey);
+        const def = (window.PantherPlaqueEngine && PantherPlaqueEngine.resolveCategoryMeta)
+            ? PantherPlaqueEngine.resolveCategoryMeta({ category: item.name, type: item.tipo }, 'auto')
+            : { hex: '#F5A623', hexEnd: '#EA580C', label: String(item.name || 'CATEGORÍA').toUpperCase() };
+        item.hex = def.hex;
+        item.hexEnd = def.hexEnd;
+        item.label = def.label;
+        item.isSaved = false;
+        item.isPinned = false;
+        item._dirty = false;
+        item._reset = true;
         syncAdminCategoryUI();
         renderAdminPlaque();
     }
@@ -972,6 +1008,22 @@ $studioBoot = [
             btn.textContent = 'Guardando colores...';
         }
         try {
+            // Fijar el color de las categorías ya fijadas/editadas + la categoría actualmente seleccionada
+            const activeKey = resolveEditingCategoryKey();
+            const itemsToSave = {};
+            const allItems = (plaqueState.categorySettings && plaqueState.categorySettings.items) || {};
+            Object.entries(allItems).forEach(([k, entry]) => {
+                if (!entry || entry._reset) return;
+                if (entry.isSaved || entry.isPinned || entry._dirty || k === activeKey) {
+                    itemsToSave[k] = {
+                        hex: entry.hex,
+                        hexEnd: entry.hexEnd,
+                        label: entry.label,
+                        icon: entry.icon,
+                    };
+                }
+            });
+
             const resp = await fetch('?c=Admin&a=placas_colores_save', {
                 method: 'POST',
                 headers: {
@@ -980,8 +1032,8 @@ $studioBoot = [
                     'X-Requested-With': 'XMLHttpRequest',
                 },
                 body: JSON.stringify({
-                    tintFeedPlaques: plaqueState.categorySettings?.tintFeedPlaques !== false,
-                    items: plaqueState.categorySettings?.items || {},
+                    tintFeedPlaques: true,
+                    items: itemsToSave,
                 }),
             });
             const data = await resp.json();
@@ -994,14 +1046,14 @@ $studioBoot = [
             }
             syncAdminCategoryUI();
             renderAdminPlaque();
-            showCategorySaveFeedback('✓ ' + (data.message || 'Colores guardados para Feed 4:5 y 1:1.'), false);
-            showAdminStatus(data.message || 'Colores diferenciadores guardados.');
+            showCategorySaveFeedback('✓ Colores fijados y guardados — se mantendrán iguales en 4:5 y 1:1.', false);
+            showAdminStatus(data.message || 'Colores fijos guardados para Feed 4:5 y 1:1.');
         } catch (err) {
             showCategorySaveFeedback(err.message || 'Error al guardar colores.', true);
         } finally {
             if (btn) {
                 btn.disabled = false;
-                btn.textContent = origLabel || '💾 Guardar Colores Categorías';
+                btn.textContent = origLabel || '💾 Guardar Colores Fijos (4:5 y 1:1)';
             }
         }
     }
@@ -1275,6 +1327,7 @@ $studioBoot = [
 
     function getCurrentRenderOptions(formatOverride) {
         const targetFmt = formatOverride || plaqueState.formatKey;
+        const isFeed = isFeedFormatKey(targetFmt);
         const zoomPct = Number(document.getElementById('admin-plaque-zoom').value || 100);
         const ov = getAdminPricingOverrides();
         return {
@@ -1285,7 +1338,7 @@ $studioBoot = [
             themeKey: plaqueState.themeKey,
             customAccentHex: plaqueState.customAccentHex,
             customSecondaryHex: plaqueState.customSecondaryHex,
-            manualGradientOverride: Boolean(plaqueState.manualGradientOverride),
+            manualGradientOverride: isFeed ? false : Boolean(plaqueState.manualGradientOverride),
             selectedColor: plaqueState.selectedColor,
             imageUrl: plaqueState.imageUrl,
             fitMode: plaqueState.fitMode,
@@ -1301,7 +1354,7 @@ $studioBoot = [
             showCategoryBadge: resolveAdminShowCategory(targetFmt),
             categoryKey: plaqueState.categoryKey || 'auto',
             plaqueCategorySettings: plaqueState.categorySettings || null,
-            tintPlaqueByCategory: plaqueState.categorySettings ? (plaqueState.categorySettings.tintFeedPlaques !== false) : true,
+            tintPlaqueByCategory: isFeed,
             offerMode: Boolean(plaqueState.offerMode),
             offerDeadline: document.getElementById('admin-plaque-offer-deadline')?.value || '',
             offerColorHex: plaqueState.offerColorHex || '#EF4444',

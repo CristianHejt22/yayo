@@ -216,5 +216,5 @@ function jsonResponse(array $payload, int $statusCode = 200): void {
 }
 
 function getPantherLogoSvg(string $sizeClass = 'w-10 h-10'): string {
-    return '<img src="public/assets/img/panther-logo.png?v=3" alt="BOTINES ALTA GAMA" class="' . e($sizeClass) . ' object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">';
+    return '<span class="' . e($sizeClass) . ' inline-flex items-center justify-center rounded-full p-1 bg-[radial-gradient(circle_at_50%_40%,#FFFDF5_0%,#E2E8F0_64%,#94A3B8_100%)] ring-1 ring-amberGold/80 shadow-[0_0_14px_rgba(245,166,35,0.40)] shrink-0 overflow-hidden"><img src="public/assets/img/panther-logo.png?v=3" alt="BOTINES ALTA GAMA" class="w-full h-full object-contain select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.28)]"></span>';
 }

@@ -115,6 +115,7 @@ class HomeController extends Controller {
                 'intervalSec'         => $heroIntervalSec,
                 'showCategorySliders' => $showCategorySliders,
             ],
+            'plaqueCategorySettings' => $this->configModel->getPlaqueCategorySettings($categorias),
             'sizeGuide'   => [
                 'botines' => $tallesBotines,
                 'ropa'    => $tallesRopa,

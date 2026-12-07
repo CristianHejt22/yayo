@@ -254,6 +254,14 @@ class Database {
             } catch (Throwable $ignored) {
             }
 
+            try {
+                $hasPlacasCatCol = (bool)$pdo->query("SHOW COLUMNS FROM tienda_config LIKE 'placas_categoria_colores_json'")->fetchColumn();
+                if (!$hasPlacasCatCol) {
+                    $pdo->exec('ALTER TABLE tienda_config ADD COLUMN placas_categoria_colores_json TEXT DEFAULT NULL AFTER inicio_sliders_categoria');
+                }
+            } catch (Throwable $ignored) {
+            }
+
             $hasMedia = (bool)$pdo->query("SHOW TABLES LIKE 'media_assets'")->fetchColumn();
             if ($hasMedia) {
                 return;

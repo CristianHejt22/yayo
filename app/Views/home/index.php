@@ -1422,7 +1422,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=13"></script>
+    <script src="public/assets/js/social-plaque.js?v=14"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -2855,6 +2855,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 showSpecs: false,
                 showLocationBadge: true,
                 showCategoryBadge: (state.shareFormat === 'portrait' || state.shareFormat === 'post'),
+                plaqueCategorySettings: BOOT.plaqueCategorySettings || null,
+                tintPlaqueByCategory: BOOT.plaqueCategorySettings ? (BOOT.plaqueCategorySettings.tintFeedPlaques !== false) : true,
                 offerMode: Boolean(p && p.isOffer),
             }).catch(() => {
                 showToast('No se pudo generar la placa para este producto.');

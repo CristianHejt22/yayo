@@ -134,6 +134,175 @@ class ConfigModel {
         return $ok;
     }
 
+    public static function defaultCategoryPlaqueStyle(string $name, string $slug = '', string $tipo = 'botines'): array {
+        $hay = strtolower($name . ' ' . $slug . ' ' . $tipo);
+        if (strpos($hay, 'papi') !== false || strpos($hay, 'sintet') !== false || strpos($hay, 'ag/tf') !== false || strpos($hay, 'turf') !== false) {
+            return ['icon' => '🏟️', 'hex' => '#10B981', 'hexEnd' => '#059669', 'label' => strtoupper($name ?: 'PAPI FÚTBOL')];
+        }
+        if (strpos($hay, 'futsal') !== false || strpos($hay, 'salon') !== false || strpos($hay, 'salón') !== false || strpos($hay, 'indoor') !== false || preg_match('/\bic\b/', $hay)) {
+            return ['icon' => '👟', 'hex' => '#38BDF8', 'hexEnd' => '#2563EB', 'label' => strtoupper($name ?: 'FUTSAL INDOOR')];
+        }
+        if (strpos($hay, 'mixt') !== false || strpos($hay, 'blando') !== false || strpos($hay, 'aluminio') !== false || preg_match('/\bsg\b/', $hay)) {
+            return ['icon' => '🔩', 'hex' => '#F97316', 'hexEnd' => '#DC2626', 'label' => strtoupper($name ?: 'TAPÓN MIXTO SG')];
+        }
+        if (strpos($hay, 'mujer') !== false || strpos($hay, 'femen') !== false || strpos($hay, 'dama') !== false) {
+            return ['icon' => '✨', 'hex' => '#F472B6', 'hexEnd' => '#DB2777', 'label' => strtoupper($name ?: 'LÍNEA MUJER')];
+        }
+        if (strpos($hay, 'niñ') !== false || strpos($hay, 'nin') !== false || strpos($hay, 'kid') !== false || strpos($hay, 'junior') !== false) {
+            return ['icon' => '⚡', 'hex' => '#06B6D4', 'hexEnd' => '#0284C7', 'label' => strtoupper($name ?: 'LÍNEA KIDS / NIÑOS')];
+        }
+        if (strpos($hay, 'conjunt') !== false || strpos($hay, 'buzo') !== false) {
+            return ['icon' => '👕', 'hex' => '#6366F1', 'hexEnd' => '#4338CA', 'label' => strtoupper($name ?: 'CONJUNTOS & BUZOS')];
+        }
+        if (strpos($hay, 'short') !== false) {
+            return ['icon' => '🩳', 'hex' => '#EC4899', 'hexEnd' => '#BE185D', 'label' => strtoupper($name ?: 'SHORTS TÉCNICOS')];
+        }
+        if (strpos($hay, 'media') !== false) {
+            return ['icon' => '🧦', 'hex' => '#14B8A6', 'hexEnd' => '#0D9488', 'label' => strtoupper($name ?: 'MEDIAS PRO')];
+        }
+        if ($tipo === 'ropa' || strpos($hay, 'ropa') !== false || strpos($hay, 'camiset') !== false || strpos($hay, 'indument') !== false) {
+            return ['icon' => '👕', 'hex' => '#A855F7', 'hexEnd' => '#7C3AED', 'label' => strtoupper($name ?: 'ROPA DEPORTIVA')];
+        }
+        return ['icon' => '⚽', 'hex' => '#F5A623', 'hexEnd' => '#EA580C', 'label' => strtoupper($name ?: 'CÉSPED NATURAL FG')];
+    }
+
+    private static function normalizeHexColor($hex, string $fallback): string {
+        $raw = strtoupper(trim((string)$hex));
+        if (preg_match('/^#[0-9A-F]{6}$/', $raw)) {
+            return $raw;
+        }
+        return $fallback;
+    }
+
+    public function getPlaqueCategorySettings(array $categorias = []): array {
+        $cfg = $this->getConfig();
+        $rawJson = trim((string)($cfg['placas_categoria_colores_json'] ?? ''));
+        $decoded = $rawJson !== '' ? json_decode($rawJson, true) : null;
+        if (!is_array($decoded)) {
+            $decoded = [];
+        }
+
+        $tintFeedPlaques = array_key_exists('tintFeedPlaques', $decoded) ? !empty($decoded['tintFeedPlaques']) : true;
+        $savedItems = (isset($decoded['items']) && is_array($decoded['items'])) ? $decoded['items'] : [];
+
+        $baseKeys = [
+            'cesped' => ['key' => 'cesped', 'categoryId' => 0, 'name' => 'Césped Natural FG', 'slug' => 'cesped', 'tipo' => 'botines', 'icon' => '⚽', 'hex' => '#F5A623', 'hexEnd' => '#EA580C', 'label' => 'CÉSPED NATURAL FG'],
+            'papi'   => ['key' => 'papi',   'categoryId' => 0, 'name' => 'Papi Fútbol / Sintético', 'slug' => 'papi', 'tipo' => 'botines', 'icon' => '🏟️', 'hex' => '#10B981', 'hexEnd' => '#059669', 'label' => 'PAPI FÚTBOL · SINTÉTICO'],
+            'futsal' => ['key' => 'futsal', 'categoryId' => 0, 'name' => 'Futsal / Indoor', 'slug' => 'futsal', 'tipo' => 'botines', 'icon' => '👟', 'hex' => '#38BDF8', 'hexEnd' => '#2563EB', 'label' => 'FUTSAL INDOOR'],
+            'mixto'  => ['key' => 'mixto',  'categoryId' => 0, 'name' => 'Tapón Mixto SG', 'slug' => 'mixto', 'tipo' => 'botines', 'icon' => '🔩', 'hex' => '#F97316', 'hexEnd' => '#DC2626', 'label' => 'TAPÓN MIXTO SG'],
+            'mujer'  => ['key' => 'mujer',  'categoryId' => 0, 'name' => 'Línea Mujer', 'slug' => 'mujer', 'tipo' => 'botines', 'icon' => '✨', 'hex' => '#F472B6', 'hexEnd' => '#DB2777', 'label' => 'LÍNEA FEMENINA'],
+            'ropa'   => ['key' => 'ropa',   'categoryId' => 0, 'name' => 'Ropa Deportiva', 'slug' => 'ropa', 'tipo' => 'ropa', 'icon' => '👕', 'hex' => '#A855F7', 'hexEnd' => '#7C3AED', 'label' => 'INDUMENTARIA PRO'],
+            'ninos'  => ['key' => 'ninos',  'categoryId' => 0, 'name' => 'Kids / Niños', 'slug' => 'ninos', 'tipo' => 'botines', 'icon' => '⚡', 'hex' => '#06B6D4', 'hexEnd' => '#0284C7', 'label' => 'LÍNEA KIDS / NIÑOS'],
+        ];
+
+        $items = [];
+        if (!empty($categorias)) {
+            foreach ($categorias as $cat) {
+                $cid = (int)($cat['id'] ?? 0);
+                $cname = trim((string)($cat['nombre'] ?? 'Categoría'));
+                $cslug = trim((string)($cat['slug'] ?? '')) ?: slugify($cname);
+                $ctipo = ($cat['tipo'] ?? 'botines') === 'ropa' ? 'ropa' : 'botines';
+                $def = self::defaultCategoryPlaqueStyle($cname, $cslug, $ctipo);
+                $saved = $savedItems[$cslug] ?? ($savedItems['cat-' . $cid] ?? []);
+                if (!is_array($saved)) {
+                    $saved = [];
+                }
+                $hex = self::normalizeHexColor($saved['hex'] ?? '', $def['hex']);
+                $hexEnd = self::normalizeHexColor($saved['hexEnd'] ?? '', $def['hexEnd']);
+                $lbl = trim((string)($saved['label'] ?? ''));
+                $ico = trim((string)($saved['icon'] ?? ''));
+                $items[$cslug] = [
+                    'key'        => $cslug,
+                    'categoryId' => $cid,
+                    'name'       => $cname,
+                    'slug'       => $cslug,
+                    'tipo'       => $ctipo,
+                    'isDb'       => true,
+                    'icon'       => $ico !== '' ? $ico : $def['icon'],
+                    'hex'        => $hex,
+                    'hexEnd'     => $hexEnd,
+                    'label'      => $lbl !== '' ? $lbl : $def['label'],
+                ];
+            }
+        }
+
+        // Mantener claves base canónicas (y cualquier ajuste guardado para ellas) como respaldo/presets rápidos
+        $hasDbCats = !empty($categorias);
+        foreach ($baseKeys as $bk => $defItem) {
+            if (!isset($items[$bk])) {
+                $saved = $savedItems[$bk] ?? [];
+                if (!is_array($saved)) {
+                    $saved = [];
+                }
+                $items[$bk] = [
+                    'key'        => $bk,
+                    'categoryId' => 0,
+                    'name'       => $defItem['name'],
+                    'slug'       => $bk,
+                    'tipo'       => $defItem['tipo'],
+                    'isDb'       => !$hasDbCats,
+                    'icon'       => !empty($saved['icon']) ? trim((string)$saved['icon']) : $defItem['icon'],
+                    'hex'        => self::normalizeHexColor($saved['hex'] ?? '', $defItem['hex']),
+                    'hexEnd'     => self::normalizeHexColor($saved['hexEnd'] ?? '', $defItem['hexEnd']),
+                    'label'      => !empty($saved['label']) ? trim((string)$saved['label']) : $defItem['label'],
+                ];
+            }
+        }
+
+        return [
+            'feedOnly'        => true,
+            'tintFeedPlaques' => $tintFeedPlaques,
+            'items'           => $items,
+        ];
+    }
+
+    public function savePlaqueCategorySettings(array $payload, array $categorias = []): array {
+        $tintFeedPlaques = array_key_exists('tintFeedPlaques', $payload) ? !empty($payload['tintFeedPlaques']) : true;
+        $rawItems = (isset($payload['items']) && is_array($payload['items'])) ? $payload['items'] : [];
+
+        $cleanItems = [];
+        foreach ($rawItems as $rawKey => $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $cleanKey = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$rawKey);
+            if ($cleanKey === '') {
+                continue;
+            }
+            $hex = self::normalizeHexColor($entry['hex'] ?? '', '');
+            if ($hex === '') {
+                continue;
+            }
+            $hexEnd = self::normalizeHexColor($entry['hexEnd'] ?? '', $hex);
+            $label = mb_substr(trim((string)($entry['label'] ?? '')), 0, 60);
+            $icon = mb_substr(trim((string)($entry['icon'] ?? '')), 0, 12);
+            $cleanItems[$cleanKey] = [
+                'hex'    => $hex,
+                'hexEnd' => $hexEnd,
+                'label'  => $label,
+                'icon'   => $icon,
+            ];
+        }
+
+        $json = json_encode([
+            'feedOnly'        => true,
+            'tintFeedPlaques' => $tintFeedPlaques,
+            'items'           => $cleanItems,
+        ], JSON_UNESCAPED_UNICODE);
+
+        $sql = 'UPDATE tienda_config SET placas_categoria_colores_json = :json WHERE id = 1';
+        try {
+            $ok = $this->db->prepare($sql)->execute([':json' => $json]);
+        } catch (PDOException $e) {
+            Database::ensureSchemaUpgrades($this->db);
+            $ok = $this->db->prepare($sql)->execute([':json' => $json]);
+        }
+        if ($ok) {
+            self::$cachedConfig = null;
+        }
+        return $this->getPlaqueCategorySettings($categorias);
+    }
+
     public function getDashboardStats(): array {
         $sql = "SELECT
             (SELECT COUNT(*) FROM productos) AS productos_total,

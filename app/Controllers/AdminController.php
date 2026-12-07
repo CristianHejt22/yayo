@@ -1244,8 +1244,11 @@ class AdminController extends Controller {
 
     // ==================== PLACAS REDES SOCIALES ====================
     public function placas(): void {
+        Database::ensureSchemaUpgrades((new Database())->getConnection());
         $config = $this->configModel->getConfig();
         $products = $this->productoModel->getStorefrontCatalog(false, false);
+        $categorias = $this->taxonomyModel->getCategorias(false);
+        $plaqueCategorySettings = $this->configModel->getPlaqueCategorySettings($categorias);
         $colores = $this->taxonomyModel->getColores(false);
         $colorsMap = [];
         foreach ($colores as $c) {
@@ -1265,11 +1268,39 @@ class AdminController extends Controller {
         }
 
         $this->renderAdmin('admin/placas/index', 'placas', 'Placas para Redes Sociales', [
-            'config'     => $config,
-            'products'   => $products,
-            'colorsMap'  => $colorsMap,
-            'selectedId' => $selectedId,
+            'config'                 => $config,
+            'products'               => $products,
+            'categories'             => $categorias,
+            'plaqueCategorySettings' => $plaqueCategorySettings,
+            'colorsMap'              => $colorsMap,
+            'selectedId'             => $selectedId,
         ]);
+    }
+
+    public function placas_colores_save(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->jsonResponse(['ok' => false, 'error' => 'Método no permitido.'], 405);
+        }
+        $rawBody = file_get_contents('php://input');
+        $payload = $rawBody !== '' ? json_decode($rawBody, true) : null;
+        if (!is_array($payload) && isset($_POST['payload'])) {
+            $payload = json_decode((string)$_POST['payload'], true);
+        }
+        if (!is_array($payload)) {
+            $this->jsonResponse(['ok' => false, 'error' => 'Datos de colores inválidos.'], 400);
+        }
+
+        try {
+            $categorias = $this->taxonomyModel->getCategorias(false);
+            $saved = $this->configModel->savePlaqueCategorySettings($payload, $categorias);
+            $this->jsonResponse([
+                'ok'       => true,
+                'message'  => 'Colores diferenciadores de categorías guardados para Feed 4:5 y 1:1.',
+                'settings' => $saved,
+            ]);
+        } catch (PDOException $e) {
+            $this->jsonResponse(['ok' => false, 'error' => $this->formatDbError($e, 'Error guardando colores de placas')], 500);
+        }
     }
 
     // ==================== CONFIGURACIÓN TIENDA & PAGOS ====================

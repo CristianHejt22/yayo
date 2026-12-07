@@ -460,48 +460,105 @@
         return val.toUpperCase();
     }
 
-    function resolveCategoryMeta(product, categoryKey = 'auto', customLabel = '', customColorHex = '') {
-        const requestedKey = String(categoryKey || 'auto').trim().toLowerCase();
-        let preset = CATEGORY_PRESETS[requestedKey] || null;
+    function blendHex(baseHex, tintHex, ratio = 0.15) {
+        const a = hexToRgb(baseHex);
+        const b = hexToRgb(tintHex);
+        if (!a || !b) return normalizeHex(baseHex);
+        const t = Math.max(0, Math.min(1, Number(ratio) || 0));
+        const r = Math.round(a.r + (b.r - a.r) * t);
+        const g = Math.round(a.g + (b.g - a.g) * t);
+        const bl = Math.round(a.b + (b.b - a.b) * t);
+        return '#' + [r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
 
-        if (!preset || requestedKey === 'auto') {
-            const rawCat = String(product?.category || '').toLowerCase();
-            const rawType = String(product?.type || '').toLowerCase();
-            if (rawCat.includes('papi') || rawCat.includes('sint')) {
-                preset = CATEGORY_PRESETS.papi;
-            } else if (rawCat.includes('futsal') || rawCat.includes('indoor')) {
-                preset = CATEGORY_PRESETS.futsal;
-            } else if (rawCat.includes('mixto') || rawCat.includes('sg')) {
-                preset = CATEGORY_PRESETS.mixto;
-            } else if (rawCat.includes('mujer') || rawCat.includes('femen')) {
-                preset = CATEGORY_PRESETS.mujer;
-            } else if (rawCat.includes('niñ') || rawCat.includes('nin') || rawCat.includes('kid')) {
-                preset = CATEGORY_PRESETS.ninos;
-            } else if (rawType === 'ropa' || rawCat.includes('ropa') || rawCat.includes('indument')) {
-                preset = CATEGORY_PRESETS.ropa;
+    function slugifyCategoryKey(raw) {
+        return String(raw || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
+    function resolveCategoryMeta(product, categoryKey = 'auto', customLabel = '', customColorHex = '', customSecondaryHex = '', savedSettings = null) {
+        const requestedKey = String(categoryKey || 'auto').trim().toLowerCase();
+        const savedItems = (savedSettings && savedSettings.items && typeof savedSettings.items === 'object')
+            ? savedSettings.items
+            : null;
+        const savedList = savedItems ? Object.values(savedItems) : [];
+
+        let matched = null;
+        if (requestedKey && requestedKey !== 'auto') {
+            if (savedItems && savedItems[requestedKey]) {
+                matched = savedItems[requestedKey];
             } else {
-                const fallbackLabel = String(product?.category || 'CÉSPED NATURAL').trim().toUpperCase();
-                preset = {
-                    ...CATEGORY_PRESETS.cesped,
-                    label: fallbackLabel.includes('CÉSPED') || fallbackLabel.includes('CESPED')
-                        ? 'CÉSPED NATURAL FG'
-                        : fallbackLabel,
-                };
+                const reqSlug = slugifyCategoryKey(requestedKey);
+                matched = savedList.find((it) => slugifyCategoryKey(it.slug || it.key) === reqSlug || slugifyCategoryKey(it.name) === reqSlug)
+                    || CATEGORY_PRESETS[requestedKey]
+                    || null;
             }
         }
 
-        const hasCustomHex = Boolean(hexToRgb(customColorHex));
-        const cleanHex = hasCustomHex ? normalizeHex(customColorHex, preset.hex) : preset.hex;
-        const cleanEnd = hasCustomHex ? shadeHex(cleanHex, -28) : preset.hexEnd;
-        const finalLabel = String(customLabel || '').trim()
-            ? String(customLabel).trim().toUpperCase()
-            : preset.label;
+        if (!matched) {
+            const pCatId = Number(product?.categoryId || 0);
+            const pCatSlug = slugifyCategoryKey(product?.category || '');
+            if (pCatId > 0 && savedList.length) {
+                matched = savedList.find((it) => Number(it.categoryId || 0) === pCatId) || null;
+            }
+            if (!matched && pCatSlug && savedList.length) {
+                matched = savedList.find((it) => slugifyCategoryKey(it.slug || it.key) === pCatSlug || slugifyCategoryKey(it.name) === pCatSlug) || null;
+            }
+        }
+
+        if (!matched) {
+            const rawCat = String(product?.category || '').toLowerCase();
+            const rawType = String(product?.type || '').toLowerCase();
+            let baseKey = 'cesped';
+            if (rawCat.includes('papi') || rawCat.includes('sint')) {
+                baseKey = 'papi';
+            } else if (rawCat.includes('futsal') || rawCat.includes('indoor') || rawCat.includes('salón') || rawCat.includes('salon')) {
+                baseKey = 'futsal';
+            } else if (rawCat.includes('mixto') || rawCat.includes('blando') || /\bsg\b/.test(rawCat)) {
+                baseKey = 'mixto';
+            } else if (rawCat.includes('mujer') || rawCat.includes('femen')) {
+                baseKey = 'mujer';
+            } else if (rawCat.includes('niñ') || rawCat.includes('nin') || rawCat.includes('kid')) {
+                baseKey = 'ninos';
+            } else if (rawType === 'ropa' || rawCat.includes('ropa') || rawCat.includes('indument') || rawCat.includes('camiset') || rawCat.includes('conjunt') || rawCat.includes('short') || rawCat.includes('media')) {
+                baseKey = 'ropa';
+            }
+            const basePreset = CATEGORY_PRESETS[baseKey] || CATEGORY_PRESETS.cesped;
+            const savedBase = (savedItems && savedItems[baseKey]) ? savedItems[baseKey] : null;
+            const fallbackLabel = String(product?.category || '').trim().toUpperCase();
+            matched = {
+                ...basePreset,
+                ...(savedBase || {}),
+                label: (savedBase && savedBase.label)
+                    ? savedBase.label
+                    : (fallbackLabel && baseKey === 'cesped' && !fallbackLabel.includes('CÉSPED') && !fallbackLabel.includes('CESPED') ? fallbackLabel : basePreset.label),
+            };
+        }
+
+        const hasCustomPrimary = Boolean(hexToRgb(customColorHex));
+        const hasCustomSecondary = Boolean(hexToRgb(customSecondaryHex));
+        const cleanHex = hasCustomPrimary ? normalizeHex(customColorHex, matched.hex || '#F5A623') : normalizeHex(matched.hex, '#F5A623');
+        const cleanEnd = hasCustomSecondary
+            ? normalizeHex(customSecondaryHex, cleanHex)
+            : (hasCustomPrimary ? shadeHex(cleanHex, -28) : normalizeHex(matched.hexEnd || matched.hex, shadeHex(cleanHex, -28)));
+
+        const customLblTrim = String(customLabel || '').trim();
+        const baseLbl = String(matched.label || matched.name || 'CÉSPED NATURAL FG').trim().toUpperCase();
+        const finalLabel = customLblTrim ? customLblTrim.toUpperCase() : baseLbl;
+        const shortLbl = customLblTrim
+            ? finalLabel
+            : String(matched.short || matched.name || finalLabel).trim().toUpperCase();
 
         return {
-            key: preset.key,
+            key: matched.key || matched.slug || 'cesped',
+            categoryId: Number(matched.categoryId || 0),
             label: finalLabel,
-            short: String(customLabel || '').trim() ? finalLabel : preset.short,
-            icon: preset.icon || '⚽',
+            short: shortLbl,
+            icon: matched.icon || '⚽',
             hex: cleanHex,
             hexEnd: cleanEnd,
             textColor: contrastTextForHex(cleanHex),
@@ -1249,6 +1306,7 @@
 
     async function renderPlaque(canvas, params) {
         if (!canvas) return null;
+        const renderSeq = (canvas.__pantherRenderSeq = (canvas.__pantherRenderSeq || 0) + 1);
         const {
             product = {},
             cfg = {},
@@ -1273,6 +1331,10 @@
             categoryKey = 'auto',
             categoryLabel = '',
             categoryColorHex = '',
+            categorySecondaryHex = '',
+            tintPlaqueByCategory = undefined,
+            manualGradientOverride = false,
+            plaqueCategorySettings = null,
             offerMode = undefined,
             offerDeadline = '',
             offerColorHex = '',
@@ -1283,18 +1345,51 @@
         } = params || {};
 
         const preset = PRESETS[formatKey] || PRESETS.story;
-        const theme = resolveThemeAccent(THEMES[themeKey] || THEMES.neon, customAccentHex, customSecondaryHex);
+        const baseTheme = THEMES[themeKey] || THEMES.neon;
         const pricing = resolveEffectivePricing(product, cfg, {
             overrideListPrice,
             overrideTransferPct,
             overrideCuotas,
         });
 
+        // Diferenciador de categorías por color de placa: ESTRICTAMENTE para Feed 4:5 (portrait) y 1:1 (post)
         const isFeedFormat = preset.key === 'portrait' || preset.key === 'post';
-        const activeShowCategory = (typeof showCategoryBadge === 'boolean')
-            ? showCategoryBadge
-            : isFeedFormat;
-        const catMeta = resolveCategoryMeta(product, categoryKey, categoryLabel, categoryColorHex);
+        const activeShowCategory = isFeedFormat && (showCategoryBadge !== false);
+        const catMeta = resolveCategoryMeta(
+            product,
+            categoryKey,
+            categoryLabel,
+            categoryColorHex,
+            categorySecondaryHex,
+            plaqueCategorySettings
+        );
+        const defaultTintFromSaved = (plaqueCategorySettings && typeof plaqueCategorySettings.tintFeedPlaques === 'boolean')
+            ? plaqueCategorySettings.tintFeedPlaques
+            : true;
+        const shouldTintFeedPlaque = activeShowCategory
+            && !manualGradientOverride
+            && (typeof tintPlaqueByCategory === 'boolean' ? tintPlaqueByCategory : defaultTintFromSaved);
+
+        let theme;
+        if (shouldTintFeedPlaque) {
+            theme = resolveThemeAccent(baseTheme, catMeta.hex, catMeta.hexEnd);
+            if (!baseTheme.isLight) {
+                theme.bgStops = [
+                    blendHex('#07090F', catMeta.hex, 0.14),
+                    blendHex('#0E121B', catMeta.hexEnd, 0.18),
+                    blendHex('#06080D', catMeta.hex, 0.11),
+                ];
+            } else {
+                theme.bgStops = [
+                    '#F8FAFC',
+                    blendHex('#F1F5F9', catMeta.hex, 0.08),
+                    blendHex('#CBD5E1', catMeta.hexEnd, 0.12),
+                ];
+            }
+            theme.categoryColor = catMeta.hex;
+        } else {
+            theme = resolveThemeAccent(baseTheme, customAccentHex, customSecondaryHex);
+        }
 
         const cleanDeadline = formatOfferDeadline(offerDeadline);
         const isOfferActive = offerMode === true
@@ -1322,6 +1417,9 @@
             loadCanvasImage(logoUrl),
             loadCanvasImage(chosenImg),
         ]);
+        if (canvas.__pantherRenderSeq !== renderSeq) {
+            return canvas;
+        }
 
         const focalCenter = preset.key === 'landscape'
             ? { x: W * 0.27, y: H * 0.50 }
@@ -1783,6 +1881,7 @@
         THEMES,
         CATEGORY_PRESETS,
         OFFER_COLOR_PRESETS,
+        slugifyCategoryKey,
         resolveCategoryMeta,
         resolveEffectivePricing,
         renderPlaque,

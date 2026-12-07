@@ -863,22 +863,30 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     </div>
 
                     <div class="flex gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5" id="store-plaque-themes">
-                        <button type="button" data-theme="neon" onclick="selectStorePlaqueTheme('neon')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">💎 Turquesa &amp; Fucsia</button>
-                        <button type="button" data-theme="obsidian" onclick="selectStorePlaqueTheme('obsidian')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🖤 Obsidian Oro</button>
-                        <button type="button" data-theme="bahia" onclick="selectStorePlaqueTheme('bahia')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">⚡ Bahía Azul</button>
-                        <button type="button" data-theme="emerald" onclick="selectStorePlaqueTheme('emerald')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🌿 Esmeralda Pro</button>
-                        <button type="button" data-theme="flash" onclick="selectStorePlaqueTheme('flash')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🔥 Flash</button>
+                        <button type="button" data-theme="neon" onclick="selectStorePlaqueTheme('neon')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">💎 Turquesa → Fucsia</button>
+                        <button type="button" data-theme="obsidian" onclick="selectStorePlaqueTheme('obsidian')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🖤 Obsidian → Oro</button>
+                        <button type="button" data-theme="bahia" onclick="selectStorePlaqueTheme('bahia')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">⚡ Bahía → Cian</button>
+                        <button type="button" data-theme="emerald" onclick="selectStorePlaqueTheme('emerald')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🌿 Esmeralda → Cian</button>
+                        <button type="button" data-theme="flash" onclick="selectStorePlaqueTheme('flash')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🔥 Carmesí → Naranja</button>
+                        <button type="button" data-theme="violet" onclick="selectStorePlaqueTheme('violet')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🟣 Violeta → Neón</button>
                         <button type="button" data-theme="clean" onclick="selectStorePlaqueTheme('clean')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🤍 Blanco Pro</button>
                     </div>
 
                     <div id="store-plaque-colors" class="hidden flex flex-wrap gap-1.5"></div>
                     <div id="store-plaque-gallery" class="hidden flex gap-1.5 overflow-x-auto pb-1"></div>
 
-                    <div class="flex items-center justify-between gap-2 text-[11px] bg-pureBlack border border-pantherBorder rounded-xl px-3 py-1.5">
-                        <span id="store-plaque-dims" class="text-amberBright font-semibold">1080 × 1920 px</span>
-                        <div class="flex gap-1">
-                            <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Encajar</button>
-                            <button type="button" id="store-fit-cover" onclick="setStorePlaqueFit('cover')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Cubrir</button>
+                    <div class="bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2 space-y-2 text-[11px]">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="store-plaque-dims" class="text-amberBright font-semibold">1080 × 1920 px</span>
+                            <div class="flex gap-1">
+                                <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Encajar original</button>
+                                <button type="button" id="store-fit-cover" onclick="setStorePlaqueFit('cover')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Cubrir recuadro</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-zinc-400 shrink-0">Zoom manual</span>
+                            <input type="range" id="store-plaque-zoom" min="65" max="200" value="100" oninput="setStorePlaqueZoom(this.value)" class="w-full accent-[#F5A623]">
+                            <span id="store-plaque-zoom-val" class="text-[10px] font-bold text-amberBright w-9 text-right">100%</span>
                         </div>
                     </div>
 
@@ -1414,7 +1422,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=11"></script>
+    <script src="public/assets/js/social-plaque.js?v=12"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -2814,9 +2822,16 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         }
         function setStorePlaqueFit(fit, doRender = true) {
             state.shareFit = fit;
-            document.getElementById('store-fit-contain').className = `px-2 py-0.5 rounded-lg font-bold ${fit === 'contain' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
-            document.getElementById('store-fit-cover').className = `px-2 py-0.5 rounded-lg font-bold ${fit === 'cover' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+            document.getElementById('store-fit-contain').className = `px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold ${fit === 'contain' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+            document.getElementById('store-fit-cover').className = `px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold ${fit === 'cover' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
             if (doRender) renderStorePlaque();
+        }
+        function setStorePlaqueZoom(val) {
+            const z = Math.max(65, Math.min(200, Number(val) || 100));
+            state.shareZoom = z;
+            const lbl = document.getElementById('store-plaque-zoom-val');
+            if (lbl) lbl.textContent = `${z}%`;
+            renderStorePlaque();
         }
         function renderStorePlaque() {
             if (!window.PantherPlaqueEngine) {
@@ -2824,6 +2839,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 return Promise.resolve();
             }
             const { p } = getSharePayload();
+            const zoomPct = Number(state.shareZoom || document.getElementById('store-plaque-zoom')?.value || 100);
             state.shareRenderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('store-plaque-canvas'), {
                 product: p,
                 cfg: CFG,
@@ -2833,10 +2849,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 selectedColor: state.shareSelectedColor || '',
                 imageUrl: state.shareImageUrl || '',
                 fitMode: state.shareFit || 'contain',
-                bgMode: 'auto',
-                zoom: 1,
+                zoom: zoomPct / 100,
                 showLogo: true,
-                watermarkLogo: false,
                 showPrice: true,
                 showSpecs: false,
                 showLocationBadge: true,

@@ -1,5 +1,5 @@
 // public/assets/js/social-plaque.js
-// Motor de Placas Pro para Redes Sociales — BOTINES ALTA GAMA (Estadio Neón, Recorte IA Local, Formatos & Compartir)
+// Motor de Placas Pro para Redes Sociales — BOTINES ALTA GAMA (Degradés, Encaje Original en Recuadro & Zoom Manual)
 
 (function (global) {
     'use strict';
@@ -42,75 +42,75 @@
     const THEMES = {
         neon: {
             key: 'neon',
-            label: 'Turquesa & Fucsia',
+            label: 'Turquesa → Fucsia',
             isLight: false,
-            useBurstRays: true,
-            bgStops: ['#08090C', '#12151C', '#07080B'],
+            useGradientWash: true,
+            bgStops: ['#07090F', '#111622', '#0A0710'],
             rayLeftHex: '#00F0D4',
             rayRightHex: '#FF2E8B',
             beamColor: 'rgba(255, 255, 255, 0.025)',
             titleColor: '#FFFFFF',
             subTextColor: '#E4E4E7',
-            mutedColor: '#9CA3AF',
-            categoryColor: '#D4A34A',
-            accentColor: '#F5A623',
+            mutedColor: '#B4B9C4',
+            categoryColor: '#F5A623',
+            accentColor: '#00F0D4',
             accentBright: '#FBBF24',
-            badgeBg: 'rgba(255, 255, 255, 0.08)',
-            badgeBorder: 'rgba(255, 255, 255, 0.16)',
+            badgeBg: 'rgba(255, 255, 255, 0.09)',
+            badgeBorder: 'rgba(255, 255, 255, 0.18)',
             badgeText: '#F4F4F5',
             transferPillBg: '#2BB673',
             transferPillBorder: '#34D399',
             transferPillText: '#04120B',
-            priceGlassTop: 'rgba(255, 255, 255, 0.09)',
-            priceGlassMid: 'rgba(28, 32, 40, 0.68)',
-            priceGlassBot: 'rgba(10, 12, 17, 0.88)',
+            priceGlassTop: 'rgba(255, 255, 255, 0.10)',
+            priceGlassMid: 'rgba(24, 28, 38, 0.72)',
+            priceGlassBot: 'rgba(9, 11, 17, 0.90)',
             priceBorder: 'rgba(255, 255, 255, 0.24)',
             priceAccent: '#34D399',
             priceTextColor: '#FFFFFF',
-            priceCuotaColor: '#EAB308',
+            priceCuotaColor: '#FBBF24',
             listPriceColor: '#9CA3AF',
-            ctaBg: '#E11D48',
-            ctaBgEnd: '#B91C2E',
-            ctaBorder: '#FB7185',
-            ctaGlow: 'rgba(225, 29, 72, 0.45)',
+            ctaBg: '#00D9C0',
+            ctaBgEnd: '#FF2E8B',
+            ctaBorder: 'rgba(255, 255, 255, 0.35)',
+            ctaGlow: 'rgba(255, 46, 139, 0.42)',
             ctaText: '#FFFFFF',
             flashRibbon: '⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES',
-            ribbonBg: '#C81E3A',
+            ribbonBg: '#DC2626',
             ribbonBorder: '#FB7185',
             ribbonText: '#FFFFFF',
         },
         obsidian: {
             key: 'obsidian',
-            label: 'Obsidian Oro',
+            label: 'Obsidian → Oro',
             isLight: false,
-            useBurstRays: true,
-            bgStops: ['#060608', '#111218', '#050507'],
-            rayLeftHex: '#F5A623',
+            useGradientWash: true,
+            bgStops: ['#070709', '#16120B', '#060608'],
+            rayLeftHex: '#FBBF24',
             rayRightHex: '#EA580C',
-            beamColor: 'rgba(245, 166, 35, 0.032)',
+            beamColor: 'rgba(245, 166, 35, 0.03)',
             titleColor: '#FFFFFF',
             subTextColor: '#E4E4E7',
-            mutedColor: '#A1A1AA',
+            mutedColor: '#B4B9C4',
             categoryColor: '#F5A623',
             accentColor: '#F5A623',
             accentBright: '#FBBF24',
             badgeBg: 'rgba(255, 255, 255, 0.08)',
-            badgeBorder: 'rgba(245, 166, 35, 0.28)',
+            badgeBorder: 'rgba(245, 166, 35, 0.32)',
             badgeText: '#F4F4F5',
             transferPillBg: '#10B981',
             transferPillBorder: '#34D399',
             transferPillText: '#05150D',
-            priceGlassTop: 'rgba(255, 255, 255, 0.09)',
-            priceGlassMid: 'rgba(24, 24, 30, 0.72)',
-            priceGlassBot: 'rgba(9, 10, 14, 0.88)',
-            priceBorder: 'rgba(245, 166, 35, 0.34)',
+            priceGlassTop: 'rgba(255, 255, 255, 0.10)',
+            priceGlassMid: 'rgba(26, 24, 28, 0.75)',
+            priceGlassBot: 'rgba(9, 10, 14, 0.90)',
+            priceBorder: 'rgba(245, 166, 35, 0.38)',
             priceAccent: '#34D399',
             priceTextColor: '#FFFFFF',
             priceCuotaColor: '#FFB800',
             listPriceColor: '#A1A1AA',
-            ctaBg: '#F5A623',
-            ctaBgEnd: '#D97706',
-            ctaBorder: '#FDE047',
+            ctaBg: '#FFB800',
+            ctaBgEnd: '#EA580C',
+            ctaBorder: 'rgba(253, 224, 71, 0.65)',
             ctaGlow: 'rgba(245, 166, 35, 0.42)',
             ctaText: '#050505',
             flashRibbon: null,
@@ -120,38 +120,38 @@
         },
         bahia: {
             key: 'bahia',
-            label: 'Bahía Eléctrico',
+            label: 'Bahía → Cian',
             isLight: false,
-            useBurstRays: true,
-            bgStops: ['#040711', '#0B152A', '#04060D'],
-            rayLeftHex: '#00D2FF',
-            rayRightHex: '#3B82F6',
+            useGradientWash: true,
+            bgStops: ['#040713', '#0B1A34', '#050A18'],
+            rayLeftHex: '#00E5FF',
+            rayRightHex: '#2563EB',
             beamColor: 'rgba(56, 189, 248, 0.035)',
             titleColor: '#FFFFFF',
             subTextColor: '#E2E8F0',
             mutedColor: '#94A3B8',
             categoryColor: '#38BDF8',
-            accentColor: '#38BDF8',
+            accentColor: '#00E5FF',
             accentBright: '#FBBF24',
             badgeBg: 'rgba(56, 189, 248, 0.12)',
-            badgeBorder: 'rgba(56, 189, 248, 0.32)',
+            badgeBorder: 'rgba(56, 189, 248, 0.34)',
             badgeText: '#F8FAFC',
             transferPillBg: '#2BB673',
             transferPillBorder: '#34D399',
             transferPillText: '#04120B',
-            priceGlassTop: 'rgba(255, 255, 255, 0.09)',
-            priceGlassMid: 'rgba(15, 26, 48, 0.72)',
-            priceGlassBot: 'rgba(7, 11, 22, 0.88)',
-            priceBorder: 'rgba(56, 189, 248, 0.34)',
+            priceGlassTop: 'rgba(255, 255, 255, 0.10)',
+            priceGlassMid: 'rgba(14, 25, 48, 0.74)',
+            priceGlassBot: 'rgba(6, 11, 22, 0.90)',
+            priceBorder: 'rgba(56, 189, 248, 0.38)',
             priceAccent: '#34D399',
             priceTextColor: '#FFFFFF',
             priceCuotaColor: '#FBBF24',
             listPriceColor: '#94A3B8',
-            ctaBg: '#FFB800',
-            ctaBgEnd: '#EAB308',
-            ctaBorder: '#FEF08A',
-            ctaGlow: 'rgba(255, 184, 0, 0.40)',
-            ctaText: '#050505',
+            ctaBg: '#00D2FF',
+            ctaBgEnd: '#2563EB',
+            ctaBorder: 'rgba(125, 211, 252, 0.55)',
+            ctaGlow: 'rgba(37, 99, 235, 0.44)',
+            ctaText: '#FFFFFF',
             flashRibbon: null,
             ribbonBg: '#0284C7',
             ribbonBorder: '#38BDF8',
@@ -159,10 +159,10 @@
         },
         emerald: {
             key: 'emerald',
-            label: 'Esmeralda Pro',
+            label: 'Esmeralda → Cian',
             isLight: false,
-            useBurstRays: true,
-            bgStops: ['#050C0A', '#0B1D17', '#040807'],
+            useGradientWash: true,
+            bgStops: ['#040D0A', '#0A221B', '#04090B'],
             rayLeftHex: '#10B981',
             rayRightHex: '#06B6D4',
             beamColor: 'rgba(16, 185, 129, 0.032)',
@@ -173,22 +173,22 @@
             accentColor: '#10B981',
             accentBright: '#FBBF24',
             badgeBg: 'rgba(16, 185, 129, 0.12)',
-            badgeBorder: 'rgba(52, 211, 153, 0.30)',
+            badgeBorder: 'rgba(52, 211, 153, 0.32)',
             badgeText: '#ECFDF5',
             transferPillBg: '#10B981',
             transferPillBorder: '#6EE7B7',
             transferPillText: '#04150E',
-            priceGlassTop: 'rgba(255, 255, 255, 0.09)',
-            priceGlassMid: 'rgba(10, 29, 23, 0.72)',
-            priceGlassBot: 'rgba(5, 12, 10, 0.88)',
-            priceBorder: 'rgba(52, 211, 153, 0.34)',
+            priceGlassTop: 'rgba(255, 255, 255, 0.10)',
+            priceGlassMid: 'rgba(10, 29, 24, 0.74)',
+            priceGlassBot: 'rgba(5, 12, 10, 0.90)',
+            priceBorder: 'rgba(52, 211, 153, 0.36)',
             priceAccent: '#34D399',
             priceTextColor: '#FFFFFF',
             priceCuotaColor: '#FBBF24',
             listPriceColor: '#94A3B8',
             ctaBg: '#10B981',
-            ctaBgEnd: '#059669',
-            ctaBorder: '#6EE7B7',
+            ctaBgEnd: '#06B6D4',
+            ctaBorder: 'rgba(110, 231, 183, 0.55)',
             ctaGlow: 'rgba(16, 185, 129, 0.42)',
             ctaText: '#04120B',
             flashRibbon: null,
@@ -198,36 +198,36 @@
         },
         flash: {
             key: 'flash',
-            label: 'Oferta Flash',
+            label: 'Carmesí → Naranja',
             isLight: false,
-            useBurstRays: true,
-            bgStops: ['#0B0406', '#1A0A0E', '#070406'],
+            useGradientWash: true,
+            bgStops: ['#0D0406', '#210A10', '#0D0604'],
             rayLeftHex: '#EF4444',
             rayRightHex: '#F59E0B',
             beamColor: 'rgba(239, 68, 68, 0.038)',
             titleColor: '#FFFFFF',
             subTextColor: '#F4F4F5',
-            mutedColor: '#A1A1AA',
+            mutedColor: '#B4B9C4',
             categoryColor: '#FBBF24',
             accentColor: '#FB923C',
             accentBright: '#FACC15',
             badgeBg: 'rgba(255, 255, 255, 0.09)',
-            badgeBorder: 'rgba(248, 113, 113, 0.32)',
+            badgeBorder: 'rgba(248, 113, 113, 0.36)',
             badgeText: '#FFFFFF',
             transferPillBg: '#2BB673',
             transferPillBorder: '#34D399',
             transferPillText: '#04120B',
-            priceGlassTop: 'rgba(255, 255, 255, 0.09)',
-            priceGlassMid: 'rgba(32, 14, 18, 0.72)',
-            priceGlassBot: 'rgba(12, 7, 9, 0.88)',
-            priceBorder: 'rgba(248, 113, 113, 0.35)',
+            priceGlassTop: 'rgba(255, 255, 255, 0.10)',
+            priceGlassMid: 'rgba(32, 14, 18, 0.74)',
+            priceGlassBot: 'rgba(12, 7, 9, 0.90)',
+            priceBorder: 'rgba(248, 113, 113, 0.38)',
             priceAccent: '#34D399',
             priceTextColor: '#FFFFFF',
             priceCuotaColor: '#FBBF24',
             listPriceColor: '#A1A1AA',
-            ctaBg: '#EF4444',
-            ctaBgEnd: '#DC2626',
-            ctaBorder: '#FCA5A5',
+            ctaBg: '#E11D48',
+            ctaBgEnd: '#F97316',
+            ctaBorder: 'rgba(253, 164, 175, 0.55)',
             ctaGlow: 'rgba(239, 68, 68, 0.48)',
             ctaText: '#FFFFFF',
             flashRibbon: '⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES',
@@ -235,12 +235,51 @@
             ribbonBorder: '#FCA5A5',
             ribbonText: '#FFFFFF',
         },
+        violet: {
+            key: 'violet',
+            label: 'Violeta → Neón',
+            isLight: false,
+            useGradientWash: true,
+            bgStops: ['#080612', '#170E2E', '#0D0614'],
+            rayLeftHex: '#8B5CF6',
+            rayRightHex: '#EC4899',
+            beamColor: 'rgba(167, 139, 250, 0.032)',
+            titleColor: '#FFFFFF',
+            subTextColor: '#F4F4F5',
+            mutedColor: '#B4B9C4',
+            categoryColor: '#C084FC',
+            accentColor: '#A855F7',
+            accentBright: '#FBBF24',
+            badgeBg: 'rgba(168, 85, 247, 0.15)',
+            badgeBorder: 'rgba(192, 132, 252, 0.35)',
+            badgeText: '#FAF5FF',
+            transferPillBg: '#2BB673',
+            transferPillBorder: '#34D399',
+            transferPillText: '#04120B',
+            priceGlassTop: 'rgba(255, 255, 255, 0.10)',
+            priceGlassMid: 'rgba(26, 18, 46, 0.74)',
+            priceGlassBot: 'rgba(10, 7, 18, 0.90)',
+            priceBorder: 'rgba(192, 132, 252, 0.36)',
+            priceAccent: '#34D399',
+            priceTextColor: '#FFFFFF',
+            priceCuotaColor: '#FBBF24',
+            listPriceColor: '#A1A1AA',
+            ctaBg: '#8B5CF6',
+            ctaBgEnd: '#EC4899',
+            ctaBorder: 'rgba(244, 114, 182, 0.55)',
+            ctaGlow: 'rgba(236, 72, 153, 0.44)',
+            ctaText: '#FFFFFF',
+            flashRibbon: null,
+            ribbonBg: '#DB2777',
+            ribbonBorder: '#F9A8D4',
+            ribbonText: '#FFFFFF',
+        },
         clean: {
             key: 'clean',
-            label: 'Editorial Blanco',
+            label: 'Blanco Pro',
             isLight: true,
-            useBurstRays: false,
-            bgStops: ['#F8FAFC', '#EEF2F6', '#E2E8F0'],
+            useGradientWash: false,
+            bgStops: ['#F8FAFC', '#EEF2F6', '#CBD5E1'],
             rayLeftHex: '#F5A623',
             rayRightHex: '#0EA5E9',
             beamColor: 'rgba(15, 23, 42, 0.025)',
@@ -256,16 +295,16 @@
             transferPillBg: '#10B981',
             transferPillBorder: '#059669',
             transferPillText: '#04120B',
-            priceGlassTop: 'rgba(15, 23, 42, 0.94)',
-            priceGlassMid: 'rgba(15, 23, 42, 0.96)',
-            priceGlassBot: 'rgba(9, 9, 11, 0.98)',
+            priceGlassTop: 'rgba(15, 23, 42, 0.95)',
+            priceGlassMid: 'rgba(15, 23, 42, 0.97)',
+            priceGlassBot: 'rgba(9, 9, 11, 0.99)',
             priceBorder: 'rgba(245, 166, 35, 0.55)',
             priceAccent: '#34D399',
             priceTextColor: '#FFFFFF',
             priceCuotaColor: '#FBBF24',
             listPriceColor: '#94A3B8',
             ctaBg: '#09090B',
-            ctaBgEnd: '#1E293B',
+            ctaBgEnd: '#334155',
             ctaBorder: '#F5A623',
             ctaGlow: 'rgba(15, 23, 42, 0.22)',
             ctaText: '#FFB800',
@@ -277,7 +316,6 @@
     };
 
     const imageCache = new Map();
-    const cutoutCache = new Map();
 
     function formatARS(val) {
         return '$' + Math.round(Number(val) || 0).toLocaleString('es-AR');
@@ -376,283 +414,38 @@
         }
     }
 
-    function cropCanvasByAlpha(srcCanvas, alphaMin = 14) {
+    function getStudioLightBgColor(img) {
+        if (!img) return '';
         try {
-            const w = srcCanvas.width;
-            const h = srcCanvas.height;
-            const ctx = srcCanvas.getContext('2d');
-            const data = ctx.getImageData(0, 0, w, h).data;
-            let minX = w, minY = h, maxX = -1, maxY = -1;
-            let opaqueCount = 0;
-
-            for (let y = 0; y < h; y++) {
-                const rowOff = y * w * 4;
-                for (let x = 0; x < w; x++) {
-                    const a = data[rowOff + x * 4 + 3];
-                    if (a > alphaMin) {
-                        opaqueCount++;
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
+            const c = document.createElement('canvas');
+            c.width = 32;
+            c.height = 32;
+            const tctx = c.getContext('2d');
+            tctx.drawImage(img, 0, 0, 32, 32);
+            const pts = [
+                [0, 0], [31, 0], [0, 31], [31, 31],
+                [15, 0], [16, 0], [0, 15], [31, 15],
+            ];
+            let count = 0;
+            let sr = 0, sg = 0, sb = 0;
+            for (const [px, py] of pts) {
+                const d = tctx.getImageData(px, py, 1, 1).data;
+                if (d[3] >= 225 && d[0] >= 232 && d[1] >= 232 && d[2] >= 232) {
+                    sr += d[0];
+                    sg += d[1];
+                    sb += d[2];
+                    count++;
                 }
             }
-
-            if (maxX <= minX || maxY <= minY || opaqueCount < 120) {
-                return { canvas: srcCanvas, opaqueFraction: 1 };
-            }
-
-            const pad = 6;
-            const sx = Math.max(0, minX - pad);
-            const sy = Math.max(0, minY - pad);
-            const sw = Math.min(w - sx, (maxX - minX + 1) + pad * 2);
-            const sh = Math.min(h - sy, (maxY - minY + 1) + pad * 2);
-
-            const out = document.createElement('canvas');
-            out.width = sw;
-            out.height = sh;
-            out.getContext('2d').drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-            return { canvas: out, opaqueFraction: opaqueCount / (w * h) };
+            if (count < 6) return '';
+            const r = Math.round(sr / count);
+            const g = Math.round(sg / count);
+            const b = Math.round(sb / count);
+            if (r >= 250 && g >= 250 && b >= 250) return '#FFFFFF';
+            return `rgb(${r}, ${g}, ${b})`;
         } catch (e) {
-            return { canvas: srcCanvas, opaqueFraction: 1 };
+            return '';
         }
-    }
-
-    function applySoftVignetteCanvas(img, maxDim = 920) {
-        const iw = img.naturalWidth || img.width || 600;
-        const ih = img.naturalHeight || img.height || 600;
-        const scale = Math.min(1, maxDim / Math.max(iw, ih));
-        const w = Math.max(40, Math.round(iw * scale));
-        const h = Math.max(40, Math.round(ih * scale));
-
-        const c = document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'destination-in';
-        ctx.translate(w / 2, h / 2);
-        const rx = w * 0.49;
-        const ry = h * 0.47;
-        ctx.scale(1, ry / rx);
-        const grad = ctx.createRadialGradient(0, 0, rx * 0.46, 0, 0, rx * 0.99);
-        grad.addColorStop(0, 'rgba(0,0,0,1)');
-        grad.addColorStop(0.68, 'rgba(0,0,0,0.95)');
-        grad.addColorStop(0.88, 'rgba(0,0,0,0.38)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, rx, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        return c;
-    }
-
-    function prepareProductCutout(img, bgMode = 'auto', cacheKeyBase = '') {
-        if (!img) return null;
-        const mode = bgMode || 'auto';
-        const key = `${cacheKeyBase || img.src || 'img'}::${mode}`;
-        if (cutoutCache.has(key)) {
-            return cutoutCache.get(key);
-        }
-
-        const saveCache = (entry) => {
-            if (cacheKeyBase || img.src) {
-                if (cutoutCache.size > 24) {
-                    const firstKey = cutoutCache.keys().next().value;
-                    cutoutCache.delete(firstKey);
-                }
-                cutoutCache.set(key, entry);
-            }
-            return entry;
-        };
-
-        if (mode === 'none') {
-            return saveCache({ drawable: img, isCutout: false, isMasked: false });
-        }
-
-        if (mode === 'vignette') {
-            const masked = applySoftVignetteCanvas(img, 920);
-            return saveCache({ drawable: masked, isCutout: false, isMasked: true });
-        }
-
-        const iw = img.naturalWidth || img.width || 600;
-        const ih = img.naturalHeight || img.height || 600;
-        const maxDim = 920;
-        const scale = Math.min(1, maxDim / Math.max(iw, ih));
-        const w = Math.max(40, Math.round(iw * scale));
-        const h = Math.max(40, Math.round(ih * scale));
-
-        const work = document.createElement('canvas');
-        work.width = w;
-        work.height = h;
-        const wctx = work.getContext('2d');
-        wctx.drawImage(img, 0, 0, w, h);
-
-        let imgData;
-        try {
-            imgData = wctx.getImageData(0, 0, w, h);
-        } catch (secErr) {
-            return saveCache({ drawable: img, isCutout: false, isMasked: false, tainted: true });
-        }
-
-        const data = imgData.data;
-        const borderSamples = [];
-        let borderTransCount = 0;
-
-        for (let i = 0; i < 24; i++) {
-            const x = Math.min(w - 1, Math.floor((i / 23) * (w - 1)));
-            for (const y of [0, h - 1]) {
-                const idx = (y * w + x) * 4;
-                if (data[idx + 3] < 200) borderTransCount++;
-                borderSamples.push([data[idx], data[idx + 1], data[idx + 2], data[idx + 3]]);
-            }
-        }
-        for (let i = 1; i < 23; i++) {
-            const y = Math.min(h - 1, Math.floor((i / 23) * (h - 1)));
-            for (const x of [0, w - 1]) {
-                const idx = (y * w + x) * 4;
-                if (data[idx + 3] < 200) borderTransCount++;
-                borderSamples.push([data[idx], data[idx + 1], data[idx + 2], data[idx + 3]]);
-            }
-        }
-
-        // Imagen que ya trae fondo transparente PNG -> recortar márgenes vacíos para máximo protagonismo
-        if (borderTransCount >= Math.floor(borderSamples.length * 0.16)) {
-            const cropped = cropCanvasByAlpha(work, 14);
-            return saveCache({ drawable: cropped.canvas, isCutout: true, isMasked: false });
-        }
-
-        const rs = borderSamples.map((s) => s[0]).sort((a, b) => a - b);
-        const gs = borderSamples.map((s) => s[1]).sort((a, b) => a - b);
-        const bs = borderSamples.map((s) => s[2]).sort((a, b) => a - b);
-        const mid = Math.floor(borderSamples.length / 2);
-        const bgR = rs[mid];
-        const bgG = gs[mid];
-        const bgB = bs[mid];
-
-        let uniformCount = 0;
-        for (const [r, g, b] of borderSamples) {
-            const d = Math.hypot(r - bgR, g - bgG, b - bgB);
-            if (d <= 44) uniformCount++;
-        }
-        const uniformRatio = uniformCount / Math.max(1, borderSamples.length);
-        const bgLuma = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
-
-        // Si en modo 'auto' la foto es de ambiente/mano/pasto (bordes no uniformes), aplicar viñeta suave
-        if (mode === 'auto' && (uniformRatio < 0.62 || bgLuma < 175)) {
-            const masked = applySoftVignetteCanvas(img, 920);
-            return saveCache({ drawable: masked, isCutout: false, isMasked: true });
-        }
-
-        // Flood fill BFS desde todos los bordes para eliminar fondo sólido/estudio sin afectar detalles interiores
-        const total = w * h;
-        const visited = new Uint8Array(total);
-        const distMap = new Float32Array(total);
-        const queue = new Int32Array(total);
-        let qHead = 0;
-        let qTail = 0;
-
-        const isPureWhiteBg = bgLuma >= 238;
-        const tInner = mode === 'cutout' ? (isPureWhiteBg ? 12 : 18) : (isPureWhiteBg ? 10 : 16);
-        const tOuter = mode === 'cutout' ? (isPureWhiteBg ? 26 : 40) : (isPureWhiteBg ? 22 : 34);
-        const stepLimit = isPureWhiteBg ? 18 : 26;
-
-        const seed = (p) => {
-            if (visited[p]) return;
-            const i4 = p * 4;
-            const d = Math.hypot(data[i4] - bgR, data[i4 + 1] - bgG, data[i4 + 2] - bgB);
-            if (d <= tOuter) {
-                visited[p] = 1;
-                distMap[p] = d;
-                queue[qTail++] = p;
-            }
-        };
-
-        for (let x = 0; x < w; x++) {
-            seed(x);
-            seed((h - 1) * w + x);
-        }
-        for (let y = 1; y < h - 1; y++) {
-            seed(y * w);
-            seed(y * w + (w - 1));
-        }
-
-        while (qHead < qTail) {
-            const cur = queue[qHead++];
-            const cx = cur % w;
-            const cy = (cur - cx) / w;
-            const ci4 = cur * 4;
-            const cr = data[ci4], cg = data[ci4 + 1], cb = data[ci4 + 2];
-
-            const tryNb = (nx, ny) => {
-                if (nx < 0 || nx >= w || ny < 0 || ny >= h) return;
-                const np = ny * w + nx;
-                if (visited[np]) return;
-                const ni4 = np * 4;
-                const r = data[ni4], g = data[ni4 + 1], b = data[ni4 + 2];
-                const dBg = Math.hypot(r - bgR, g - bgG, b - bgB);
-                const dStep = Math.hypot(r - cr, g - cg, b - cb);
-                if (dBg <= tOuter && dStep <= stepLimit) {
-                    visited[np] = 1;
-                    distMap[np] = dBg;
-                    queue[qTail++] = np;
-                }
-            };
-
-            tryNb(cx - 1, cy);
-            tryNb(cx + 1, cy);
-            tryNb(cx, cy - 1);
-            tryNb(cx, cy + 1);
-        }
-
-        let clearedCount = 0;
-        for (let p = 0; p < total; p++) {
-            if (!visited[p]) continue;
-            const d = distMap[p];
-            const i4 = p * 4;
-            if (d <= tInner) {
-                data[i4 + 3] = 0;
-                clearedCount++;
-            } else {
-                const factor = Math.max(0, Math.min(1, (d - tInner) / Math.max(1, tOuter - tInner)));
-                const softAlpha = Math.round(data[i4 + 3] * factor * factor);
-                data[i4 + 3] = softAlpha;
-                if (softAlpha < 20) clearedCount++;
-            }
-        }
-
-        // Si un calzado totalmente blanco se fusionó con un fondo blanco > 89%, revertir seguro a viñeta
-        const remainingRatio = 1 - (clearedCount / total);
-        if (remainingRatio < 0.085) {
-            const masked = applySoftVignetteCanvas(img, 920);
-            return saveCache({ drawable: masked, isCutout: false, isMasked: true });
-        }
-
-        // Suavizado rápido de borde alfa (descontaminación 1px entre píxel eliminado y calzado)
-        const alphaCopy = new Uint8ClampedArray(total);
-        for (let p = 0; p < total; p++) alphaCopy[p] = data[p * 4 + 3];
-        for (let y = 1; y < h - 1; y++) {
-            for (let x = 1; x < w - 1; x++) {
-                const p = y * w + x;
-                const a = alphaCopy[p];
-                if (a > 0 && a < 255) {
-                    const avg = (
-                        alphaCopy[p - 1] + alphaCopy[p + 1] +
-                        alphaCopy[p - w] + alphaCopy[p + w] + a * 2
-                    ) / 6;
-                    data[p * 4 + 3] = Math.round(avg);
-                }
-            }
-        }
-
-        wctx.putImageData(imgData, 0, 0);
-        const cropped = cropCanvasByAlpha(work, 18);
-        return saveCache({ drawable: cropped.canvas, isCutout: true, isMasked: false });
     }
 
     function roundRectPath(ctx, x, y, w, h, r) {
@@ -747,12 +540,23 @@
         const cx = focalCenter?.x ?? W * 0.5;
         const cy = focalCenter?.y ?? H * 0.40;
 
-        const baseBg = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.05, cx, cy, Math.max(W, H) * 0.85);
-        baseBg.addColorStop(0, theme.bgStops[1]);
-        baseBg.addColorStop(0.55, theme.bgStops[0]);
+        // Degradé diagonal base
+        const baseBg = ctx.createLinearGradient(0, 0, W, H);
+        baseBg.addColorStop(0, theme.bgStops[0]);
+        baseBg.addColorStop(0.50, theme.bgStops[1]);
         baseBg.addColorStop(1, theme.bgStops[2]);
         ctx.fillStyle = baseBg;
         ctx.fillRect(0, 0, W, H);
+
+        // Lavado degradé ambiental suave (Color 1 -> Color 2)
+        if (theme.useGradientWash !== false) {
+            const wash = ctx.createLinearGradient(0, 0, W, H);
+            wash.addColorStop(0, hexRgba(theme.rayLeftHex, theme.isLight ? 0.14 : 0.24));
+            wash.addColorStop(0.50, 'rgba(0, 0, 0, 0)');
+            wash.addColorStop(1, hexRgba(theme.rayRightHex, theme.isLight ? 0.14 : 0.26));
+            ctx.fillStyle = wash;
+            ctx.fillRect(0, 0, W, H);
+        }
 
         // Franjas arquitectónicas sutiles de estadio
         ctx.save();
@@ -769,107 +573,39 @@
         }
         ctx.restore();
 
-        if (theme.useBurstRays) {
-            const burstR = Math.max(W, H) * 0.56;
+        // Resplandor degradé radial detrás del recuadro del producto
+        ctx.save();
+        if (!theme.isLight) ctx.globalCompositeOperation = 'screen';
+        const radSize = Math.max(W, H) * 0.62;
 
-            // Resplandor ambiental dual detrás del calzado
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
+        const leftGlow = ctx.createRadialGradient(cx - W * 0.14, cy - H * 0.06, 16, cx - W * 0.12, cy - H * 0.04, radSize * 0.72);
+        leftGlow.addColorStop(0, hexRgba(theme.rayLeftHex, theme.isLight ? 0.16 : 0.34));
+        leftGlow.addColorStop(0.45, hexRgba(theme.rayLeftHex, theme.isLight ? 0.06 : 0.12));
+        leftGlow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = leftGlow;
+        ctx.fillRect(0, 0, W, H);
 
-            const leftSpot = ctx.createRadialGradient(cx - W * 0.09, cy - H * 0.03, 12, cx - W * 0.07, cy - H * 0.02, burstR * 0.72);
-            leftSpot.addColorStop(0, hexRgba(theme.rayLeftHex, 0.36));
-            leftSpot.addColorStop(0.45, hexRgba(theme.rayLeftHex, 0.14));
-            leftSpot.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = leftSpot;
-            ctx.fillRect(0, 0, W, H);
+        const rightGlow = ctx.createRadialGradient(cx + W * 0.14, cy + H * 0.06, 16, cx + W * 0.12, cy + H * 0.04, radSize * 0.72);
+        rightGlow.addColorStop(0, hexRgba(theme.rayRightHex, theme.isLight ? 0.16 : 0.34));
+        rightGlow.addColorStop(0.45, hexRgba(theme.rayRightHex, theme.isLight ? 0.06 : 0.12));
+        rightGlow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rightGlow;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
 
-            const rightSpot = ctx.createRadialGradient(cx + W * 0.10, cy + H * 0.03, 12, cx + W * 0.08, cy + H * 0.02, burstR * 0.72);
-            rightSpot.addColorStop(0, hexRgba(theme.rayRightHex, 0.38));
-            rightSpot.addColorStop(0.45, hexRgba(theme.rayRightHex, 0.15));
-            rightSpot.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = rightSpot;
-            ctx.fillRect(0, 0, W, H);
-
-            // Haces radiales geométricos (Burst)
-            const rayCount = 22;
-            for (let i = 0; i < rayCount; i++) {
-                const angle = (i / rayCount) * Math.PI * 2 + (i % 2 === 0 ? 0.06 : -0.04);
-                const spread = (0.045 + ((i * 7) % 5) * 0.018);
-                const len = burstR * (0.62 + ((i * 13) % 7) * 0.05);
-                const isRightSide = Math.cos(angle - 0.35) >= 0;
-                const hex = isRightSide ? theme.rayRightHex : theme.rayLeftHex;
-                const baseAlpha = 0.09 + ((i * 5) % 4) * 0.038;
-
-                const gx = cx + Math.cos(angle) * len;
-                const gy = cy + Math.sin(angle) * len;
-                const rGrad = ctx.createLinearGradient(cx, cy, gx, gy);
-                rGrad.addColorStop(0, hexRgba(hex, baseAlpha * 1.45));
-                rGrad.addColorStop(0.55, hexRgba(hex, baseAlpha * 0.55));
-                rGrad.addColorStop(1, 'rgba(0,0,0,0)');
-
-                ctx.fillStyle = rGrad;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(cx + Math.cos(angle - spread) * len, cy + Math.sin(angle - spread) * len);
-                ctx.lineTo(cx + Math.cos(angle + spread) * len, cy + Math.sin(angle + spread) * len);
-                ctx.closePath();
-                ctx.fill();
-            }
-
-            // Destellos finos / líneas diagonales crisp alrededor del burst
-            for (let s = 0; s < 8; s++) {
-                const ang = (s / 8) * Math.PI * 2 + 0.38;
-                const distEnd = burstR * (0.58 + (s % 3) * 0.11);
-                const hex = (s % 2 === 0) ? theme.rayLeftHex : theme.rayRightHex;
-                const lGrad = ctx.createLinearGradient(cx, cy, cx + Math.cos(ang) * distEnd, cy + Math.sin(ang) * distEnd);
-                lGrad.addColorStop(0, hexRgba(hex, 0.42));
-                lGrad.addColorStop(0.65, hexRgba(hex, 0.12));
-                lGrad.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.strokeStyle = lGrad;
-                ctx.lineWidth = s % 2 === 0 ? 2.4 : 1.5;
-                ctx.beginPath();
-                ctx.moveTo(cx + Math.cos(ang) * 40, cy + Math.sin(ang) * 40);
-                ctx.lineTo(cx + Math.cos(ang) * distEnd, cy + Math.sin(ang) * distEnd);
-                ctx.stroke();
-            }
-
-            // Partículas / chispas discretas alrededor del calzado (determinísticas)
-            let seed = 4219;
-            const nextRand = () => {
-                seed = (seed * 16807) % 2147483647;
-                return (seed - 1) / 2147483646;
-            };
-            for (let p = 0; p < 58; p++) {
-                const ang = nextRand() * Math.PI * 2;
-                const rad = (0.14 + Math.pow(nextRand(), 0.72) * 0.48) * Math.min(W, H);
-                const px = cx + Math.cos(ang) * rad * 1.15;
-                const py = cy + Math.sin(ang) * rad * 0.92;
-                const r = 1.1 + nextRand() * 2.4;
-                const colorHex = p % 3 === 0 ? '#FFFFFF' : (Math.cos(ang - 0.3) > 0 ? theme.rayRightHex : theme.rayLeftHex);
-                const alpha = (0.28 + nextRand() * 0.55) * (1 - rad / (Math.min(W, H) * 0.68));
-                if (alpha > 0.06) {
-                    ctx.fillStyle = colorHex === '#FFFFFF' ? `rgba(255,255,255,${alpha.toFixed(2)})` : hexRgba(colorHex, alpha);
-                    ctx.beginPath();
-                    ctx.arc(px, py, r, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-            ctx.restore();
-        }
-
-        // Viñeta oscura en bordes superior e inferior para 100% legibilidad del header y el bloque de precio/CTA
-        const topFade = ctx.createLinearGradient(0, 0, 0, H * 0.22);
-        topFade.addColorStop(0, theme.isLight ? 'rgba(248,250,252,0.85)' : 'rgba(6,7,10,0.84)');
+        // Viñeta suave en bordes superior e inferior para legibilidad del header, precio y CTA
+        const topFade = ctx.createLinearGradient(0, 0, 0, H * 0.20);
+        topFade.addColorStop(0, theme.isLight ? 'rgba(248,250,252,0.82)' : 'rgba(6,7,10,0.78)');
         topFade.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = topFade;
-        ctx.fillRect(0, 0, W, H * 0.22);
+        ctx.fillRect(0, 0, W, H * 0.20);
 
-        const botFade = ctx.createLinearGradient(0, H * 0.62, 0, H);
+        const botFade = ctx.createLinearGradient(0, H * 0.66, 0, H);
         botFade.addColorStop(0, 'rgba(0,0,0,0)');
-        botFade.addColorStop(0.55, theme.isLight ? 'rgba(226,232,240,0.72)' : 'rgba(7,8,12,0.78)');
-        botFade.addColorStop(1, theme.isLight ? 'rgba(226,232,240,0.95)' : 'rgba(5,6,9,0.96)');
+        botFade.addColorStop(0.60, theme.isLight ? 'rgba(226,232,240,0.68)' : 'rgba(7,8,12,0.72)');
+        botFade.addColorStop(1, theme.isLight ? 'rgba(226,232,240,0.92)' : 'rgba(5,6,9,0.92)');
         ctx.fillStyle = botFade;
-        ctx.fillRect(0, H * 0.62, W, H * 0.38);
+        ctx.fillRect(0, H * 0.66, W, H * 0.34);
     }
 
     function drawBrandHeader(ctx, logoImg, cfg, theme, x, y, maxW, scaleFactor = 1, socialUser = 'botines_altagama.ok') {
@@ -932,138 +668,70 @@
         const { x, y, w, h } = box;
         const scale = options.scale || 1;
         const fitMode = options.fitMode === 'cover' ? 'cover' : 'contain';
-        const bgMode = options.bgMode || 'auto';
-        const zoom = Math.max(0.55, Math.min(1.85, Number(options.zoom) || 1));
-        const offsetX = Math.max(-40, Math.min(40, Number(options.offsetX) || 0));
-        const offsetY = Math.max(-40, Math.min(40, Number(options.offsetY) || 0));
-        const rotDeg = Number(options.rotationDeg) || 0;
-        const rotRad = (rotDeg * Math.PI) / 180;
+        const zoom = Math.max(0.60, Math.min(2.20, Number(options.zoom) || 1));
+        const offsetX = Math.max(-45, Math.min(45, Number(options.offsetX) || 0));
+        const offsetY = Math.max(-45, Math.min(45, Number(options.offsetY) || 0));
+        const frameR = Math.round(32 * scale);
 
-        const cx = x + w / 2 + (offsetX / 100) * w * 0.55;
-        const cy = y + h / 2 + (offsetY / 100) * h * 0.55;
+        const studioBg = (fitMode !== 'cover' && prodImg) ? getStudioLightBgColor(prodImg) : '';
 
-        if (!prodImg) {
-            if (logoImg) {
-                const fb = Math.min(w, h) * 0.42;
-                ctx.save();
-                ctx.globalAlpha = 0.85;
-                ctx.drawImage(logoImg, x + (w - fb) / 2, y + (h - fb) / 2, fb, fb);
-                ctx.restore();
-            }
-            return;
+        // Fondo y sombra del recuadro de imagen
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+        ctx.shadowBlur = Math.round(36 * scale);
+        ctx.shadowOffsetY = Math.round(14 * scale);
+
+        let stageFill = studioBg;
+        if (!stageFill) {
+            const boxGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+            boxGrad.addColorStop(0, theme.isLight ? '#FFFFFF' : '#181B24');
+            boxGrad.addColorStop(1, theme.isLight ? '#F1F5F9' : '#0B0D12');
+            stageFill = boxGrad;
         }
+        fillRoundRect(ctx, x, y, w, h, frameR, stageFill, null, 0);
+        ctx.restore();
 
-        const prepared = prepareProductCutout(prodImg, fitMode === 'cover' ? 'none' : bgMode, options.imageUrl || '');
-        const drawable = prepared?.drawable || prodImg;
-        const dwOrig = drawable.naturalWidth || drawable.width || 600;
-        const dhOrig = drawable.naturalHeight || drawable.height || 600;
+        // Dibujo de la imagen original ajustada dentro del recuadro con zoom manual
+        ctx.save();
+        roundRectPath(ctx, x, y, w, h, frameR);
+        ctx.clip();
 
-        if (fitMode === 'cover') {
-            // Cover limpio con bordes suaves fundidos al fondo oscuro (sin recuadro blanco duro)
-            const frameR = Math.round(30 * scale);
-            const coverScale = Math.max(w / dwOrig, h / dhOrig) * zoom;
-            const dw = dwOrig * coverScale;
-            const dh = dhOrig * coverScale;
+        if (prodImg) {
+            const iw = prodImg.naturalWidth || prodImg.width || 600;
+            const ih = prodImg.naturalHeight || prodImg.height || 600;
+            const pad = (fitMode === 'cover' || !studioBg) ? 0 : Math.round(Math.min(w, h) * 0.045);
+            const targetW = Math.max(20, w - pad * 2);
+            const targetH = Math.max(20, h - pad * 2);
+            const baseScale = fitMode === 'cover'
+                ? Math.max(w / iw, h / ih)
+                : Math.min(targetW / iw, targetH / ih);
+            const finalScale = baseScale * zoom;
+            const dw = iw * finalScale;
+            const dh = ih * finalScale;
 
-            ctx.save();
-            roundRectPath(ctx, x, y, w, h, frameR);
-            ctx.clip();
-            ctx.translate(cx, cy);
-            if (rotRad) ctx.rotate(rotRad);
+            const cx = x + w / 2 + (offsetX / 100) * w * 0.65;
+            const cy = y + h / 2 + (offsetY / 100) * h * 0.65;
+
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(drawable, -dw / 2, -dh / 2, dw, dh);
-            ctx.restore();
-
-            ctx.save();
-            roundRectPath(ctx, x, y, w, h, frameR);
-            ctx.strokeStyle = theme.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.16)';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.restore();
-            return;
-        }
-
-        // Fit Contain Pro: flotante libre sobre rayos de estadio, escalado a sus límites reales
-        const padW = w * 0.04;
-        const padH = h * 0.05;
-        const targetW = w - padW * 2;
-        const targetH = h - padH * 2;
-        const absCos = Math.abs(Math.cos(rotRad));
-        const absSin = Math.abs(Math.sin(rotRad));
-        const rotFactorW = absCos + absSin * (dhOrig / dwOrig);
-        const rotFactorH = absCos + absSin * (dwOrig / dhOrig);
-        const baseScale = Math.min(targetW / (dwOrig * rotFactorW), targetH / (dhOrig * rotFactorH));
-        const finalScale = baseScale * zoom;
-
-        const dw = dwOrig * finalScale;
-        const dh = dhOrig * finalScale;
-
-        // Sombra de contacto realista debajo del calzado
-        ctx.save();
-        ctx.translate(cx, Math.min(y + h - 14 * scale, cy + dh * 0.44 + 26 * scale));
-        ctx.scale(1, 0.17);
-        const shadowR = Math.max(dw * 0.44, 150 * scale);
-        const floorShadow = ctx.createRadialGradient(0, 0, shadowR * 0.08, 0, 0, shadowR);
-        floorShadow.addColorStop(0, theme.isLight ? 'rgba(15,23,42,0.26)' : 'rgba(0,0,0,0.72)');
-        floorShadow.addColorStop(0.55, theme.isLight ? 'rgba(15,23,42,0.10)' : 'rgba(0,0,0,0.34)');
-        floorShadow.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = floorShadow;
-        ctx.beginPath();
-        ctx.arc(0, 0, shadowR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Resplandor neón detrás de la silueta del calzado
-        ctx.save();
-        ctx.translate(cx, cy);
-        if (rotRad) ctx.rotate(rotRad);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-
-        if (prepared?.isCutout || prepared?.isMasked) {
-            ctx.save();
-            ctx.shadowColor = hexRgba(theme.rayRightHex || theme.accentColor, 0.46);
-            ctx.shadowBlur = Math.round(42 * scale);
-            ctx.shadowOffsetX = Math.round(6 * scale);
-            ctx.shadowOffsetY = Math.round(4 * scale);
-            ctx.drawImage(drawable, -dw / 2, -dh / 2, dw, dh);
-            ctx.restore();
-
-            ctx.save();
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-            ctx.shadowBlur = Math.round(32 * scale);
-            ctx.shadowOffsetY = Math.round(20 * scale);
-            ctx.drawImage(drawable, -dw / 2, -dh / 2, dw, dh);
-            ctx.restore();
-        } else {
-            // Foto rectangular original (bgMode === 'none' o tainted): marco elegante con sombra
-            const rad = Math.round(24 * scale);
-            ctx.save();
-            ctx.shadowColor = 'rgba(0,0,0,0.62)';
-            ctx.shadowBlur = Math.round(34 * scale);
-            ctx.shadowOffsetY = Math.round(16 * scale);
-            roundRectPath(ctx, -dw / 2, -dh / 2, dw, dh, rad);
-            ctx.fillStyle = 'rgba(0,0,0,0.01)';
-            ctx.fill();
-            ctx.restore();
-
-            roundRectPath(ctx, -dw / 2, -dh / 2, dw, dh, rad);
-            ctx.clip();
-            ctx.drawImage(drawable, -dw / 2, -dh / 2, dw, dh);
+            ctx.drawImage(prodImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        } else if (logoImg) {
+            const fb = Math.min(w, h) * 0.42;
+            ctx.globalAlpha = 0.85;
+            ctx.drawImage(logoImg, x + (w - fb) / 2, y + (h - fb) / 2, fb, fb);
         }
         ctx.restore();
 
-        // Marca de agua esquina solo si se habilita explícitamente (por defecto oculta para limpieza visual)
-        if (options.watermarkLogo && logoImg) {
-            const wmSize = Math.round(50 * scale);
-            const wmX = x + w - wmSize - Math.round(12 * scale);
-            const wmY = y + h - wmSize - Math.round(12 * scale);
-            ctx.save();
-            ctx.globalAlpha = 0.72;
-            ctx.drawImage(logoImg, wmX, wmY, wmSize, wmSize);
-            ctx.restore();
-        }
+        // Borde degradé alrededor del recuadro de imagen
+        ctx.save();
+        roundRectPath(ctx, x, y, w, h, frameR);
+        const borderGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+        borderGrad.addColorStop(0, hexRgba(theme.rayLeftHex, theme.isLight ? 0.55 : 0.72));
+        borderGrad.addColorStop(1, hexRgba(theme.rayRightHex, theme.isLight ? 0.55 : 0.72));
+        ctx.strokeStyle = borderGrad;
+        ctx.lineWidth = Math.max(2, 2.6 * scale);
+        ctx.stroke();
+        ctx.restore();
     }
 
     const PRICE_BOX_BASE_H = 192;
@@ -1177,7 +845,7 @@
         ctx.shadowBlur = Math.round(30 * scale);
         ctx.shadowOffsetY = Math.round(8 * scale);
 
-        const grad = ctx.createLinearGradient(x, y, x, y + h);
+        const grad = ctx.createLinearGradient(x, y, x + w, y + h);
         grad.addColorStop(0, theme.ctaBg);
         grad.addColorStop(1, theme.ctaBgEnd || theme.ctaBg);
         fillRoundRect(ctx, x, y, w, h, h / 2, grad, theme.ctaBorder, Math.max(1.5, 2 * scale));
@@ -1307,35 +975,38 @@
         return (curY + pH) - y;
     }
 
+    function colorLuminance(rgb) {
+        if (!rgb) return 0;
+        const norm = [rgb.r, rgb.g, rgb.b].map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * norm[0] + 0.7152 * norm[1] + 0.0722 * norm[2];
+    }
+
     function resolveThemeAccent(baseTheme, customAccentHex, customSecondaryHex) {
         const primary = hexToRgb(customAccentHex);
         const secondary = hexToRgb(customSecondaryHex);
         if (!primary && !secondary) return baseTheme;
 
-        const out = { ...baseTheme, useBurstRays: true };
-        if (primary) {
-            const clean = '#' + String(customAccentHex).trim().replace('#', '').toUpperCase();
-            const norm = [primary.r, primary.g, primary.b].map((v) => {
-                const s = v / 255;
-                return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-            });
-            const lum = 0.2126 * norm[0] + 0.7152 * norm[1] + 0.0722 * norm[2];
-            out.rayLeftHex = clean;
-            out.accentColor = clean;
-            out.accentBright = clean;
-            out.categoryColor = clean;
-            out.ctaBg = clean;
-            out.ctaBgEnd = clean;
-            out.ctaBorder = hexRgba(clean, 0.92);
-            out.ctaGlow = hexRgba(clean, 0.44);
-            out.ctaText = lum > 0.50 ? '#050505' : '#FFFFFF';
-            out.priceBorder = hexRgba(clean, 0.42);
-        }
-        if (secondary) {
-            out.rayRightHex = '#' + String(customSecondaryHex).trim().replace('#', '').toUpperCase();
-        } else if (primary) {
-            out.rayRightHex = out.rayLeftHex;
-        }
+        const out = { ...baseTheme, useGradientWash: true };
+        const cleanPrimary = primary ? ('#' + String(customAccentHex).trim().replace('#', '').toUpperCase()) : baseTheme.rayLeftHex;
+        const cleanSecondary = secondary ? ('#' + String(customSecondaryHex).trim().replace('#', '').toUpperCase()) : cleanPrimary;
+
+        out.rayLeftHex = cleanPrimary;
+        out.rayRightHex = cleanSecondary;
+        out.accentColor = cleanPrimary;
+        out.accentBright = primary ? cleanPrimary : baseTheme.accentBright;
+        out.categoryColor = cleanPrimary;
+        out.ctaBg = cleanPrimary;
+        out.ctaBgEnd = cleanSecondary;
+        out.ctaBorder = hexRgba(cleanSecondary, 0.75);
+        out.ctaGlow = hexRgba(cleanSecondary, 0.42);
+        out.priceBorder = hexRgba(cleanPrimary, 0.44);
+
+        const lum1 = colorLuminance(hexToRgb(cleanPrimary));
+        const lum2 = colorLuminance(hexToRgb(cleanSecondary));
+        out.ctaText = ((lum1 + lum2) / 2) > 0.50 ? '#050505' : '#FFFFFF';
         return out;
     }
 
@@ -1352,17 +1023,14 @@
             selectedColor = '',
             imageUrl = '',
             fitMode = 'contain',
-            bgMode = 'auto',
             zoom = 1,
             offsetX = 0,
             offsetY = 0,
-            rotationDeg = null,
             promoText = '',
             ctaText = '',
             showLogo = true,
             showPrice = true,
             showSpecs = false,
-            watermarkLogo = false,
             showLocationBadge = true,
             overrideListPrice = null,
             overrideTransferPct = null,
@@ -1409,9 +1077,6 @@
         const resolvedCta = (ctaText && ctaText.trim()) || 'PEDÍ EL TUYO AHORA';
         const brandPart = product.marca ? (' · ' + product.marca) : '';
         const catTxt = ((product.category || (product.type === 'ropa' ? 'ROPA DEPORTIVA' : 'CÉSPED NATURAL')) + brandPart).toUpperCase();
-        const effectiveRot = (rotationDeg !== null && rotationDeg !== undefined && rotationDeg !== '')
-            ? Number(rotationDeg)
-            : ((product.type !== 'ropa' && fitMode !== 'cover') ? -7 : 0);
 
         const footerLoc = showLocationBadge ? 'BAHÍA BLANCA  ·  ' : '';
         const footerLine = `BOTINES ALTA GAMA  ·  ${footerLoc}@${socialUser}`;
@@ -1431,14 +1096,10 @@
                 h: H - safeTop - safeBot - 32,
             }, {
                 fitMode,
-                bgMode,
                 zoom,
                 offsetX,
                 offsetY,
-                rotationDeg: effectiveRot,
-                imageUrl: chosenImg,
                 scale: 1.05,
-                watermarkLogo: showLogo && watermarkLogo,
             });
 
             let ry = safeTop;
@@ -1583,14 +1244,10 @@
             h: stageH,
         }, {
             fitMode,
-            bgMode,
             zoom,
             offsetX,
             offsetY,
-            rotationDeg: effectiveRot,
-            imageUrl: chosenImg,
             scale: isPost ? 0.85 : (isStory ? 1.05 : 0.94),
-            watermarkLogo: showLogo && watermarkLogo,
         });
 
         let ty = idStartY;

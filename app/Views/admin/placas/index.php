@@ -35,336 +35,463 @@ $studioBoot = [
 ];
 ?>
 
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+<style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .plaque-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 8px;
+        border-radius: 9999px;
+        background: #222229;
+        outline: none;
+        cursor: pointer;
+    }
+    .plaque-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        background: #F5A623;
+        border: 2px solid #050505;
+        box-shadow: 0 0 10px rgba(245, 166, 35, 0.45);
+        cursor: pointer;
+    }
+    .plaque-slider::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        background: #F5A623;
+        border: 2px solid #050505;
+        box-shadow: 0 0 10px rgba(245, 166, 35, 0.45);
+        cursor: pointer;
+    }
+    #admin-plaque-canvas { max-height: 34vh; }
+    #admin-preview-card.preview-expanded #admin-plaque-canvas { max-height: 62vh; }
+    @media (max-width: 1279px) {
+        .studio-mobile-hidden { display: none !important; }
+    }
+    @media (min-width: 1280px) {
+        #admin-plaque-canvas,
+        #admin-preview-card.preview-expanded #admin-plaque-canvas { max-height: 76vh !important; }
+    }
+</style>
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 mb-3 sm:mb-6">
     <div>
         <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-amberGold">Marketing, SEO & Social Studio</p>
-        <h2 class="font-brand font-bold italic text-2xl text-white uppercase">Placas Pro & Difusión en Redes Sociales</h2>
-        <p class="text-xs text-zinc-400 mt-0.5">Diseñá placas estilo estadio, copiá textos optimizados por red y generá enlaces con vista previa profesional.</p>
+        <h2 class="font-brand font-bold italic text-xl sm:text-2xl text-white uppercase leading-tight">Placas Pro & Difusión en Redes</h2>
+        <p class="hidden sm:block text-xs text-zinc-400 mt-0.5">Diseñá placas estilo estadio, copiá textos optimizados por red y generá enlaces con vista previa profesional.</p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a href="?c=Home&a=sitemap" target="_blank" class="px-3.5 py-2 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-[11px] font-semibold text-zinc-300 transition">🗺️ Ver Sitemap SEO</a>
-        <a href="?c=Admin&a=productos" class="px-4 py-2 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-xs font-semibold text-zinc-200 transition">← Catálogo</a>
+        <a href="?c=Home&a=sitemap" target="_blank" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-[11px] font-semibold text-zinc-300 transition">🗺️ Sitemap SEO</a>
+        <a href="?c=Admin&a=productos" class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-[11px] sm:text-xs font-semibold text-zinc-200 transition">← Catálogo</a>
     </div>
 </div>
 
 <?php if ($isDemoMode): ?>
-    <div class="bg-amberGold/10 border border-amberGold/40 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="bg-amberGold/10 border border-amberGold/40 rounded-2xl p-3 sm:p-4 mb-4 sm:mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="text-xs text-zinc-200">
             <strong class="text-amberBright uppercase">Vista previa de muestra:</strong> todavía no hay productos reales en la base de datos. Ya podés probar temas, formatos y previsualización social.
         </div>
-        <a href="?c=Admin&a=producto_create" class="shrink-0 px-4 py-2 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase">+ Crear Primer Producto</a>
+        <a href="?c=Admin&a=producto_create" class="shrink-0 px-4 py-2 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase text-center">+ Crear Primer Producto</a>
     </div>
 <?php endif; ?>
 
-<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-    <!-- Panel de Controles -->
-    <div class="xl:col-span-5 bg-pantherCard border border-pantherBorder rounded-3xl p-5 space-y-5">
-        <div>
-            <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold mb-2">1. Elegí Producto</label>
-            <select id="admin-plaque-product" onchange="onAdminProductChange()" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amberGold">
-                <?php foreach ($studioProducts as $pr): ?>
-                    <option value="<?= e($pr['id']) ?>" <?= ($studioBoot['selectedId'] === (string)$pr['id']) ? 'selected' : '' ?>>
-                        <?= e($pr['name']) ?> — <?= formatARS($pr['listPrice']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
+<div class="grid grid-cols-1 xl:grid-cols-12 xl:grid-rows-[auto_1fr] gap-4 sm:gap-6 items-start pb-24 xl:pb-0">
+    <!-- Vista Previa Placa (Arriba & Fija en Móvil, Columna Derecha en Desktop) -->
+    <div id="admin-preview-card" class="order-1 xl:order-none xl:col-span-7 xl:col-start-6 xl:row-start-1 sticky top-16 z-20 xl:static bg-pantherCard/95 backdrop-blur-md border border-pantherBorder rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 flex flex-col items-center shadow-2xl xl:shadow-none">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 border-b border-pantherBorder pb-2 sm:pb-3 mb-2 sm:mb-4">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <button type="button" onclick="cycleAdminFormatMobile()" title="Cambiar formato rápido" class="xl:pointer-events-none px-2.5 py-1 rounded-full bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold uppercase whitespace-nowrap">
+                    <span id="admin-preview-badge">9:16 · 1080 × 1920</span>
+                </button>
+                <span id="admin-preview-hint" class="hidden sm:inline text-[11px] text-zinc-400 truncate"></span>
+                <span id="admin-rendering-ind" class="hidden text-[10px] sm:text-[11px] text-amberGold font-semibold animate-pulse">Renderizando...</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="admin-drag-toggle-btn" onclick="toggleAdminDragMove()" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300 hover:border-amberGold transition">
+                    ✋ Mover foto
+                </button>
+                <button type="button" id="admin-pin-toggle-btn" onclick="toggleAdminPreviewPin()" class="xl:hidden px-2 py-1 rounded-lg bg-amberGold/15 border border-amberGold/40 text-[10px] font-bold text-amberBright transition">
+                    📌 Fija
+                </button>
+                <button type="button" id="admin-expand-toggle-btn" onclick="toggleAdminPreviewExpand()" class="xl:hidden px-2 py-1 rounded-lg bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300 transition">
+                    ⤢ Grande
+                </button>
+            </div>
         </div>
 
-        <!-- Colores del producto seleccionables con su foto + Galería -->
-        <div class="space-y-3">
-            <div id="admin-plaque-colors-wrap" class="hidden space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Color del producto (con foto)</label>
-                    <label class="inline-flex items-center gap-1.5 text-[10px] text-zinc-300 cursor-pointer">
-                        <input type="checkbox" id="admin-sync-model-color" onchange="onSyncModelColorToggle(this)" class="accent-[#F5A623]">
-                        <span>Teñir placa al elegir</span>
-                    </label>
+        <div id="admin-preview-stage" class="w-full flex items-center justify-center bg-pureBlack border border-pantherBorder rounded-xl sm:rounded-2xl p-2 sm:p-4 min-h-[210px] sm:min-h-[380px] transition-all">
+            <canvas id="admin-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full w-auto h-auto rounded-lg sm:rounded-xl shadow-2xl border border-white/10 object-contain touch-pan-y select-none transition-[max-height] duration-200"></canvas>
+        </div>
+
+        <p id="admin-drag-hint" class="hidden text-[10px] text-amberBright font-semibold mt-1.5 text-center">✋ Deslizá el dedo o mouse sobre la vista previa para mover el calzado. Tocá "✋ Mover foto" otra vez para desplazar la página.</p>
+
+        <!-- Barra rápida móvil bajo la vista previa -->
+        <div class="xl:hidden w-full grid grid-cols-4 gap-1.5 mt-2">
+            <button type="button" onclick="downloadAdminPlaque('image/png')" class="py-2 px-1.5 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[10px] uppercase tracking-tight">⬇ PNG</button>
+            <button type="button" onclick="downloadAdminPlaque('image/jpeg')" class="py-2 px-1.5 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/45 text-emeraldDeal font-extrabold text-[10px] uppercase tracking-tight">⚡ JPG</button>
+            <button type="button" onclick="resetAdminImageTransform()" class="py-2 px-1.5 rounded-xl bg-pureBlack border border-pantherBorder text-zinc-200 font-bold text-[10px] uppercase tracking-tight">↺ Centrar</button>
+            <button type="button" onclick="shareAdminNetwork('native')" class="py-2 px-1.5 rounded-xl bg-pantherSurface border border-white/15 text-white font-bold text-[10px] uppercase tracking-tight">📱 Subir</button>
+        </div>
+    </div>
+
+    <!-- Panel de Controles (Pestañas Táctiles en Móvil / Completo en Desktop) -->
+    <div id="admin-studio-panel" class="order-2 xl:order-none xl:col-span-5 xl:col-start-1 xl:row-start-1 xl:row-span-2 bg-pantherCard border border-pantherBorder rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 space-y-4 sm:space-y-5">
+        <!-- Cabecera compacta móvil + interruptor "Ver todo" -->
+        <div class="xl:hidden flex items-center justify-between gap-2 border-b border-pantherBorder pb-2.5">
+            <span id="admin-mobile-section-label" class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Herramientas de Edición</span>
+            <button type="button" id="admin-show-all-btn" onclick="toggleAdminMobileShowAll()" class="px-2.5 py-1 rounded-full bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300">
+                📋 Ver todo
+            </button>
+        </div>
+
+        <!-- TAB 1: PRODUCTO & FOTO -->
+        <section data-studio-section="foto" class="studio-section space-y-4">
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold mb-2">1. Elegí Producto</label>
+                <select id="admin-plaque-product" onchange="onAdminProductChange()" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3.5 py-3 text-sm sm:text-xs text-white focus:outline-none focus:border-amberGold">
+                    <?php foreach ($studioProducts as $pr): ?>
+                        <option value="<?= e($pr['id']) ?>" <?= ($studioBoot['selectedId'] === (string)$pr['id']) ? 'selected' : '' ?>>
+                            <?= e($pr['name']) ?> — <?= formatARS($pr['listPrice']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <!-- Colores del producto seleccionables con su foto + Galería -->
+            <div class="space-y-3">
+                <div id="admin-plaque-colors-wrap" class="hidden space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Color del producto (con foto)</label>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] sm:text-[10px] text-zinc-300 cursor-pointer py-1">
+                            <input type="checkbox" id="admin-sync-model-color" onchange="onSyncModelColorToggle(this)" class="w-4 h-4 accent-[#F5A623]">
+                            <span>Teñir placa al elegir</span>
+                        </label>
+                    </div>
+                    <div id="admin-plaque-product-colors" class="flex flex-wrap gap-1.5"></div>
                 </div>
-                <div id="admin-plaque-product-colors" class="flex flex-wrap gap-1.5"></div>
+
+                <div id="admin-plaque-gallery-wrap">
+                    <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 mb-2">Foto del producto</label>
+                    <div id="admin-plaque-gallery" class="flex gap-2 overflow-x-auto pb-1.5"></div>
+                </div>
+                <label class="flex items-center justify-between gap-2 px-3.5 py-3 sm:py-2.5 rounded-xl bg-pureBlack border border-dashed border-pantherBorder hover:border-amberGold cursor-pointer text-xs sm:text-[11px] text-zinc-300">
+                    <span>📷 Usar foto propia / cámara</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-pantherCard text-amberBright font-bold text-[10px] shrink-0">Elegir archivo</span>
+                    <input type="file" id="admin-custom-photo" accept="image/*" data-no-auto-opt="1" onchange="uploadTempPlaquePhoto(this)" class="hidden">
+                </label>
+            </div>
+        </section>
+
+        <!-- TAB 2: TAMAÑO, TEMA & ACENTOS -->
+        <section data-studio-section="estilo" class="studio-section space-y-3.5">
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold mb-2">2. Tamaño &amp; Estilo Visual</label>
+                <div class="grid grid-cols-2 gap-2 mb-3" id="admin-plaque-formats">
+                    <button type="button" data-format="story" onclick="selectAdminFormat('story')" class="fmt-btn p-2.5 sm:p-2.5 rounded-xl border text-left min-h-[54px]">
+                        <p class="font-bold text-xs">📱 Historia / Reel (9:16)</p>
+                        <p class="text-[10px] opacity-75">1080 × 1920 · IG/TikTok/WA</p>
+                    </button>
+                    <button type="button" data-format="portrait" onclick="selectAdminFormat('portrait')" class="fmt-btn p-2.5 sm:p-2.5 rounded-xl border text-left min-h-[54px]">
+                        <p class="font-bold text-xs">📸 Post Vertical (4:5)</p>
+                        <p class="text-[10px] opacity-75">1080 × 1350 · IG Feed Pro</p>
+                    </button>
+                    <button type="button" data-format="post" onclick="selectAdminFormat('post')" class="fmt-btn p-2.5 sm:p-2.5 rounded-xl border text-left min-h-[54px]">
+                        <p class="font-bold text-xs">🟩 Cuadrado (1:1)</p>
+                        <p class="text-[10px] opacity-75">1080 × 1080 · IG/FB/WA</p>
+                    </button>
+                    <button type="button" data-format="landscape" onclick="selectAdminFormat('landscape')" class="fmt-btn p-2.5 sm:p-2.5 rounded-xl border text-left min-h-[54px]">
+                        <p class="font-bold text-xs">🖼️ Banner (16:9)</p>
+                        <p class="text-[10px] opacity-75">1920 × 1080 · FB / X / Web</p>
+                    </button>
+                </div>
+
+                <!-- Temas visuales -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="admin-plaque-themes">
+                    <button type="button" data-theme="neon" onclick="selectAdminTheme('neon')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold">💎 Turquesa &amp; Fucsia</button>
+                    <button type="button" data-theme="obsidian" onclick="selectAdminTheme('obsidian')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold">🖤 Obsidian Oro</button>
+                    <button type="button" data-theme="bahia" onclick="selectAdminTheme('bahia')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold">⚡ Bahía Eléctrico</button>
+                    <button type="button" data-theme="emerald" onclick="selectAdminTheme('emerald')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold">🌿 Esmeralda Pro</button>
+                    <button type="button" data-theme="flash" onclick="selectAdminTheme('flash')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold">🔥 Oferta Flash</button>
+                    <button type="button" data-theme="clean" onclick="selectAdminTheme('clean')" class="theme-btn px-2.5 py-2.5 sm:py-2 rounded-xl border text-[11px] font-bold">🤍 Editorial Blanco</button>
+                </div>
             </div>
 
-            <div id="admin-plaque-gallery-wrap">
-                <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 mb-2">Foto del producto</label>
-                <div id="admin-plaque-gallery" class="flex gap-2 overflow-x-auto pb-1"></div>
-            </div>
-            <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-pureBlack border border-dashed border-pantherBorder hover:border-amberGold cursor-pointer text-[11px] text-zinc-300">
-                <span>📷 Usar foto propia desde tu dispositivo</span>
-                <span class="px-2 py-0.5 rounded bg-pantherCard text-amberBright font-bold text-[10px]">Elegir archivo</span>
-                <input type="file" id="admin-custom-photo" accept="image/*" data-no-auto-opt="1" onchange="uploadTempPlaquePhoto(this)" class="hidden">
-            </label>
-        </div>
-
-        <!-- Formatos -->
-        <div>
-            <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold mb-2">2. Tamaño & Estilo Visual</label>
-            <div class="grid grid-cols-2 gap-2 mb-3" id="admin-plaque-formats">
-                <button type="button" data-format="story" onclick="selectAdminFormat('story')" class="fmt-btn p-2.5 rounded-xl border text-left">
-                    <p class="font-bold text-xs">📱 Historia / Reel (9:16)</p>
-                    <p class="text-[10px] opacity-75">1080 × 1920 px · IG/TikTok/WA</p>
-                </button>
-                <button type="button" data-format="portrait" onclick="selectAdminFormat('portrait')" class="fmt-btn p-2.5 rounded-xl border text-left">
-                    <p class="font-bold text-xs">📸 Post Vertical (4:5)</p>
-                    <p class="text-[10px] opacity-75">1080 × 1350 px · IG Feed Pro</p>
-                </button>
-                <button type="button" data-format="post" onclick="selectAdminFormat('post')" class="fmt-btn p-2.5 rounded-xl border text-left">
-                    <p class="font-bold text-xs">🟩 Post Cuadrado (1:1)</p>
-                    <p class="text-[10px] opacity-75">1080 × 1080 px · IG / FB / WA</p>
-                </button>
-                <button type="button" data-format="landscape" onclick="selectAdminFormat('landscape')" class="fmt-btn p-2.5 rounded-xl border text-left">
-                    <p class="font-bold text-xs">🖼️ Banner / Portada (16:9)</p>
-                    <p class="text-[10px] opacity-75">1920 × 1080 px · FB / X / Web</p>
-                </button>
-            </div>
-
-            <!-- Temas visuales -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="admin-plaque-themes">
-                <button type="button" data-theme="neon" onclick="selectAdminTheme('neon')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">💎 Turquesa &amp; Fucsia</button>
-                <button type="button" data-theme="obsidian" onclick="selectAdminTheme('obsidian')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🖤 Obsidian Oro</button>
-                <button type="button" data-theme="bahia" onclick="selectAdminTheme('bahia')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">⚡ Bahía Eléctrico</button>
-                <button type="button" data-theme="emerald" onclick="selectAdminTheme('emerald')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🌿 Esmeralda Pro</button>
-                <button type="button" data-theme="flash" onclick="selectAdminTheme('flash')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🔥 Oferta Flash</button>
-                <button type="button" data-theme="clean" onclick="selectAdminTheme('clean')" class="theme-btn px-2 py-2 rounded-xl border text-[11px] font-bold">🤍 Editorial Blanco</button>
+            <!-- Limpieza de Fondo rápida -->
+            <div class="p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-amberGold">✨ Recorte / Limpieza de Fondo</span>
+                <div class="grid grid-cols-4 gap-1.5 bg-pantherCard p-1 rounded-xl border border-pantherBorder">
+                    <button type="button" data-bgmode="auto" onclick="setAdminBgMode('auto')" class="bgmode-btn py-2 sm:py-1 rounded-lg text-[10px] font-bold">Auto</button>
+                    <button type="button" data-bgmode="cutout" onclick="setAdminBgMode('cutout')" class="bgmode-btn py-2 sm:py-1 rounded-lg text-[10px] font-bold">✂️ Sin fondo</button>
+                    <button type="button" data-bgmode="vignette" onclick="setAdminBgMode('vignette')" class="bgmode-btn py-2 sm:py-1 rounded-lg text-[10px] font-bold">Viñeta</button>
+                    <button type="button" data-bgmode="none" onclick="setAdminBgMode('none')" class="bgmode-btn py-2 sm:py-1 rounded-lg text-[10px] font-bold">Original</button>
+                </div>
             </div>
 
             <!-- Selector & Autodetección de Color desde la Foto -->
-            <div class="mt-3 p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
+            <div class="p-3 rounded-2xl bg-pureBlack border border-pantherBorder space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🎨 Acentos &amp; Destellos de Luz</span>
                     <div class="flex items-center gap-1.5">
                         <span id="admin-plaque-color-badge" class="hidden text-[10px] font-mono text-zinc-200 px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder"></span>
-                        <button type="button" id="admin-plaque-color-reset" onclick="resetAdminCustomColor()" class="hidden text-[10px] font-bold text-zinc-400 hover:text-amberBright">↺ Usar tema</button>
+                        <button type="button" id="admin-plaque-color-reset" onclick="resetAdminCustomColor()" class="hidden text-[11px] font-bold text-zinc-400 hover:text-amberBright py-0.5 px-1.5">↺ Usar tema</button>
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                    <button type="button" onclick="applyPlaqueDualPreset('#00F0D4', '#FF2E8B', 'Turquesa &amp; Fucsia')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-cyan-400 text-[10px] font-bold text-cyan-300">Turquesa + Fucsia</button>
-                    <button type="button" onclick="applyPlaqueDualPreset('#F5A623', '#EF4444', 'Oro &amp; Carmesí')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright">Oro + Rojo</button>
-                    <button type="button" onclick="applyPlaqueDualPreset('#38BDF8', '#A855F7', 'Cian &amp; Violeta')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-sky-400 text-[10px] font-bold text-sky-300">Cian + Violeta</button>
-                    <button type="button" onclick="applyPlaqueDualPreset('#10B981', '#06B6D4', 'Esmeralda &amp; Cian')" class="px-2 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-emerald-400 text-[10px] font-bold text-emerald-300">Verde + Cian</button>
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button type="button" onclick="applyPlaqueDualPreset('#00F0D4', '#FF2E8B', 'Turquesa &amp; Fucsia')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-cyan-400 text-[10px] font-bold text-cyan-300">Turquesa + Fucsia</button>
+                    <button type="button" onclick="applyPlaqueDualPreset('#F5A623', '#EF4444', 'Oro &amp; Carmesí')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright">Oro + Rojo</button>
+                    <button type="button" onclick="applyPlaqueDualPreset('#38BDF8', '#A855F7', 'Cian &amp; Violeta')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-sky-400 text-[10px] font-bold text-sky-300">Cian + Violeta</button>
+                    <button type="button" onclick="applyPlaqueDualPreset('#10B981', '#06B6D4', 'Esmeralda &amp; Cian')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-emerald-400 text-[10px] font-bold text-emerald-300">Verde + Cian</button>
                 </div>
                 <div id="admin-plaque-detected-colors" class="flex flex-wrap gap-1.5"></div>
                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder cursor-pointer text-[10px] text-zinc-200">
-                        <input type="color" id="admin-plaque-color-input" value="#00F0D4" oninput="applyPlaqueCustomColor(this.value, 'Principal')" class="w-4 h-4 bg-transparent border-0 cursor-pointer p-0">
+                    <label class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1 rounded-lg bg-pantherCard border border-pantherBorder cursor-pointer text-[11px] sm:text-[10px] text-zinc-200">
+                        <input type="color" id="admin-plaque-color-input" value="#00F0D4" oninput="applyPlaqueCustomColor(this.value, 'Principal')" class="w-5 h-5 sm:w-4 sm:h-4 bg-transparent border-0 cursor-pointer p-0">
                         <span>Haz Izq / CTA</span>
                     </label>
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder cursor-pointer text-[10px] text-zinc-200">
-                        <input type="color" id="admin-plaque-secondary-input" value="#FF2E8B" oninput="applyPlaqueSecondaryColor(this.value)" class="w-4 h-4 bg-transparent border-0 cursor-pointer p-0">
+                    <label class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1 rounded-lg bg-pantherCard border border-pantherBorder cursor-pointer text-[11px] sm:text-[10px] text-zinc-200">
+                        <input type="color" id="admin-plaque-secondary-input" value="#FF2E8B" oninput="applyPlaqueSecondaryColor(this.value)" class="w-5 h-5 sm:w-4 sm:h-4 bg-transparent border-0 cursor-pointer p-0">
                         <span>Haz Der</span>
                     </label>
-                    <button type="button" onclick="togglePlaquePixelPicker()" class="px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">🖌️ Picar foto</button>
-                    <button type="button" id="admin-plaque-eyedropper-btn" onclick="pickPlaqueColorScreen()" class="hidden px-2.5 py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-200">💉 Cuentagotas</button>
+                    <button type="button" onclick="togglePlaquePixelPicker()" class="px-3 py-2 sm:px-2.5 sm:py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] sm:text-[10px] font-bold text-zinc-200">🖌️ Picar foto</button>
+                    <button type="button" id="admin-plaque-eyedropper-btn" onclick="pickPlaqueColorScreen()" class="hidden px-3 py-2 sm:px-2.5 sm:py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] sm:text-[10px] font-bold text-zinc-200">💉 Cuentagotas</button>
                 </div>
                 <div id="admin-plaque-picker-wrap" class="hidden pt-1 space-y-1">
-                    <p class="text-[10px] text-zinc-400">Hacé clic sobre el color del producto en la foto para teñir la placa:</p>
+                    <p class="text-[10px] text-zinc-400">Tocá sobre el color del producto en la foto para teñir la placa:</p>
                     <canvas id="admin-plaque-eyedropper-canvas" width="260" height="145" class="w-full max-w-[280px] rounded-xl border border-pantherBorder cursor-crosshair bg-pureBlack"></canvas>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Estudio de Imagen: Limpieza de Fondo, Rotación & Posición -->
-        <div class="p-3.5 rounded-2xl bg-pureBlack border border-pantherBorder space-y-3">
+        <!-- TAB 3: ENCUADRE, ROTACIÓN Y POSICIÓN TÁCTIL -->
+        <section data-studio-section="encuadre" class="studio-section p-3.5 rounded-2xl bg-pureBlack border border-pantherBorder space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-amberGold">✨ Fondo &amp; Recorte de Imagen</span>
-                <div class="flex flex-wrap gap-1 bg-pantherCard p-1 rounded-xl border border-pantherBorder">
-                    <button type="button" data-bgmode="auto" onclick="setAdminBgMode('auto')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">Auto</button>
-                    <button type="button" data-bgmode="cutout" onclick="setAdminBgMode('cutout')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">✂️ Sin fondo</button>
-                    <button type="button" data-bgmode="vignette" onclick="setAdminBgMode('vignette')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">Viñeta</button>
-                    <button type="button" data-bgmode="none" onclick="setAdminBgMode('none')" class="bgmode-btn px-2 py-1 rounded-lg text-[10px] font-bold">Original</button>
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Encaje de foto</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amberGold">🎛️ Encuadre del Calzado</span>
                 <div class="flex gap-1 bg-pantherCard p-1 rounded-xl border border-pantherBorder">
-                    <button type="button" id="fit-contain-btn" onclick="setAdminFitMode('contain')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Flotante completo</button>
-                    <button type="button" id="fit-cover-btn" onclick="setAdminFitMode('cover')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Cubrir marco</button>
+                    <button type="button" id="fit-contain-btn" onclick="setAdminFitMode('contain')" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold">Flotante</button>
+                    <button type="button" id="fit-cover-btn" onclick="setAdminFitMode('cover')" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold">Cubrir</button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="admin-drag-inline-btn" onclick="toggleAdminDragMove()" class="w-full py-2.5 px-3 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-xs font-bold text-zinc-200 transition flex items-center justify-center gap-2">
+                <span>✋ Arrastrar calzado directo sobre la vista previa</span>
+            </button>
+
+            <div class="space-y-3">
                 <div>
-                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
                         <span>Escala / Zoom</span>
                         <span id="admin-zoom-val" class="text-amberBright font-bold">100%</span>
                     </div>
-                    <input type="range" id="admin-plaque-zoom" min="65" max="165" value="100" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="stepAdminControl('admin-plaque-zoom', -5)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">−</button>
+                        <input type="range" id="admin-plaque-zoom" min="65" max="165" value="100" oninput="renderAdminPlaque()" class="plaque-slider w-full">
+                        <button type="button" onclick="stepAdminControl('admin-plaque-zoom', 5)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">+</button>
+                    </div>
                 </div>
+
                 <div>
-                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
                         <span>Inclinación</span>
                         <span id="admin-rot-val" class="text-amberBright font-bold">-7°</span>
                     </div>
-                    <input type="range" id="admin-plaque-rot" min="-22" max="22" value="-7" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
-                </div>
-                <div>
-                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
-                        <span>Posición X</span>
-                        <span id="admin-posx-val" class="text-amberBright font-bold">0%</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="stepAdminControl('admin-plaque-rot', -2)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">⟲</button>
+                        <input type="range" id="admin-plaque-rot" min="-22" max="22" value="-7" oninput="renderAdminPlaque()" class="plaque-slider w-full">
+                        <button type="button" onclick="stepAdminControl('admin-plaque-rot', 2)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">⟳</button>
                     </div>
-                    <input type="range" id="admin-plaque-posx" min="-35" max="35" value="0" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
                 </div>
-                <div>
-                    <div class="flex justify-between text-[10px] text-zinc-400 mb-1">
-                        <span>Posición Y</span>
-                        <span id="admin-posy-val" class="text-amberBright font-bold">0%</span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                            <span>Posición X</span>
+                            <span id="admin-posx-val" class="text-amberBright font-bold">0%</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="stepAdminControl('admin-plaque-posx', -4)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-xs">◀</button>
+                            <input type="range" id="admin-plaque-posx" min="-35" max="35" value="0" oninput="renderAdminPlaque()" class="plaque-slider w-full">
+                            <button type="button" onclick="stepAdminControl('admin-plaque-posx', 4)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-xs">▶</button>
+                        </div>
                     </div>
-                    <input type="range" id="admin-plaque-posy" min="-35" max="35" value="0" oninput="renderAdminPlaque()" class="w-full accent-[#F5A623]">
+                    <div>
+                        <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                            <span>Posición Y</span>
+                            <span id="admin-posy-val" class="text-amberBright font-bold">0%</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="stepAdminControl('admin-plaque-posy', -4)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-xs">▲</button>
+                            <input type="range" id="admin-plaque-posy" min="-35" max="35" value="0" oninput="renderAdminPlaque()" class="plaque-slider w-full">
+                            <button type="button" onclick="stepAdminControl('admin-plaque-posy', 4)" class="w-9 h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-xs">▼</button>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="flex flex-wrap gap-1.5 justify-between items-center pt-0.5">
+
+            <div class="flex flex-wrap gap-1.5 justify-between items-center pt-1">
                 <div class="flex gap-1.5">
-                    <button type="button" onclick="setAdminRotation(-8)" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold font-semibold">-8° Dinámico</button>
-                    <button type="button" onclick="setAdminRotation(0)" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-zinc-300">0° Recto</button>
+                    <button type="button" onclick="setAdminRotation(-8)" class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] sm:text-[10px] text-amberGold font-semibold">-8° Dinámico</button>
+                    <button type="button" onclick="setAdminRotation(0)" class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] sm:text-[10px] text-zinc-300">0° Recto</button>
                 </div>
-                <button type="button" onclick="resetAdminImageTransform()" class="text-[10px] font-bold text-zinc-400 hover:text-amberBright">↺ Restablecer encuadre</button>
+                <button type="button" onclick="resetAdminImageTransform()" class="text-[11px] sm:text-[10px] font-bold text-zinc-400 hover:text-amberBright py-1 px-2">↺ Restablecer</button>
             </div>
+        </section>
 
-            <!-- Precio y Promo en Tiempo Real -->
-            <div class="border-t border-pantherBorder pt-3 space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-emeraldDeal">💰 Precio, Descuento &amp; Cuotas en Vivo</span>
-                    <span id="admin-live-calc-readout" class="text-[10px] font-mono text-zinc-300"></span>
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <div>
-                        <label class="block text-[10px] text-zinc-400 mb-0.5">Lista ($)</label>
-                        <input type="number" id="admin-override-price" min="0" step="100" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] text-zinc-400 mb-0.5">% Off Transf.</label>
-                        <input type="number" id="admin-override-pct" min="0" max="90" step="1" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] text-zinc-400 mb-0.5">Cuotas s/i</label>
-                        <input type="number" id="admin-override-cuotas" min="1" max="24" step="1" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
-                    </div>
+        <!-- TAB 4: PRECIO, PROMO & TEXTOS -->
+        <section data-studio-section="precio" class="studio-section p-3.5 rounded-2xl bg-pureBlack border border-pantherBorder space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emeraldDeal">💰 Precio, Descuento &amp; Cuotas en Vivo</span>
+                <span id="admin-live-calc-readout" class="text-[10px] font-mono text-zinc-300"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-[10px] text-zinc-400 mb-0.5">Lista ($)</label>
+                    <input type="number" inputmode="numeric" id="admin-override-price" min="0" step="100" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs text-white focus:outline-none focus:border-amberGold">
                 </div>
                 <div>
-                    <div class="flex items-center justify-between mb-0.5">
-                        <label class="text-[10px] text-zinc-400">Etiqueta superior de promo (opcional)</label>
-                        <button type="button" onclick="setQuickPromo('⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES')" class="text-[10px] text-amberGold hover:underline">Oferta</button>
-                    </div>
-                    <input type="text" id="admin-plaque-promo" placeholder="Ej: ⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberGold">
+                    <label class="block text-[10px] text-zinc-400 mb-0.5">% Off Transf.</label>
+                    <input type="number" inputmode="numeric" id="admin-override-pct" min="0" max="90" step="1" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs text-white focus:outline-none focus:border-amberGold">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-zinc-400 mb-0.5">Cuotas s/i</label>
+                    <input type="number" inputmode="numeric" id="admin-override-cuotas" min="1" max="24" step="1" oninput="onAdminPricingInput()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-2.5 py-2.5 sm:py-1.5 text-sm sm:text-xs text-white focus:outline-none focus:border-amberGold">
                 </div>
             </div>
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <label class="text-[10px] text-zinc-400">Etiqueta superior de promo (opcional)</label>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="setQuickPromo('⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES')" class="text-[10px] text-amberGold font-semibold hover:underline">Oferta</button>
+                        <button type="button" onclick="setQuickPromo('')" class="text-[10px] text-zinc-400 hover:underline">Quitar</button>
+                    </div>
+                </div>
+                <input type="text" id="admin-plaque-promo" placeholder="Ej: ⚡ OFERTA ESPECIAL · ÚLTIMOS PARES DISPONIBLES" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2.5 sm:py-1.5 text-sm sm:text-xs text-white focus:outline-none focus:border-amberGold">
+            </div>
 
-            <div class="grid grid-cols-2 gap-2 pt-1 text-xs border-t border-pantherBorder">
-                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer pt-1">
-                    <input type="checkbox" id="admin-opt-logo" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
+            <div class="grid grid-cols-2 gap-2.5 pt-2 text-xs border-t border-pantherBorder">
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer py-1">
+                    <input type="checkbox" id="admin-opt-logo" checked onchange="renderAdminPlaque()" class="w-4 h-4 accent-[#F5A623]">
                     <span>Logo &amp; @usuario</span>
                 </label>
-                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer pt-1">
-                    <input type="checkbox" id="admin-opt-price" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Tarjeta Precio + Cuotas</span>
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer py-1">
+                    <input type="checkbox" id="admin-opt-price" checked onchange="renderAdminPlaque()" class="w-4 h-4 accent-[#F5A623]">
+                    <span>Precio + Cuotas</span>
                 </label>
-                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
-                    <input type="checkbox" id="admin-opt-specs" onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Colores, talles y specs</span>
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer py-1">
+                    <input type="checkbox" id="admin-opt-specs" onchange="renderAdminPlaque()" class="w-4 h-4 accent-[#F5A623]">
+                    <span>Colores y talles</span>
                 </label>
-                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
-                    <input type="checkbox" id="admin-opt-location" checked onchange="renderAdminPlaque()" class="accent-[#F5A623]">
-                    <span>Bahía Blanca en pie</span>
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer py-1">
+                    <input type="checkbox" id="admin-opt-location" checked onchange="renderAdminPlaque()" class="w-4 h-4 accent-[#F5A623]">
+                    <span>Bahía Blanca</span>
                 </label>
-                <label class="col-span-2 flex items-center gap-2 text-zinc-400 cursor-pointer text-[11px]">
-                    <input type="checkbox" id="admin-opt-watermark" onchange="renderAdminPlaque()" class="accent-[#F5A623]">
+                <label class="col-span-2 flex items-center gap-2 text-zinc-400 cursor-pointer text-[11px] py-0.5">
+                    <input type="checkbox" id="admin-opt-watermark" onchange="renderAdminPlaque()" class="w-4 h-4 accent-[#F5A623]">
                     <span>Logo extra sobre esquina del calzado (no recomendado)</span>
                 </label>
             </div>
 
             <div>
-                <div class="flex items-center justify-between mb-1">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                     <label class="text-[10px] font-bold uppercase text-zinc-400">Texto botón CTA</label>
                     <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="setQuickCta('PEDÍ EL TUYO AHORA')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold">Estándar</button>
-                        <button type="button" onclick="setQuickCta('ENVÍOS HOY EN BAHÍA BLANCA')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold">Bahía Blanca</button>
-                        <button type="button" onclick="setQuickCta('ÚLTIMOS TALLES · CONSULTÁ')" class="px-2 py-0.5 rounded bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold">Urgencia</button>
+                        <button type="button" onclick="setQuickCta('PEDÍ EL TUYO AHORA')" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold font-semibold">Estándar</button>
+                        <button type="button" onclick="setQuickCta('ENVÍOS HOY EN BAHÍA BLANCA')" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold font-semibold">Bahía Blanca</button>
+                        <button type="button" onclick="setQuickCta('ÚLTIMOS TALLES · CONSULTÁ')" class="px-2.5 py-1 sm:py-0.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] text-amberGold font-semibold">Urgencia</button>
                     </div>
                 </div>
-                <input type="text" id="admin-plaque-cta" value="PEDÍ EL TUYO AHORA" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amberGold">
+                <input type="text" id="admin-plaque-cta" value="PEDÍ EL TUYO AHORA" oninput="renderAdminPlaque()" class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3 py-2.5 sm:py-2 text-sm sm:text-xs text-white focus:outline-none focus:border-amberGold">
             </div>
-        </div>
+        </section>
 
-        <!-- Copy por Red Social & Compartir Directo -->
-        <div class="space-y-2.5">
+        <!-- TAB 5: COPY POR RED SOCIAL & DESCARGAS / COMPARTIR -->
+        <section data-studio-section="publicar" class="studio-section space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">3. Copy Recomendado & Compartir</label>
-                <div class="flex gap-1 flex-wrap">
-                    <button type="button" onclick="applyPlatformCaption('instagram')" class="px-2 py-0.5 rounded bg-pureBlack border border-pantherBorder hover:border-amberGold text-[10px] text-zinc-300">📸 IG</button>
-                    <button type="button" onclick="applyPlatformCaption('whatsapp')" class="px-2 py-0.5 rounded bg-pureBlack border border-pantherBorder hover:border-waGreen text-[10px] text-waGreen">💬 WA</button>
-                    <button type="button" onclick="applyPlatformCaption('facebook')" class="px-2 py-0.5 rounded bg-pureBlack border border-pantherBorder hover:border-mpBlue text-[10px] text-sky-300">📘 FB</button>
-                    <button type="button" onclick="applyPlatformCaption('tiktok')" class="px-2 py-0.5 rounded bg-pureBlack border border-pantherBorder hover:border-white text-[10px] text-white">🎵 TikTok</button>
+                <label class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">3. Copy Recomendado &amp; Compartir</label>
+                <div class="flex gap-1.5 flex-wrap">
+                    <button type="button" onclick="applyPlatformCaption('instagram')" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-amberGold text-[11px] sm:text-[10px] text-zinc-300 font-semibold">📸 IG</button>
+                    <button type="button" onclick="applyPlatformCaption('whatsapp')" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-waGreen text-[11px] sm:text-[10px] text-waGreen font-semibold">💬 WA</button>
+                    <button type="button" onclick="applyPlatformCaption('facebook')" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-mpBlue text-[11px] sm:text-[10px] text-sky-300 font-semibold">📘 FB</button>
+                    <button type="button" onclick="applyPlatformCaption('tiktok')" class="px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder hover:border-white text-[11px] sm:text-[10px] text-white font-semibold">🎵 TikTok</button>
                 </div>
             </div>
-            <textarea id="admin-plaque-caption" rows="4" class="w-full bg-pureBlack border border-pantherBorder rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-amberGold"></textarea>
+            <textarea id="admin-plaque-caption" rows="4" class="w-full bg-pureBlack border border-pantherBorder rounded-xl p-3 text-sm sm:text-xs text-zinc-200 focus:outline-none focus:border-amberGold"></textarea>
 
             <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="downloadAdminPlaque('image/png')" class="py-2.5 px-2 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-[11px] uppercase transition">⬇ PNG HD</button>
-                <button type="button" onclick="downloadAdminPlaque('image/jpeg')" class="py-2.5 px-2 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/45 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">⚡ JPG Liviano</button>
-                <button type="button" onclick="copyAdminPlaque()" class="py-2.5 px-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-bold text-[11px] uppercase transition">📋 Copiar Img</button>
+                <button type="button" onclick="downloadAdminPlaque('image/png')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-[11px] uppercase transition">⬇ PNG HD</button>
+                <button type="button" onclick="downloadAdminPlaque('image/jpeg')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/45 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">⚡ JPG</button>
+                <button type="button" onclick="copyAdminPlaque()" class="py-3 sm:py-2.5 px-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-bold text-[11px] uppercase transition">📋 Copiar</button>
             </div>
 
-            <button type="button" onclick="downloadAdminCampaignPack()" class="w-full py-2 px-3 rounded-xl bg-purple-500/15 border border-purple-500/40 hover:bg-purple-500 hover:text-white text-purple-200 font-bold text-[11px] uppercase tracking-wider transition">
+            <button type="button" onclick="downloadAdminCampaignPack()" class="w-full py-2.5 px-3 rounded-xl bg-purple-500/15 border border-purple-500/40 hover:bg-purple-500 hover:text-white text-purple-200 font-bold text-[11px] uppercase tracking-wider transition">
                 📦 Descargar Pack Campaña (9:16 + 4:5 + 1:1)
             </button>
 
-            <button type="button" onclick="shareAdminNetwork('native')" class="w-full py-2.5 px-4 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-bold text-xs uppercase tracking-wider transition">📱 Compartir Directo desde Dispositivo (IG / WA / Apps)</button>
+            <button type="button" onclick="shareAdminNetwork('native')" class="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-bold text-xs uppercase tracking-wider transition">📱 Compartir Directo desde Celular (IG / WA / Apps)</button>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button type="button" onclick="shareAdminNetwork('instagram')" class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-[#833AB4]/30 via-[#FD1D1D]/25 to-[#F77737]/30 border border-pink-500/40 hover:border-pink-400 text-white text-[11px] font-bold">📸 Instagram</button>
-                <button type="button" onclick="shareAdminNetwork('whatsapp')" class="py-2.5 px-2 rounded-xl bg-waGreen/20 border border-waGreen/50 hover:bg-waGreen hover:text-pureBlack text-waGreen text-[11px] font-bold transition">💬 WhatsApp</button>
-                <button type="button" onclick="shareAdminNetwork('facebook')" class="py-2.5 px-2 rounded-xl bg-[#1877F2]/20 border border-[#1877F2]/40 hover:bg-[#1877F2] text-white text-[11px] font-bold transition">📘 Facebook</button>
-                <button type="button" onclick="shareAdminNetwork('tiktok')" class="py-2.5 px-2 rounded-xl bg-white/10 border border-white/25 hover:bg-white hover:text-pureBlack text-white text-[11px] font-bold transition">🎵 TikTok</button>
+                <button type="button" onclick="shareAdminNetwork('instagram')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-gradient-to-r from-[#833AB4]/30 via-[#FD1D1D]/25 to-[#F77737]/30 border border-pink-500/40 hover:border-pink-400 text-white text-[11px] font-bold">📸 Instagram</button>
+                <button type="button" onclick="shareAdminNetwork('whatsapp')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-waGreen/20 border border-waGreen/50 hover:bg-waGreen hover:text-pureBlack text-waGreen text-[11px] font-bold transition">💬 WhatsApp</button>
+                <button type="button" onclick="shareAdminNetwork('facebook')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-[#1877F2]/20 border border-[#1877F2]/40 hover:bg-[#1877F2] text-white text-[11px] font-bold transition">📘 Facebook</button>
+                <button type="button" onclick="shareAdminNetwork('tiktok')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-white/10 border border-white/25 hover:bg-white hover:text-pureBlack text-white text-[11px] font-bold transition">🎵 TikTok</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="shareAdminNetwork('x')" class="py-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-white/40 text-zinc-200 text-[11px] font-semibold">𝕏 X (Twitter)</button>
-                <button type="button" onclick="shareAdminNetwork('telegram')" class="py-2 rounded-xl bg-[#229ED9]/15 border border-[#229ED9]/40 hover:bg-[#229ED9] text-white text-[11px] font-semibold transition">✈️ Telegram</button>
+                <button type="button" onclick="shareAdminNetwork('x')" class="py-2.5 sm:py-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-white/40 text-zinc-200 text-[11px] font-semibold">𝕏 X (Twitter)</button>
+                <button type="button" onclick="shareAdminNetwork('telegram')" class="py-2.5 sm:py-2 rounded-xl bg-[#229ED9]/15 border border-[#229ED9]/40 hover:bg-[#229ED9] text-white text-[11px] font-semibold transition">✈️ Telegram</button>
             </div>
 
             <p id="admin-plaque-status" class="hidden text-[11px] text-emeraldDeal bg-emeraldDeal/10 border border-emeraldDeal/35 rounded-xl px-3 py-2"></p>
-        </div>
+        </section>
     </div>
 
-    <!-- Columna Derecha: Vista Previa Placa + Vista Previa Link Social (WhatsApp / Facebook OG) -->
-    <div class="xl:col-span-7 space-y-5">
-        <div class="bg-pantherCard border border-pantherBorder rounded-3xl p-5 flex flex-col items-center">
-            <div class="w-full flex items-center justify-between border-b border-pantherBorder pb-3 mb-4">
-                <div>
-                    <span id="admin-preview-badge" class="px-2.5 py-1 rounded-full bg-amberGold/15 border border-amberGold/40 text-amberBright text-[10px] font-bold uppercase">9:16 · 1080 × 1920</span>
-                    <span id="admin-preview-hint" class="text-[11px] text-zinc-400 ml-2"></span>
-                </div>
-                <span id="admin-rendering-ind" class="hidden text-[11px] text-amberGold font-semibold">Renderizando...</span>
+    <!-- Previsualización real de URL compartida (Open Graph) -->
+    <div id="admin-og-preview-card" class="order-3 xl:order-none xl:col-span-7 xl:col-start-6 xl:row-start-2 bg-pantherCard border border-pantherBorder rounded-2xl sm:rounded-3xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Previsualización de URL Compartida</p>
+                <h3 class="font-brand font-bold italic text-sm sm:text-base text-white uppercase">Cómo se ve tu enlace en WhatsApp, Facebook &amp; X</h3>
             </div>
-
-            <div class="w-full flex items-center justify-center bg-pureBlack border border-pantherBorder rounded-2xl p-4 min-h-[420px]">
-                <canvas id="admin-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full max-h-[76vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10 object-contain"></canvas>
+            <div class="flex gap-2">
+                <button type="button" onclick="copyAdminProductUrl()" class="px-3 py-2 sm:py-1.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-[11px] uppercase transition">🔗 Copiar URL</button>
+                <a id="og-preview-open-link" href="#" target="_blank" class="px-3 py-2 sm:py-1.5 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-200 text-[11px] font-semibold transition">Probar Link ↗</a>
             </div>
         </div>
 
-        <!-- Previsualización real de URL compartida (Open Graph) -->
-        <div class="bg-pantherCard border border-pantherBorder rounded-3xl p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Previsualización de URL Compartida</p>
-                    <h3 class="font-brand font-bold italic text-base text-white uppercase">Cómo se ve tu enlace en WhatsApp, Facebook & X</h3>
-                </div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="copyAdminProductUrl()" class="px-3 py-1.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-[11px] uppercase transition">🔗 Copiar URL</button>
-                    <a id="og-preview-open-link" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-200 text-[11px] font-semibold transition">Probar Link ↗</a>
-                </div>
+        <div class="bg-[#0B141A] border border-white/10 rounded-2xl overflow-hidden flex flex-col sm:flex-row">
+            <div class="sm:w-44 aspect-video sm:aspect-square bg-pureBlack shrink-0 flex items-center justify-center overflow-hidden">
+                <img id="og-preview-img" src="" alt="" class="w-full h-full object-contain">
             </div>
-
-            <div class="bg-[#0B141A] border border-white/10 rounded-2xl overflow-hidden flex flex-col sm:flex-row">
-                <div class="sm:w-44 aspect-video sm:aspect-square bg-pureBlack shrink-0 flex items-center justify-center overflow-hidden">
-                    <img id="og-preview-img" src="" alt="" class="w-full h-full object-contain">
-                </div>
-                <div class="p-3.5 space-y-1 min-w-0 flex-1 flex flex-col justify-center">
-                    <p id="og-preview-domain" class="text-[10px] uppercase tracking-wider text-emeraldDeal font-bold"></p>
-                    <p id="og-preview-title" class="font-bold text-sm text-white truncate"></p>
-                    <p id="og-preview-desc" class="text-xs text-zinc-300 line-clamp-2"></p>
-                    <p id="og-preview-url" class="text-[11px] font-mono text-zinc-400 truncate pt-1"></p>
-                </div>
+            <div class="p-3.5 space-y-1 min-w-0 flex-1 flex flex-col justify-center">
+                <p id="og-preview-domain" class="text-[10px] uppercase tracking-wider text-emeraldDeal font-bold"></p>
+                <p id="og-preview-title" class="font-bold text-sm text-white truncate"></p>
+                <p id="og-preview-desc" class="text-xs text-zinc-300 line-clamp-2"></p>
+                <p id="og-preview-url" class="text-[11px] font-mono text-zinc-400 truncate pt-1"></p>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Barra Inferior Fija Móvil de Herramientas (siempre accesible con el pulgar) -->
+<div class="xl:hidden fixed bottom-0 left-0 right-0 z-40 glass-nav border-t border-pantherBorder px-2 py-1.5 shadow-[0_-10px_28px_rgba(0,0,0,0.75)]">
+    <div id="admin-studio-tabs" class="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+        <button type="button" data-studio-tab-btn="foto" onclick="selectAdminStudioTab('foto')" class="studio-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-[10px] font-bold leading-tight min-h-[46px]">
+            <span class="text-sm leading-none mb-0.5">👟</span><span>Foto</span>
+        </button>
+        <button type="button" data-studio-tab-btn="estilo" onclick="selectAdminStudioTab('estilo')" class="studio-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-[10px] font-bold leading-tight min-h-[46px]">
+            <span class="text-sm leading-none mb-0.5">🎨</span><span>Estilo</span>
+        </button>
+        <button type="button" data-studio-tab-btn="encuadre" onclick="selectAdminStudioTab('encuadre')" class="studio-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-[10px] font-bold leading-tight min-h-[46px]">
+            <span class="text-sm leading-none mb-0.5">🎛️</span><span>Mover</span>
+        </button>
+        <button type="button" data-studio-tab-btn="precio" onclick="selectAdminStudioTab('precio')" class="studio-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-[10px] font-bold leading-tight min-h-[46px]">
+            <span class="text-sm leading-none mb-0.5">💰</span><span>Precio</span>
+        </button>
+        <button type="button" data-studio-tab-btn="publicar" onclick="selectAdminStudioTab('publicar')" class="studio-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-[10px] font-bold leading-tight min-h-[46px]">
+            <span class="text-sm leading-none mb-0.5">🚀</span><span>Subir</span>
+        </button>
     </div>
 </div>
 
@@ -384,6 +511,11 @@ $studioBoot = [
         customPhotoUrl: '',
         captionPlatform: 'instagram',
         captionDirty: false,
+        activeTab: 'foto',
+        mobileShowAll: false,
+        mobilePinned: true,
+        mobileCompactPreview: true,
+        dragMoveMode: false,
         renderPromise: Promise.resolve(),
     };
 
@@ -962,6 +1094,212 @@ $studioBoot = [
         });
     }
 
+    const STUDIO_TAB_LABELS = {
+        foto: '👟 Foto & Producto',
+        estilo: '🎨 Estilo, Tamaño & Fondo',
+        encuadre: '🎛️ Mover, Rotar & Escala',
+        precio: '💰 Precio, Promo & Botón',
+        publicar: '🚀 Copiar & Compartir',
+    };
+
+    function applyStudioMobileVisibility() {
+        const showAll = Boolean(plaqueState.mobileShowAll);
+        const curTab = plaqueState.activeTab || 'foto';
+
+        document.querySelectorAll('#admin-studio-tabs .studio-tab-btn').forEach((btn) => {
+            const active = !showAll && btn.dataset.studioTabBtn === curTab;
+            btn.className = `studio-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-[10px] font-bold leading-tight min-h-[46px] transition ${active
+                ? 'bg-amberGold text-pureBlack border-amberBright shadow-[0_0_16px_rgba(245,166,35,0.28)]'
+                : 'bg-pureBlack text-zinc-300 border-pantherBorder hover:border-amberGold'}`;
+        });
+
+        const lblEl = document.getElementById('admin-mobile-section-label');
+        if (lblEl) {
+            lblEl.textContent = showAll ? '📋 Todas las herramientas' : (STUDIO_TAB_LABELS[curTab] || 'Herramientas de Edición');
+        }
+
+        document.querySelectorAll('#admin-studio-panel .studio-section').forEach((sec) => {
+            const matches = showAll || sec.dataset.studioSection === curTab;
+            sec.classList.toggle('studio-mobile-hidden', !matches);
+        });
+
+        const ogCard = document.getElementById('admin-og-preview-card');
+        if (ogCard) {
+            const showOg = showAll || curTab === 'publicar';
+            ogCard.classList.toggle('studio-mobile-hidden', !showOg);
+        }
+
+        const allBtn = document.getElementById('admin-show-all-btn');
+        if (allBtn) {
+            allBtn.textContent = showAll ? '📱 Pestañas' : '📋 Ver todo';
+            allBtn.className = showAll
+                ? 'px-2.5 py-1 rounded-full bg-amberGold text-pureBlack text-[10px] font-bold transition'
+                : 'px-2.5 py-1 rounded-full bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300 transition';
+        }
+    }
+
+    function selectAdminStudioTab(tabKey, skipScroll = false) {
+        plaqueState.activeTab = tabKey || 'foto';
+        plaqueState.mobileShowAll = false;
+        applyStudioMobileVisibility();
+        if (!skipScroll && window.innerWidth < 1280) {
+            const panel = document.getElementById('admin-studio-panel');
+            const preview = document.getElementById('admin-preview-card');
+            if (panel) {
+                const boundary = (plaqueState.mobilePinned && preview) ? (preview.getBoundingClientRect().bottom + 10) : 74;
+                const overlap = boundary - panel.getBoundingClientRect().top;
+                if (overlap > 0) {
+                    window.scrollTo({ top: Math.max(0, window.scrollY - overlap - 4), behavior: 'auto' });
+                }
+            }
+        }
+    }
+
+    function toggleAdminMobileShowAll() {
+        plaqueState.mobileShowAll = !plaqueState.mobileShowAll;
+        applyStudioMobileVisibility();
+    }
+
+    function toggleAdminPreviewPin() {
+        plaqueState.mobilePinned = !plaqueState.mobilePinned;
+        const card = document.getElementById('admin-preview-card');
+        const btn = document.getElementById('admin-pin-toggle-btn');
+        if (card) {
+            card.classList.toggle('sticky', plaqueState.mobilePinned);
+            card.classList.toggle('top-16', plaqueState.mobilePinned);
+            card.classList.toggle('z-20', plaqueState.mobilePinned);
+        }
+        if (btn) {
+            btn.textContent = plaqueState.mobilePinned ? '📌 Fija' : '🔓 Suelta';
+            btn.className = plaqueState.mobilePinned
+                ? 'xl:hidden px-2 py-1 rounded-lg bg-amberGold/15 border border-amberGold/40 text-[10px] font-bold text-amberBright transition'
+                : 'xl:hidden px-2 py-1 rounded-lg bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300 transition';
+        }
+    }
+
+    function toggleAdminPreviewExpand() {
+        plaqueState.mobileCompactPreview = !plaqueState.mobileCompactPreview;
+        const card = document.getElementById('admin-preview-card');
+        const stage = document.getElementById('admin-preview-stage');
+        const btn = document.getElementById('admin-expand-toggle-btn');
+        if (card) {
+            card.classList.toggle('preview-expanded', !plaqueState.mobileCompactPreview);
+        }
+        if (stage) {
+            stage.classList.toggle('min-h-[210px]', plaqueState.mobileCompactPreview);
+            stage.classList.toggle('min-h-[320px]', !plaqueState.mobileCompactPreview);
+        }
+        if (btn) {
+            btn.textContent = plaqueState.mobileCompactPreview ? '⤢ Grande' : '⤡ Compacta';
+        }
+    }
+
+    function cycleAdminFormatMobile() {
+        if (window.innerWidth >= 1280) return;
+        const order = ['story', 'portrait', 'post', 'landscape'];
+        const curIdx = order.indexOf(plaqueState.formatKey || 'story');
+        const nextFmt = order[(curIdx + 1) % order.length];
+        selectAdminFormat(nextFmt);
+    }
+
+    function stepAdminControl(inputId, delta) {
+        const el = document.getElementById(inputId);
+        if (!el) return;
+        const min = Number(el.min ?? -999);
+        const max = Number(el.max ?? 999);
+        const cur = Number(el.value || 0);
+        const next = Math.max(min, Math.min(max, cur + Number(delta || 0)));
+        el.value = String(next);
+        renderAdminPlaque();
+    }
+
+    function toggleAdminDragMove(forceState) {
+        plaqueState.dragMoveMode = (typeof forceState === 'boolean') ? forceState : !plaqueState.dragMoveMode;
+        const active = plaqueState.dragMoveMode;
+        const canvas = document.getElementById('admin-plaque-canvas');
+        const topBtn = document.getElementById('admin-drag-toggle-btn');
+        const inlineBtn = document.getElementById('admin-drag-inline-btn');
+        const hint = document.getElementById('admin-drag-hint');
+
+        if (canvas) {
+            canvas.classList.toggle('touch-none', active);
+            canvas.classList.toggle('touch-pan-y', !active);
+            canvas.classList.toggle('cursor-grab', active);
+            canvas.classList.toggle('border-amberGold', active);
+            canvas.classList.toggle('border-white/10', !active);
+        }
+        if (topBtn) {
+            topBtn.textContent = active ? '✓ Listo' : '✋ Mover foto';
+            topBtn.className = active
+                ? 'px-2.5 py-1 rounded-lg bg-amberGold text-pureBlack text-[10px] font-extrabold transition'
+                : 'px-2.5 py-1 rounded-lg bg-pureBlack border border-pantherBorder text-[10px] font-bold text-zinc-300 hover:border-amberGold transition';
+        }
+        if (inlineBtn) {
+            inlineBtn.className = active
+                ? 'w-full py-2.5 px-3 rounded-xl bg-amberGold text-pureBlack font-extrabold text-xs transition flex items-center justify-center gap-2'
+                : 'w-full py-2.5 px-3 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-xs font-bold text-zinc-200 transition flex items-center justify-center gap-2';
+            inlineBtn.innerHTML = active
+                ? '<span>✓ Arrastrando foto en vivo (tocá acá para fijar)</span>'
+                : '<span>✋ Arrastrar calzado directo sobre la vista previa</span>';
+        }
+        if (hint) {
+            hint.classList.toggle('hidden', !active);
+        }
+    }
+
+    function bindCanvasTouchDrag() {
+        const canvas = document.getElementById('admin-plaque-canvas');
+        if (!canvas) return;
+        let dragging = false;
+        let startClientX = 0;
+        let startClientY = 0;
+        let startOffX = 0;
+        let startOffY = 0;
+        let rafId = 0;
+
+        const scheduleRender = () => {
+            if (rafId) return;
+            rafId = window.requestAnimationFrame(() => {
+                rafId = 0;
+                renderAdminPlaque();
+            });
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!plaqueState.dragMoveMode) return;
+            dragging = true;
+            startClientX = e.clientX;
+            startClientY = e.clientY;
+            startOffX = Number(document.getElementById('admin-plaque-posx')?.value ?? 0);
+            startOffY = Number(document.getElementById('admin-plaque-posy')?.value ?? 0);
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+            e.preventDefault();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!dragging || !plaqueState.dragMoveMode) return;
+            const rect = canvas.getBoundingClientRect();
+            const sensX = 100 / Math.max(120, rect.width * 0.52);
+            const sensY = 100 / Math.max(120, rect.height * 0.42);
+            const nextX = Math.max(-35, Math.min(35, Math.round(startOffX + (e.clientX - startClientX) * sensX)));
+            const nextY = Math.max(-35, Math.min(35, Math.round(startOffY + (e.clientY - startClientY) * sensY)));
+            const xEl = document.getElementById('admin-plaque-posx');
+            const yEl = document.getElementById('admin-plaque-posy');
+            if (xEl) xEl.value = String(nextX);
+            if (yEl) yEl.value = String(nextY);
+            scheduleRender();
+            e.preventDefault();
+        });
+
+        const endDrag = (e) => {
+            if (!dragging) return;
+            dragging = false;
+            try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+        };
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         if (typeof window.EyeDropper === 'function') {
             document.getElementById('admin-plaque-eyedropper-btn')?.classList.remove('hidden');
@@ -978,6 +1316,7 @@ $studioBoot = [
                 if (picked) applyPlaqueCustomColor(picked.hex, picked.nameEs);
             });
         }
+        bindCanvasTouchDrag();
         const pInit = getActiveAdminProduct();
         plaqueState.selectedColor = (pInit && pInit.colors && pInit.colors[0]) || '';
         if (pInit && plaqueState.selectedColor && pInit.colorImages && pInit.colorImages[plaqueState.selectedColor]) {
@@ -995,5 +1334,6 @@ $studioBoot = [
         setAdminBgMode('auto');
         selectAdminTheme('neon');
         selectAdminFormat('story');
+        selectAdminStudioTab('foto', true);
     });
 </script>

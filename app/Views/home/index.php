@@ -841,34 +841,34 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <!-- ==================== 9. MODALES PARA CLIENTES ==================== -->
 
     <!-- Compartir & Placas para Redes Sociales -->
-    <div id="share-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-5">
+    <div id="share-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-5">
         <div class="absolute inset-0 bg-black/88 backdrop-blur-md" onclick="closeShareModal()"></div>
-        <div class="relative z-10 w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-pantherCard border border-pantherBorder rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between border-b border-pantherBorder pb-3">
-                <div>
+        <div class="relative z-10 w-full max-w-4xl max-h-[94vh] overflow-y-auto bg-pantherCard border border-pantherBorder rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-2xl space-y-3.5 sm:space-y-4">
+            <div class="flex items-center justify-between border-b border-pantherBorder pb-2.5 sm:pb-3">
+                <div class="min-w-0 pr-2">
                     <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-amberGold">Placas para Redes Sociales</p>
-                    <h3 id="share-product-name" class="font-brand font-bold italic text-xl text-white uppercase">COMPARTIR PRODUCTO</h3>
+                    <h3 id="share-product-name" class="font-brand font-bold italic text-lg sm:text-xl text-white uppercase truncate">COMPARTIR PRODUCTO</h3>
                 </div>
-                <button onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-pureBlack border border-pantherBorder text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
+                <button onclick="closeShareModal()" aria-label="Cerrar" class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-full bg-pureBlack border border-pantherBorder text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
                 <!-- Vista Previa Placa -->
-                <div class="lg:col-span-6 space-y-3">
-                    <div class="flex flex-wrap gap-1.5" id="store-plaque-formats">
-                        <button type="button" data-fmt="story" onclick="selectStorePlaqueFormat('story')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">9:16 Historia/Reel</button>
-                        <button type="button" data-fmt="portrait" onclick="selectStorePlaqueFormat('portrait')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">4:5 Vertical IG</button>
-                        <button type="button" data-fmt="post" onclick="selectStorePlaqueFormat('post')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">1:1 Cuadrado</button>
-                        <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn px-2.5 py-1.5 rounded-xl border text-[11px] font-bold">16:9 Banner</button>
+                <div class="lg:col-span-6 space-y-2.5 sm:space-y-3">
+                    <div class="flex gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5" id="store-plaque-formats">
+                        <button type="button" data-fmt="story" onclick="selectStorePlaqueFormat('story')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">9:16 Historia/Reel</button>
+                        <button type="button" data-fmt="portrait" onclick="selectStorePlaqueFormat('portrait')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">4:5 Vertical IG</button>
+                        <button type="button" data-fmt="post" onclick="selectStorePlaqueFormat('post')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">1:1 Cuadrado</button>
+                        <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">16:9 Banner</button>
                     </div>
 
-                    <div class="flex flex-wrap gap-1.5" id="store-plaque-themes">
-                        <button type="button" data-theme="neon" onclick="selectStorePlaqueTheme('neon')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">💎 Turquesa &amp; Fucsia</button>
-                        <button type="button" data-theme="obsidian" onclick="selectStorePlaqueTheme('obsidian')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🖤 Obsidian Oro</button>
-                        <button type="button" data-theme="bahia" onclick="selectStorePlaqueTheme('bahia')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">⚡ Bahía Azul</button>
-                        <button type="button" data-theme="emerald" onclick="selectStorePlaqueTheme('emerald')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🌿 Esmeralda Pro</button>
-                        <button type="button" data-theme="flash" onclick="selectStorePlaqueTheme('flash')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🔥 Flash</button>
-                        <button type="button" data-theme="clean" onclick="selectStorePlaqueTheme('clean')" class="store-theme-btn px-2.5 py-1 rounded-lg border text-[10px] font-bold">🤍 Blanco Pro</button>
+                    <div class="flex gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5" id="store-plaque-themes">
+                        <button type="button" data-theme="neon" onclick="selectStorePlaqueTheme('neon')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">💎 Turquesa &amp; Fucsia</button>
+                        <button type="button" data-theme="obsidian" onclick="selectStorePlaqueTheme('obsidian')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🖤 Obsidian Oro</button>
+                        <button type="button" data-theme="bahia" onclick="selectStorePlaqueTheme('bahia')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">⚡ Bahía Azul</button>
+                        <button type="button" data-theme="emerald" onclick="selectStorePlaqueTheme('emerald')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🌿 Esmeralda Pro</button>
+                        <button type="button" data-theme="flash" onclick="selectStorePlaqueTheme('flash')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🔥 Flash</button>
+                        <button type="button" data-theme="clean" onclick="selectStorePlaqueTheme('clean')" class="store-theme-btn shrink-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg border text-[10px] font-bold">🤍 Blanco Pro</button>
                     </div>
 
                     <div id="store-plaque-colors" class="hidden flex flex-wrap gap-1.5"></div>
@@ -877,41 +877,41 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     <div class="flex items-center justify-between gap-2 text-[11px] bg-pureBlack border border-pantherBorder rounded-xl px-3 py-1.5">
                         <span id="store-plaque-dims" class="text-amberBright font-semibold">1080 × 1920 px</span>
                         <div class="flex gap-1">
-                            <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2 py-0.5 rounded-lg font-bold">Encajar</button>
-                            <button type="button" id="store-fit-cover" onclick="setStorePlaqueFit('cover')" class="px-2 py-0.5 rounded-lg font-bold">Cubrir</button>
+                            <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Encajar</button>
+                            <button type="button" id="store-fit-cover" onclick="setStorePlaqueFit('cover')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Cubrir</button>
                         </div>
                     </div>
 
-                    <div class="bg-pureBlack border border-pantherBorder rounded-2xl p-3 flex items-center justify-center min-h-[280px]">
-                        <canvas id="store-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full max-h-[52vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10 object-contain"></canvas>
+                    <div class="bg-pureBlack border border-pantherBorder rounded-2xl p-2 sm:p-3 flex items-center justify-center min-h-[220px] sm:min-h-[280px]">
+                        <canvas id="store-plaque-canvas" style="aspect-ratio: 9 / 16;" class="max-w-full max-h-[42vh] sm:max-h-[52vh] w-auto h-auto rounded-xl shadow-2xl border border-white/10 object-contain"></canvas>
                     </div>
                 </div>
 
                 <!-- Opciones de Compartir Directo -->
-                <div class="lg:col-span-6 space-y-3">
-                    <button type="button" onclick="shareStoreNetwork('native')" class="w-full py-3 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider transition shadow-[0_0_20px_rgba(245,166,35,0.28)]">
+                <div class="lg:col-span-6 space-y-2.5 sm:space-y-3">
+                    <button type="button" onclick="shareStoreNetwork('native')" class="w-full py-3.5 sm:py-3 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-xs uppercase tracking-wider transition shadow-[0_0_20px_rgba(245,166,35,0.28)]">
                         📱 Compartir Directo desde Dispositivo (IG / WhatsApp / Apps)
                     </button>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="shareStoreNetwork('instagram')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#833AB4]/30 via-[#FD1D1D]/25 to-[#F77737]/30 border border-pink-500/40 text-white font-bold text-xs transition">📸 Instagram (Historia/Post)</button>
-                        <button type="button" onclick="shareStoreNetwork('whatsapp')" class="py-2.5 px-3 rounded-xl bg-waGreen hover:bg-emerald-400 text-pureBlack font-bold text-xs transition">💬 WhatsApp</button>
-                        <button type="button" onclick="shareStoreNetwork('facebook')" class="py-2.5 px-3 rounded-xl bg-[#1877F2]/25 border border-[#1877F2]/50 hover:bg-[#1877F2] text-white font-bold text-xs transition">📘 Facebook</button>
-                        <button type="button" onclick="shareStoreNetwork('tiktok')" class="py-2.5 px-3 rounded-xl bg-white/10 border border-white/25 hover:bg-white hover:text-pureBlack text-white font-bold text-xs transition">🎵 TikTok / Reel</button>
+                        <button type="button" onclick="shareStoreNetwork('instagram')" class="py-3 sm:py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#833AB4]/30 via-[#FD1D1D]/25 to-[#F77737]/30 border border-pink-500/40 text-white font-bold text-xs transition">📸 Instagram</button>
+                        <button type="button" onclick="shareStoreNetwork('whatsapp')" class="py-3 sm:py-2.5 px-3 rounded-xl bg-waGreen hover:bg-emerald-400 text-pureBlack font-bold text-xs transition">💬 WhatsApp</button>
+                        <button type="button" onclick="shareStoreNetwork('facebook')" class="py-3 sm:py-2.5 px-3 rounded-xl bg-[#1877F2]/25 border border-[#1877F2]/50 hover:bg-[#1877F2] text-white font-bold text-xs transition">📘 Facebook</button>
+                        <button type="button" onclick="shareStoreNetwork('tiktok')" class="py-3 sm:py-2.5 px-3 rounded-xl bg-white/10 border border-white/25 hover:bg-white hover:text-pureBlack text-white font-bold text-xs transition">🎵 TikTok / Reel</button>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="shareStoreNetwork('x')" class="py-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-white/40 text-xs font-semibold text-white">𝕏 X (Twitter)</button>
-                        <button type="button" onclick="shareStoreNetwork('telegram')" class="py-2 rounded-xl bg-[#229ED9]/20 border border-[#229ED9]/40 text-xs font-semibold text-white">✈️ Telegram</button>
+                        <button type="button" onclick="shareStoreNetwork('x')" class="py-2.5 sm:py-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-white/40 text-xs font-semibold text-white">𝕏 X (Twitter)</button>
+                        <button type="button" onclick="shareStoreNetwork('telegram')" class="py-2.5 sm:py-2 rounded-xl bg-[#229ED9]/20 border border-[#229ED9]/40 text-xs font-semibold text-white">✈️ Telegram</button>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-2 pt-1">
-                        <button type="button" onclick="downloadStorePlaque('image/png')" class="py-2.5 px-2 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-bold text-[11px] uppercase transition">⬇ PNG HD</button>
-                        <button type="button" onclick="downloadStorePlaque('image/jpeg')" class="py-2.5 px-2 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/40 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">⚡ JPG Liviano</button>
-                        <button type="button" onclick="copyStorePlaqueImg()" class="py-2.5 px-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-bold text-[11px] uppercase transition">🖼️ Copiar Img</button>
+                    <div class="grid grid-cols-3 gap-2 pt-0.5">
+                        <button type="button" onclick="downloadStorePlaque('image/png')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-pantherSurface hover:bg-zinc-700 text-white font-bold text-[11px] uppercase transition">⬇ PNG HD</button>
+                        <button type="button" onclick="downloadStorePlaque('image/jpeg')" class="py-3 sm:py-2.5 px-2 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/40 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">⚡ JPG</button>
+                        <button type="button" onclick="copyStorePlaqueImg()" class="py-3 sm:py-2.5 px-2 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-amberBright font-bold text-[11px] uppercase transition">🖼️ Copiar</button>
                     </div>
 
-                    <button type="button" onclick="copyShareLink()" class="w-full py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-300 hover:text-amberBright font-semibold text-xs uppercase tracking-wider transition">🔗 Copiar Enlace con Vista Previa</button>
+                    <button type="button" onclick="copyShareLink()" class="w-full py-3 sm:py-2.5 rounded-xl bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-300 hover:text-amberBright font-semibold text-xs uppercase tracking-wider transition">🔗 Copiar Enlace con Vista Previa</button>
                 </div>
             </div>
         </div>

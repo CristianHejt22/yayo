@@ -1,9 +1,11 @@
 <?php
 $nombreTienda = $config['nombre_tienda'] ?? 'BOTINES ALTA GAMA';
 $subtitulo    = $config['subtitulo_tienda'] ?? 'Botines & Ropa Deportiva Oficial';
-$waPhone      = $config['whatsapp_numero'] ?? '5491155443322';
+$waPhone      = preg_replace('/[^0-9]/', '', (string)($config['whatsapp_numero'] ?? '54923992528515')) ?: '54923992528515';
 $emailContacto= $config['email_contacto'] ?? 'ventas@botinesaltagama.com';
-$usuarioSocial= ltrim((string)($config['usuario_social'] ?? 'botines.altagama'), '@');
+$usuarioSocial= ltrim((string)($config['usuario_social'] ?? 'botines_altagama.ok'), '@') ?: 'botines_altagama.ok';
+$igUrl        = 'https://www.instagram.com/' . $usuarioSocial . '/';
+$waUrl        = 'https://wa.me/' . $waPhone;
 $transferPct  = (float)($config['descuento_transferencia_pct'] ?? 15);
 $cuotasN      = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
 $freeShip     = (float)($config['envio_gratis_desde'] ?? 150000);
@@ -629,7 +631,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="w-7 h-7 rounded-full bg-amberGold text-pureBlack font-brand font-bold italic text-[11px] flex items-center justify-center shrink-0">BG</span>
                         <div class="min-w-0">
-                            <p class="text-xs font-bold text-white leading-none truncate"><?= e($config['usuario_social'] ?? 'botines.altagama') ?></p>
+                            <p class="text-xs font-bold text-white leading-none truncate">@<?= e($usuarioSocial) ?></p>
                             <p id="reel-modal-duration" class="text-[10px] text-zinc-300 mt-0.5 truncate"></p>
                         </div>
                     </div>
@@ -1335,7 +1337,41 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     </section>
 
     <footer class="border-t border-pantherBorder bg-pantherDark mt-6">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
+        <!-- Widget Oficial Instagram en Pie de Página -->
+        <div id="footer-instagram-widget" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4 border-b border-pantherBorder/60">
+            <div class="bg-pantherCard/80 border border-pantherBorder rounded-3xl p-4 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <a href="<?= e($igUrl) ?>" target="_blank" rel="noopener noreferrer" class="w-12 h-12 rounded-full p-[2.5px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] shrink-0 block hover:scale-105 transition-transform">
+                            <span class="w-full h-full rounded-full bg-pureBlack flex items-center justify-center overflow-hidden p-1.5">
+                                <img src="public/assets/img/panther-logo.png?v=3" alt="@<?= e($usuarioSocial) ?>" class="w-full h-full object-contain">
+                            </span>
+                        </a>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <a href="<?= e($igUrl) ?>" target="_blank" rel="noopener noreferrer" class="font-brand font-bold italic text-lg sm:text-xl text-white hover:text-amberBright transition truncate">@<?= e($usuarioSocial) ?></a>
+                                <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#f9ce34]/20 via-[#ee2a7b]/20 to-[#6228d7]/20 border border-[#ee2a7b]/40 text-pink-300 text-[9px] font-bold uppercase tracking-wider">Instagram Oficial</span>
+                            </div>
+                            <p class="text-xs text-zinc-400 truncate">Novedades diarias, lanzamientos, talles disponibles y envíos desde Bahía Blanca.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="<?= e($igUrl) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] hover:brightness-110 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition">
+                            <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 2A3.75 3.75 0 0 0 4 7.75v8.5A3.75 3.75 0 0 0 7.75 20h8.5A3.75 3.75 0 0 0 20 16.25v-8.5A3.75 3.75 0 0 0 16.25 4h-8.5zm8.75 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+                            Seguir @<?= e($usuarioSocial) ?>
+                        </a>
+                        <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-waGreen/15 border border-waGreen/40 hover:bg-waGreen hover:text-pureBlack text-waGreen font-bold text-xs uppercase tracking-wider transition">
+                            💬 +<?= e($waPhone) ?>
+                        </a>
+                    </div>
+                </div>
+
+                <div id="footer-ig-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3"></div>
+            </div>
+        </div>
+
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
             <div class="space-y-3">
                 <div id="footer-logo-slot" class="flex items-center gap-3"></div>
                 <p class="text-zinc-400 leading-relaxed"><?= e($subtitulo) ?>. Especialistas en botines Nike, Adidas, Puma e indumentaria oficial en Bahía Blanca, con envíos a toda Argentina.</p>
@@ -1360,7 +1396,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
 
             <div class="space-y-2 text-zinc-400">
                 <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold mb-2">Contacto Directo</p>
-                <p>📱 <a href="https://wa.me/<?= e($waPhone) ?>" target="_blank" class="text-waGreen hover:underline font-semibold">+<?= e($waPhone) ?></a></p>
+                <p>📱 <a href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-waGreen hover:underline font-semibold">+<?= e($waPhone) ?></a></p>
+                <p>📸 <a href="<?= e($igUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-pink-300 hover:underline font-semibold">@<?= e($usuarioSocial) ?></a></p>
                 <p>✉️ <a href="mailto:<?= e($emailContacto) ?>" class="text-zinc-300 hover:text-amberBright break-all"><?= e($emailContacto) ?></a></p>
                 <p>🕘 Lun a Sáb · 09:00 a 20:00 hs</p>
                 <p class="pt-1 text-zinc-500">
@@ -1375,12 +1412,14 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=9"></script>
+    <script src="public/assets/js/social-plaque.js?v=10"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
         const CFG = BOOT.config || {};
-        const WA_PHONE = CFG.waPhone || '5491155443322';
+        const WA_PHONE = CFG.waPhone || '54923992528515';
+        const IG_HANDLE = String(CFG.usuarioSocial || 'botines_altagama.ok').replace(/^@/, '');
+        const IG_URL = `https://www.instagram.com/${IG_HANDLE}/`;
 
         function getPantherSVG(sizeClass = 'w-11 h-11') {
             return `<img src="public/assets/img/panther-logo.png?v=3" alt="BOTINES ALTA GAMA" class="${sizeClass} object-contain shrink-0 select-none drop-shadow-[0_4px_14px_rgba(245,166,35,0.28)]">`;
@@ -1476,6 +1515,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             renderFilterControls();
             renderProducts();
             renderRecentlyViewed();
+            renderFooterInstagramWidget();
             updateHeaderBadges();
             updateCartUI();
             setupEvents();
@@ -1657,15 +1697,89 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 </div>
                 <div class="lg:col-span-6 relative flex items-center justify-center hero-fade order-1 lg:order-2 py-2">
                     <div class="absolute w-64 h-64 rounded-full bg-amberGold/15 blur-3xl pointer-events-none"></div>
-                    <div onclick="openProductModal('${p.id}')" class="relative w-full max-w-[330px] sm:max-w-[400px] aspect-square rounded-3xl overflow-hidden bg-white border border-amberGold/40 shadow-2xl cursor-pointer group animate-float-slow">
-                        <img src="${heroImgSrc}" alt="${p.name}" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-contain p-4 pb-20 sm:p-6 sm:pb-24 group-hover:scale-105 transition-transform duration-700">
-                        <div class="svg-fallback hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-pantherCard to-pureBlack"></div>
-                        <div class="absolute bottom-3 left-3 right-3 bg-pureBlack/90 backdrop-blur-md border border-white/15 rounded-2xl p-3 flex items-center justify-between gap-2">
-                            <div class="min-w-0"><p class="text-[9px] font-bold uppercase text-amberBright">Categoría / Spec</p><p class="text-xs font-semibold text-white truncate">${s.techHighlight || p.category}</p></div>
-                            <div class="text-right shrink-0"><p class="text-[9px] uppercase text-zinc-400">Talles</p><p class="text-[11px] font-bold text-white">${sizesLbl}</p></div>
+                    <div onclick="openProductModal('${p.id}')" class="relative w-full max-w-[330px] sm:max-w-[390px] rounded-3xl overflow-hidden bg-pantherCard border border-amberGold/40 shadow-2xl cursor-pointer group animate-float-slow flex flex-col">
+                        <div class="relative w-full aspect-square bg-white overflow-hidden flex items-center justify-center">
+                            <img src="${heroImgSrc}" alt="${p.name}" onerror="handleImgError(this, '${safeName}', '${p.category}', '${p.type}')" class="w-full h-full object-contain p-2.5 sm:p-3.5 group-hover:scale-105 transition-transform duration-500">
+                            <div class="svg-fallback hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-pantherCard to-pureBlack"></div>
+                        </div>
+                        <div class="bg-pureBlack/95 border-t border-pantherBorder px-4 py-3 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-[9px] font-bold uppercase text-amberBright">Categoría / Spec</p>
+                                <p class="text-xs font-semibold text-white truncate">${s.techHighlight || p.category}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-[9px] uppercase text-zinc-400">Talles</p>
+                                <p class="text-[11px] font-bold text-white">${sizesLbl}</p>
+                            </div>
                         </div>
                     </div>
                 </div>`;
+        }
+
+        function renderFooterInstagramWidget() {
+            const box = document.getElementById('footer-ig-grid');
+            if (!box) return;
+            const tiles = [];
+            const seen = new Set();
+
+            PRODUCTS.forEach((p) => {
+                (p.images || []).forEach((src) => {
+                    if (!src || seen.has(src) || tiles.length >= 6) return;
+                    seen.add(src);
+                    tiles.push({
+                        src,
+                        title: p.name,
+                        label: formatARS(getTransferPrice(p.listPrice)),
+                        productId: p.id,
+                    });
+                });
+            });
+
+            REELS.forEach((r) => {
+                if (!r.img || seen.has(r.img) || tiles.length >= 6) return;
+                seen.add(r.img);
+                const p = PRODUCTS.find(x => x.id === r.productId);
+                tiles.push({
+                    src: r.img,
+                    title: p ? p.name : 'Reel Oficial',
+                    label: '▶ Reel 9:16',
+                    productId: r.productId,
+                });
+            });
+
+            const promoCards = [
+                { badge: 'NUEVOS INGRESOS', sub: `@${IG_HANDLE}` },
+                { badge: `${CFG.transferPct || 15}% OFF TRANSF.`, sub: 'En toda la tienda' },
+                { badge: `${CFG.cuotas || 6} CUOTAS S/I`, sub: 'Mercado Pago' },
+                { badge: 'ENVÍOS 24/48HS', sub: 'Bahía Blanca y País' },
+                { badge: 'CAMBIO GRATIS', sub: 'Primer cambio 30 días' },
+                { badge: 'CALIDAD ELITE', sub: 'Botines & Ropa Pro' },
+            ];
+
+            let cardsHtml = tiles.map((t) => `
+                <div onclick="openProductModal('${t.productId}')" class="group relative aspect-square rounded-2xl overflow-hidden bg-pureBlack border border-pantherBorder hover:border-[#ee2a7b] cursor-pointer transition-all">
+                    <img src="${t.src}" alt="${t.title}" loading="lazy" decoding="async" class="w-full h-full object-contain bg-white p-1.5 group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2.5">
+                        <span class="text-[9px] font-bold uppercase text-amberBright truncate">${t.label}</span>
+                        <span class="text-[11px] font-brand font-bold italic text-white truncate uppercase">${t.title}</span>
+                    </div>
+                    <span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/75 border border-white/20 flex items-center justify-center text-white text-[10px]">
+                        <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm8.75 3.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+                    </span>
+                </div>`).join('');
+
+            while (tiles.length < 6) {
+                const pm = promoCards[tiles.length % promoCards.length];
+                tiles.push(pm);
+                cardsHtml += `
+                    <a href="${IG_URL}" target="_blank" rel="noopener noreferrer" class="group relative aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-pantherSurface via-pureBlack to-pantherDark border border-pantherBorder hover:border-[#ee2a7b] p-3 flex flex-col items-center justify-center text-center transition-all">
+                        <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#f9ce34]/20 to-[#ee2a7b]/25 border border-[#ee2a7b]/40 text-pink-200 text-[9px] font-bold uppercase tracking-wider mb-1.5">${pm.badge}</span>
+                        <p class="text-[11px] font-semibold text-zinc-300 group-hover:text-white transition truncate max-w-full">${pm.sub}</p>
+                        <span class="mt-2 text-[9px] font-bold uppercase text-amberBright group-hover:underline">Ver Instagram →</span>
+                    </a>`;
+            }
+
+            box.innerHTML = cardsHtml;
         }
         function renderHeroTabs() {
             const box = document.getElementById('hero-category-tabs');

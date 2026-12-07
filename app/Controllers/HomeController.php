@@ -86,8 +86,8 @@ class HomeController extends Controller {
         $bootData = [
             'config' => [
                 'nombreTienda'    => $config['nombre_tienda'] ?? 'BOTINES ALTA GAMA',
-                'usuarioSocial'   => $config['usuario_social'] ?? 'botines.altagama',
-                'waPhone'         => $config['whatsapp_numero'] ?? '5491155443322',
+                'usuarioSocial'   => ltrim((string)($config['usuario_social'] ?? 'botines_altagama.ok'), '@') ?: 'botines_altagama.ok',
+                'waPhone'         => preg_replace('/[^0-9]/', '', (string)($config['whatsapp_numero'] ?? '54923992528515')) ?: '54923992528515',
                 'waDefaultMsg'    => $config['whatsapp_mensaje_default'] ?? '',
                 'splashActivo'    => !empty($config['splash_activo']),
                 'transferPct'     => (float)($config['descuento_transferencia_pct'] ?? 15),
@@ -307,9 +307,10 @@ class HomeController extends Controller {
     private function buildSeoMeta(array $config, array $catalog, array $categorias, array $faqs, ?array $sharedProduct = null): array {
         $storeName   = trim((string)($config['nombre_tienda'] ?? 'BOTINES ALTA GAMA'));
         $subtitulo   = trim((string)($config['subtitulo_tienda'] ?? 'Botines & Ropa Deportiva Oficial'));
-        $waPhone     = preg_replace('/[^0-9]/', '', (string)($config['whatsapp_numero'] ?? '5491155443322'));
+        $waPhone     = preg_replace('/[^0-9]/', '', (string)($config['whatsapp_numero'] ?? '54923992528515')) ?: '54923992528515';
         $email       = trim((string)($config['email_contacto'] ?? 'ventas@botinesaltagama.com'));
-        $social      = '@' . ltrim((string)($config['usuario_social'] ?? 'botines.altagama'), '@');
+        $socialClean = ltrim((string)($config['usuario_social'] ?? 'botines_altagama.ok'), '@') ?: 'botines_altagama.ok';
+        $social      = '@' . $socialClean;
         $transferPct = (float)($config['descuento_transferencia_pct'] ?? 15);
         $cuotasN     = max(1, (int)($config['cuotas_sin_interes'] ?? 6));
         $freeShip    = (float)($config['envio_gratis_desde'] ?? 150000);
@@ -378,6 +379,9 @@ class HomeController extends Controller {
                 ['@type' => 'City', 'name' => 'Bahía Blanca'],
                 ['@type' => 'State', 'name' => 'Buenos Aires'],
                 ['@type' => 'Country', 'name' => 'Argentina'],
+            ],
+            'sameAs' => [
+                'https://www.instagram.com/' . $socialClean . '/',
             ],
             'brand' => array_map(static fn($b) => ['@type' => 'Brand', 'name' => $b], $topBrands),
         ];

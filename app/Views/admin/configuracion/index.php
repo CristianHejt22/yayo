@@ -14,12 +14,12 @@
                     <input type="text" name="subtitulo_tienda" value="<?= e($config['subtitulo_tienda'] ?? '') ?>" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2.5 text-white">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Usuario Reels / Social</label>
-                    <input type="text" name="usuario_social" value="<?= e($config['usuario_social'] ?? '') ?>" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2.5 text-white">
+                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Instagram Oficial (sin @)</label>
+                    <input type="text" name="usuario_social" value="<?= e($config['usuario_social'] ?? 'botines_altagama.ok') ?>" placeholder="botines_altagama.ok" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2.5 text-white">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">WhatsApp Oficial (solo números c/ código país)</label>
-                    <input type="text" name="whatsapp_numero" value="<?= e($config['whatsapp_numero'] ?? '') ?>" placeholder="5491155443322" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2.5 text-white">
+                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">WhatsApp Oficial (código país sin +)</label>
+                    <input type="text" name="whatsapp_numero" value="<?= e($config['whatsapp_numero'] ?? '54923992528515') ?>" placeholder="54923992528515" class="w-full bg-pureBlack border border-pantherBorder rounded-xl px-3 py-2.5 text-white">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Email de Contacto</label>

@@ -46,6 +46,14 @@ require_once 'core/Helpers.php';
 require_once 'core/DbSessionHandler.php';
 require_once 'core/Controller.php';
 
+$reqHostOnly = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? 'localhost')[0]);
+$isProductionEnv = isServerless() || !in_array($reqHostOnly, ['localhost', '127.0.0.1', '::1'], true);
+if ($isProductionEnv) {
+    @ini_set('display_errors', '0');
+    @ini_set('log_errors', '1');
+    error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+}
+
 if ($reqUriPath === '/sitemap.xml') {
     $_GET['c'] = 'Home';
     $_GET['a'] = 'sitemap';
@@ -56,6 +64,16 @@ if ($reqUriPath === '/sitemap.xml') {
 
 $controller = isset($_GET['c']) ? preg_replace('/[^a-zA-Z0-9]/', '', $_GET['c']) : 'Home';
 $action     = isset($_GET['a']) ? preg_replace('/[^a-zA-Z0-9_]/', '', $_GET['a']) : 'index';
+
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    if (in_array($controller, ['Admin', 'Checkout', 'Install'], true)) {
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    }
+}
 
 // Compresión HTTP gzip en vistas HTML/JSON (no en streams binarios media/media_proxy ni bots XML/TXT)
 $isBinaryMediaAction = ($controller === 'Home' && in_array($action, ['media', 'media_proxy'], true));
@@ -108,7 +126,19 @@ if (file_exists($controllerFile)) {
             header('Location: ?c=Install&a=index');
             exit;
         }
-        throw $e;
+        error_log('PDOException: ' . $e->getMessage());
+        if (!$isProductionEnv) {
+            throw $e;
+        }
+        http_response_code(500);
+        echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Error Temporal</title></head><body style="background:#050505;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="color:#FFB800;margin-bottom:8px">Servicio temporalmente ocupado</h1><p style="color:#a1a1aa">Por favor, recargá la página en unos segundos.</p></div></body></html>';
+    } catch (Throwable $e) {
+        error_log('Unhandled exception: ' . $e->getMessage());
+        if (!$isProductionEnv) {
+            throw $e;
+        }
+        http_response_code(500);
+        echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Error Temporal</title></head><body style="background:#050505;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="color:#FFB800;margin-bottom:8px">Ocurrió un inconveniente</h1><p style="color:#a1a1aa">Intentá nuevamente en unos instantes.</p></div></body></html>';
     }
 } else {
     http_response_code(404);

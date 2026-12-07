@@ -22,8 +22,8 @@ $studioProducts = $isDemoMode ? [[
 $studioBoot = [
     'config' => [
         'nombreTienda'  => $config['nombre_tienda'] ?? 'BOTINES ALTA GAMA',
-        'usuarioSocial' => $config['usuario_social'] ?? 'botines.altagama',
-        'waPhone'       => $config['whatsapp_numero'] ?? '5491155443322',
+        'usuarioSocial' => ltrim((string)($config['usuario_social'] ?? 'botines_altagama.ok'), '@') ?: 'botines_altagama.ok',
+        'waPhone'       => preg_replace('/[^0-9]/', '', (string)($config['whatsapp_numero'] ?? '54923992528515')) ?: '54923992528515',
         'transferPct'   => (float)($config['descuento_transferencia_pct'] ?? 15),
         'cuotas'        => max(1, (int)($config['cuotas_sin_interes'] ?? 6)),
     ],
@@ -287,7 +287,7 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=9"></script>
+<script src="public/assets/js/social-plaque.js?v=10"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const plaqueState = {

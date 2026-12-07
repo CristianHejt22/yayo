@@ -19,6 +19,26 @@ class ConfigModel {
             $this->db->exec('INSERT IGNORE INTO tienda_config (id) VALUES (1)');
             $row = $this->db->query('SELECT * FROM tienda_config WHERE id = 1 LIMIT 1')->fetch();
         }
+        if (is_array($row)) {
+            $needsSync = false;
+            $updates = [];
+            if (($row['usuario_social'] ?? '') === 'botines.altagama') {
+                $row['usuario_social'] = 'botines_altagama.ok';
+                $updates[] = "usuario_social = 'botines_altagama.ok'";
+                $needsSync = true;
+            }
+            if (($row['whatsapp_numero'] ?? '') === '5491155443322') {
+                $row['whatsapp_numero'] = '54923992528515';
+                $updates[] = "whatsapp_numero = '54923992528515'";
+                $needsSync = true;
+            }
+            if ($needsSync && !empty($updates)) {
+                try {
+                    $this->db->exec('UPDATE tienda_config SET ' . implode(', ', $updates) . ' WHERE id = 1');
+                } catch (Throwable $ignored) {
+                }
+            }
+        }
         self::$cachedConfig = $row ?: [];
         return self::$cachedConfig;
     }
@@ -53,8 +73,8 @@ class ConfigModel {
         $ok = $stmt->execute([
             ':nombre_tienda' => trim($data['nombre_tienda'] ?? 'BOTINES ALTA GAMA'),
             ':subtitulo_tienda' => trim($data['subtitulo_tienda'] ?? ''),
-            ':usuario_social' => trim($data['usuario_social'] ?? 'botines.altagama'),
-            ':whatsapp_numero' => preg_replace('/[^0-9]/', '', $data['whatsapp_numero'] ?? ''),
+            ':usuario_social' => ltrim(trim($data['usuario_social'] ?? 'botines_altagama.ok'), '@') ?: 'botines_altagama.ok',
+            ':whatsapp_numero' => preg_replace('/[^0-9]/', '', $data['whatsapp_numero'] ?? '54923992528515') ?: '54923992528515',
             ':whatsapp_mensaje_default' => trim($data['whatsapp_mensaje_default'] ?? ''),
             ':email_contacto' => trim($data['email_contacto'] ?? ''),
             ':splash_activo' => !empty($data['splash_activo']) ? 1 : 0,

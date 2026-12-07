@@ -817,7 +817,7 @@
 
         drawBackground(ctx, W, H, theme);
 
-        const socialUser = (cfg?.usuarioSocial || 'botines.altagama').replace(/^@/, '');
+        const socialUser = (cfg?.usuarioSocial || 'botines_altagama.ok').replace(/^@/, '');
         const resolvedCta = (ctaText && ctaText.trim()) || 'PEDÍ EL TUYO AHORA';
         const catTxt = ((product.category || (product.type === 'ropa' ? 'ROPA DEPORTIVA' : 'BOTINES')) + (product.marca ? ' · ' + product.marca : '')).toUpperCase();
 

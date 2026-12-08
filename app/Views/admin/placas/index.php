@@ -138,7 +138,7 @@ $studioBoot = [
         <div class="xl:hidden w-full grid grid-cols-4 gap-1.5 mt-1.5">
             <button type="button" onclick="downloadAdminPlaque('image/png')" class="py-2 px-1 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[10px] uppercase tracking-tight">⬇ PNG</button>
             <button type="button" onclick="downloadAdminPlaque('image/jpeg')" class="py-2 px-1 rounded-xl bg-emeraldDeal/20 border border-emeraldDeal/45 text-emeraldDeal font-extrabold text-[10px] uppercase tracking-tight">⚡ JPG</button>
-            <button type="button" onclick="autoFocusAdminImage()" class="py-2 px-1 rounded-xl bg-pureBlack border border-amberGold/45 text-amberBright font-bold text-[10px] uppercase tracking-tight">✨ Auto</button>
+            <button type="button" onclick="resetAdminImageTransform()" class="py-2 px-1 rounded-xl bg-pureBlack border border-amberGold/45 text-amberBright font-bold text-[10px] uppercase tracking-tight">↺ 100%</button>
             <button type="button" onclick="shareAdminNetwork('native')" class="py-2 px-1 rounded-xl bg-pantherSurface border border-white/15 text-white font-bold text-[10px] uppercase tracking-tight">📱 Subir</button>
         </div>
     </div>
@@ -204,23 +204,6 @@ $studioBoot = [
                     <button type="button" data-format="landscape" onclick="selectAdminFormat('landscape')" class="fmt-btn p-2.5 rounded-xl border text-left min-h-[54px]">
                         <p class="font-bold text-xs">🖼️ Banner (16:9)</p>
                         <p class="text-[10px] opacity-75">1920 × 1080 · FB / X / Web</p>
-                    </button>
-                    <button type="button" data-format="og_dark" onclick="selectAdminFormat('og_dark')" class="fmt-btn col-span-2 p-2.5 rounded-xl border text-left min-h-[50px]">
-                        <p class="font-bold text-xs">🔗 Placa URL Oscura (1:1 Auto-Enfoque)</p>
-                        <p class="text-[10px] opacity-75">1080 × 1080 · Fondo oscuro + Logo web arriba derecha · Ideal compartir URL</p>
-                    </button>
-                </div>
-
-                <!-- BANNER PORTADA 1:1 OSCURA (cuando og_dark está activo) -->
-                <div id="admin-og-dark-banner" class="hidden p-3 rounded-2xl bg-pureBlack border border-amberGold/40 space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-amberBright">🌑 Placa URL 1:1 Oscura (Auto-Enfoque)</span>
-                            <p class="text-[10px] text-zinc-400">Encaja y enfoca la foto automáticamente sobre fondo oscuro con el logo de la web arriba a la derecha.</p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="saveAdminOgUrlImage()" id="admin-save-og-inline-btn" class="w-full py-2.5 px-3 rounded-xl bg-amberGold hover:bg-amberBright text-pureBlack font-extrabold text-[11px] uppercase tracking-wider transition">
-                        🔗 Guardar como Portada al Compartir URL
                     </button>
                 </div>
 
@@ -398,10 +381,6 @@ $studioBoot = [
                 </div>
             </div>
 
-            <button type="button" onclick="autoFocusAdminImage()" class="w-full py-2.5 px-3 rounded-xl bg-amberGold/15 border border-amberGold/55 hover:bg-amberGold hover:text-pureBlack text-amberBright font-extrabold text-xs uppercase tracking-wider transition">
-                ✨ Auto-Encajar y Enfocar Imagen
-            </button>
-
             <div>
                 <div class="flex justify-between text-[11px] text-zinc-300 mb-1.5">
                     <span>Zoom manual</span>
@@ -413,7 +392,7 @@ $studioBoot = [
                     <button type="button" onclick="stepAdminControl('admin-plaque-zoom', 5)" class="w-11 h-11 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-white font-bold text-base">+</button>
                 </div>
                 <div class="grid grid-cols-5 gap-1.5 pt-2">
-                    <button type="button" onclick="setAdminZoomPreset(85)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">85%</button>
+                    <button type="button" id="admin-zoom-preset-85" onclick="setAdminZoomPreset(85)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">85%</button>
                     <button type="button" onclick="setAdminZoomPreset(100)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">100%</button>
                     <button type="button" onclick="setAdminZoomPreset(120)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">120%</button>
                     <button type="button" onclick="setAdminZoomPreset(140)" class="py-1.5 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-zinc-300">140%</button>
@@ -520,20 +499,20 @@ $studioBoot = [
     <div id="admin-og-preview-card" class="order-3 xl:order-none xl:col-span-7 xl:col-start-6 xl:row-start-2 bg-pantherCard border border-pantherBorder rounded-2xl sm:rounded-3xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Portada URL (1:1 Oscura Auto-Enfocada)</p>
-                <h3 class="font-brand font-bold italic text-sm sm:text-base text-white uppercase">Cómo se ve tu enlace en WhatsApp, Facebook &amp; X</h3>
+                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amberGold">Portada URL Oscura (Automática)</p>
+                <h3 class="font-brand font-bold italic text-sm sm:text-base text-white uppercase">Se comparte ajustada automáticamente al copiar URL</h3>
             </div>
             <div class="flex flex-wrap gap-1.5 sm:gap-2">
-                <button type="button" id="og-save-url-btn" onclick="saveAdminOgUrlImage()" class="px-3 py-2 sm:py-1.5 rounded-full bg-emeraldDeal/20 border border-emeraldDeal/50 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">💾 Fijar Portada URL</button>
+                <button type="button" id="og-save-url-btn" onclick="saveAdminOgUrlImage(false)" class="px-3 py-2 sm:py-1.5 rounded-full bg-emeraldDeal/20 border border-emeraldDeal/50 hover:bg-emeraldDeal hover:text-pureBlack text-emeraldDeal font-bold text-[11px] uppercase transition">↻ Sincronizar</button>
                 <button type="button" onclick="copyAdminProductUrl()" class="px-3 py-2 sm:py-1.5 rounded-full bg-amberGold hover:bg-amberBright text-pureBlack font-bold text-[11px] uppercase transition">🔗 Copiar URL</button>
-                <a id="og-preview-open-link" href="#" target="_blank" class="px-3 py-2 sm:py-1.5 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-200 text-[11px] font-semibold transition">Probar Link ↗</a>
+                <a id="og-preview-open-link" href="#" onclick="return openAdminOgTestLink(event)" target="_blank" class="px-3 py-2 sm:py-1.5 rounded-full bg-pureBlack border border-pantherBorder hover:border-amberGold text-zinc-200 text-[11px] font-semibold transition">Probar Link ↗</a>
             </div>
         </div>
 
         <div class="bg-[#0B141A] border border-white/10 rounded-2xl overflow-hidden flex flex-col sm:flex-row">
             <div class="sm:w-44 aspect-square bg-pureBlack shrink-0 flex items-center justify-center overflow-hidden relative">
                 <img id="og-preview-img" src="" alt="" class="w-full h-full object-contain">
-                <span id="og-preview-saved-badge" class="hidden absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emeraldDeal/90 text-pureBlack text-[9px] font-extrabold uppercase">✓ Guardada</span>
+                <span id="og-preview-saved-badge" class="hidden absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emeraldDeal/90 text-pureBlack text-[9px] font-extrabold uppercase">✓ Automática</span>
             </div>
             <div class="p-3.5 space-y-1 min-w-0 flex-1 flex flex-col justify-center">
                 <p id="og-preview-domain" class="text-[10px] uppercase tracking-wider text-emeraldDeal font-bold"></p>
@@ -564,7 +543,7 @@ $studioBoot = [
     </div>
 </div>
 
-<script src="public/assets/js/social-plaque.js?v=15"></script>
+<script src="public/assets/js/social-plaque.js?v=16"></script>
 <script>
     const STUDIO = <?= json_encode($studioBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const INITIAL_CAT_SETTINGS = JSON.parse(JSON.stringify(STUDIO.plaqueCategorySettings || { feedOnly: true, tintFeedPlaques: true, items: {} }));
@@ -595,6 +574,10 @@ $studioBoot = [
         mobileCompactPreview: true,
         dragMoveMode: false,
         ogRenderSeq: 0,
+        ogSavedSig: '',
+        ogBaseSigByProduct: {},
+        ogSaveTimer: 0,
+        ogSavePromise: null,
         renderPromise: Promise.resolve(),
     };
 
@@ -645,6 +628,35 @@ $studioBoot = [
         el.classList.remove('hidden');
     }
 
+    function getAdminOgStateSignature() {
+        const p = getActiveAdminProduct();
+        if (!p || !p.dbId) return '';
+        const ov = getAdminPricingOverrides();
+        const dl = document.getElementById('admin-plaque-offer-deadline')?.value?.trim() || '';
+        const promo = document.getElementById('admin-plaque-promo')?.value?.trim() || '';
+        return [
+            p.dbId,
+            plaqueState.imageUrl || '',
+            plaqueState.selectedColor || '',
+            ov.overrideListPrice ?? '',
+            ov.overrideTransferPct ?? '',
+            ov.overrideCuotas ?? '',
+            plaqueState.offerMode ? 1 : 0,
+            dl,
+            plaqueState.offerColorHex || '',
+            promo,
+        ].join('|');
+    }
+
+    function markAdminOgInitialBaseline(p) {
+        if (!p || !p.dbId) return;
+        const sig = getAdminOgStateSignature();
+        if (p.ogImage && !plaqueState.ogBaseSigByProduct[p.dbId]) {
+            plaqueState.ogBaseSigByProduct[p.dbId] = sig;
+            plaqueState.ogSavedSig = sig;
+        }
+    }
+
     function updateOgPreviewCard() {
         const p = getActiveAdminProduct();
         const url = getProductShareUrl(p);
@@ -673,14 +685,19 @@ $studioBoot = [
             readout.textContent = `Transf: $${tr.toLocaleString('es-AR')} · ${cuotas}x $${cuota.toLocaleString('es-AR')}`;
         }
 
+        const sig = getAdminOgStateSignature();
+        const baseSig = p?.dbId ? (plaqueState.ogBaseSigByProduct[p.dbId] || '') : '';
+        const isCurrentSaved = Boolean(p && p.ogImage && sig && (sig === plaqueState.ogSavedSig || sig === baseSig));
+
         const imgEl = document.getElementById('og-preview-img');
         const savedBadge = document.getElementById('og-preview-saved-badge');
+        if (savedBadge) {
+            savedBadge.classList.toggle('hidden', !isCurrentSaved);
+        }
         if (imgEl) {
-            if (p && p.ogImage) {
+            if (isCurrentSaved && p.ogImage) {
                 imgEl.src = p.ogImage;
-                savedBadge?.classList.remove('hidden');
             } else {
-                savedBadge?.classList.add('hidden');
                 if (!imgEl.src) {
                     imgEl.src = plaqueState.imageUrl || STUDIO.fallbackLogoUrl;
                 }
@@ -703,81 +720,118 @@ $studioBoot = [
     async function renderAdminOgPreviewThumb() {
         const p = getActiveAdminProduct();
         if (!p || typeof PantherPlaqueEngine === 'undefined') return;
+        const sig = getAdminOgStateSignature();
+        const baseSig = p.dbId ? (plaqueState.ogBaseSigByProduct[p.dbId] || '') : '';
+        const needsSync = Boolean(p.dbId) && (!p.ogImage || (sig && sig !== plaqueState.ogSavedSig && sig !== baseSig));
+        if (!needsSync && p.ogImage) return;
+
         const seq = ++plaqueState.ogRenderSeq;
         const offscreen = document.createElement('canvas');
         try {
             const opts = getCurrentRenderOptions('og_dark');
-            opts.zoom = 1;
-            opts.offsetX = 0;
-            opts.offsetY = 0;
-            opts.autoFocus = true;
             await PantherPlaqueEngine.renderPlaque(offscreen, opts);
             if (seq !== plaqueState.ogRenderSeq) return;
             const imgEl = document.getElementById('og-preview-img');
-            if (imgEl && !(p && p.ogImage)) {
-                imgEl.src = offscreen.toDataURL('image/jpeg', 0.86);
+            if (imgEl) {
+                imgEl.src = offscreen.toDataURL('image/jpeg', 0.88);
+            }
+            if (needsSync) {
+                scheduleAutoSaveAdminOgUrl(sig);
             }
         } catch (err) {}
     }
 
-    async function saveAdminOgUrlImage() {
+    function scheduleAutoSaveAdminOgUrl(targetSig) {
+        const p = getActiveAdminProduct();
+        if (!p || !p.dbId) return;
+        if (plaqueState.ogSaveTimer) clearTimeout(plaqueState.ogSaveTimer);
+        plaqueState.ogSaveTimer = setTimeout(() => {
+            plaqueState.ogSaveTimer = 0;
+            if (getAdminOgStateSignature() === (targetSig || getAdminOgStateSignature())) {
+                saveAdminOgUrlImage(true);
+            }
+        }, 700);
+    }
+
+    async function ensureAdminOgUrlSaved() {
+        const p = getActiveAdminProduct();
+        if (!p || !p.dbId) return;
+        const sig = getAdminOgStateSignature();
+        const baseSig = plaqueState.ogBaseSigByProduct[p.dbId] || '';
+        const upToDate = Boolean(p.ogImage) && sig && (sig === plaqueState.ogSavedSig || sig === baseSig);
+        if (upToDate) return;
+        if (plaqueState.ogSaveTimer) {
+            clearTimeout(plaqueState.ogSaveTimer);
+            plaqueState.ogSaveTimer = 0;
+        }
+        if (plaqueState.ogSavePromise) {
+            await plaqueState.ogSavePromise;
+            if (p.ogImage && getAdminOgStateSignature() === plaqueState.ogSavedSig) return;
+        }
+        await saveAdminOgUrlImage(true);
+    }
+
+    async function saveAdminOgUrlImage(silent = false) {
         const p = getActiveAdminProduct();
         if (!p || !p.dbId || typeof PantherPlaqueEngine === 'undefined') {
-            showAdminStatus('Guardá el producto antes de fijar una portada URL.');
+            if (!silent) showAdminStatus('Guardá el producto antes de fijar una portada URL.');
             return;
         }
+        const sig = getAdminOgStateSignature();
         const btnCard = document.getElementById('og-save-url-btn');
-        const btnInline = document.getElementById('admin-save-og-inline-btn');
         const fb = document.getElementById('admin-og-save-feedback');
-        [btnCard, btnInline].forEach((b) => { if (b) b.disabled = true; });
-        try {
-            const offscreen = document.createElement('canvas');
-            const opts = getCurrentRenderOptions('og_dark');
-            if (plaqueState.formatKey !== 'og_dark') {
-                opts.zoom = 1;
-                opts.offsetX = 0;
-                opts.offsetY = 0;
-                opts.autoFocus = true;
-            }
-            await PantherPlaqueEngine.renderPlaque(offscreen, opts);
-            const dataUrl = offscreen.toDataURL('image/jpeg', 0.90);
+        if (btnCard) btnCard.disabled = true;
 
-            const resp = await fetch('?c=Admin&a=placas_og_save', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-                body: JSON.stringify({
-                    productoId: p.dbId,
-                    imageData: dataUrl,
-                }),
-            });
-            const data = await resp.json();
-            if (!resp.ok || !data.ok) {
-                throw new Error(data.error || 'No se pudo guardar la portada URL.');
+        const runSave = (async () => {
+            try {
+                const offscreen = document.createElement('canvas');
+                const opts = getCurrentRenderOptions('og_dark');
+                await PantherPlaqueEngine.renderPlaque(offscreen, opts);
+                const dataUrl = offscreen.toDataURL('image/jpeg', 0.90);
+
+                const resp = await fetch('?c=Admin&a=placas_og_save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({
+                        productoId: p.dbId,
+                        imageData: dataUrl,
+                    }),
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    throw new Error(data.error || 'No se pudo guardar la portada URL.');
+                }
+                p.ogImage = data.resolvedUrl || data.ogImageUrl;
+                plaqueState.ogSavedSig = sig;
+                plaqueState.ogBaseSigByProduct[p.dbId] = sig;
+                const imgEl = document.getElementById('og-preview-img');
+                if (imgEl) imgEl.src = dataUrl;
+                document.getElementById('og-preview-saved-badge')?.classList.remove('hidden');
+                if (fb) {
+                    fb.textContent = '✓ Portada URL 1:1 oscura ajustada y guardada automáticamente.';
+                    fb.className = 'text-[10px] font-semibold px-3 py-2 rounded-xl border bg-emeraldDeal/10 border-emeraldDeal/40 text-emeraldDeal';
+                    fb.classList.remove('hidden');
+                }
+                if (!silent) showAdminStatus(data.message || 'Portada URL 1:1 oscura actualizada.');
+            } catch (err) {
+                if (fb && !silent) {
+                    fb.textContent = err.message || 'Error al sincronizar portada URL.';
+                    fb.className = 'text-[10px] font-semibold px-3 py-2 rounded-xl border bg-red-500/10 border-red-500/40 text-red-300';
+                    fb.classList.remove('hidden');
+                }
+                if (!silent) showAdminStatus(err.message || 'Error al sincronizar portada URL.');
+            } finally {
+                if (btnCard) btnCard.disabled = false;
             }
-            p.ogImage = data.resolvedUrl || data.ogImageUrl;
-            const imgEl = document.getElementById('og-preview-img');
-            if (imgEl) imgEl.src = dataUrl;
-            document.getElementById('og-preview-saved-badge')?.classList.remove('hidden');
-            if (fb) {
-                fb.textContent = '✓ ' + (data.message || 'Portada 1:1 Oscura guardada para compartir URL.');
-                fb.className = 'text-[10px] font-semibold px-3 py-2 rounded-xl border bg-emeraldDeal/10 border-emeraldDeal/40 text-emeraldDeal';
-                fb.classList.remove('hidden');
-            }
-            showAdminStatus(data.message || 'Portada 1:1 Oscura guardada para URL.');
-        } catch (err) {
-            if (fb) {
-                fb.textContent = err.message || 'Error al guardar portada URL.';
-                fb.className = 'text-[10px] font-semibold px-3 py-2 rounded-xl border bg-red-500/10 border-red-500/40 text-red-300';
-                fb.classList.remove('hidden');
-            }
-            showAdminStatus(err.message || 'Error al guardar portada URL.');
-        } finally {
-            [btnCard, btnInline].forEach((b) => { if (b) b.disabled = false; });
-        }
+        })();
+
+        plaqueState.ogSavePromise = runSave;
+        await runSave;
+        plaqueState.ogSavePromise = null;
     }
 
     async function uploadTempPlaquePhoto(input) {
@@ -904,16 +958,16 @@ $studioBoot = [
     }
 
     function selectAdminFormat(fmt) {
-        plaqueState.formatKey = fmt;
+        const cleanFmt = (fmt === 'og_dark' || !fmt) ? 'story' : fmt;
+        plaqueState.formatKey = cleanFmt;
         plaqueState.manualGradientOverride = false;
         document.querySelectorAll('#admin-plaque-formats .fmt-btn').forEach((btn) => {
-            const active = btn.dataset.format === fmt;
-            const spanClass = btn.dataset.format === 'og_dark' ? 'col-span-2 ' : '';
-            btn.className = `fmt-btn ${spanClass}p-2.5 rounded-xl border text-left min-h-[50px] ${active
+            const active = btn.dataset.format === cleanFmt;
+            btn.className = `fmt-btn p-2.5 rounded-xl border text-left min-h-[54px] ${active
                 ? 'bg-amberGold text-pureBlack border-amberBright shadow-[0_0_20px_rgba(245,166,35,0.25)]'
                 : 'bg-pureBlack text-zinc-200 border-pantherBorder hover:border-amberGold'}`;
         });
-        const preset = PantherPlaqueEngine.PRESETS[fmt] || PantherPlaqueEngine.PRESETS.story;
+        const preset = PantherPlaqueEngine.PRESETS[cleanFmt] || PantherPlaqueEngine.PRESETS.story;
         const canvas = document.getElementById('admin-plaque-canvas');
         if (canvas) {
             canvas.style.aspectRatio = `${preset.width} / ${preset.height}`;
@@ -1024,14 +1078,11 @@ $studioBoot = [
     }
 
     function syncAdminCategoryUI() {
-        const isOgDark = plaqueState.formatKey === 'og_dark';
         const isFeed = isFeedFormatKey();
-        const ogBanner = document.getElementById('admin-og-dark-banner');
         const feedCard = document.getElementById('admin-feed-category-card');
         const nonFeedWrap = document.getElementById('admin-nonfeed-gradient-wrap');
-        if (ogBanner) ogBanner.classList.toggle('hidden', !isOgDark);
-        if (feedCard) feedCard.classList.toggle('hidden', isOgDark || !isFeed);
-        if (nonFeedWrap) nonFeedWrap.classList.toggle('hidden', isOgDark || isFeed);
+        if (feedCard) feedCard.classList.toggle('hidden', !isFeed);
+        if (nonFeedWrap) nonFeedWrap.classList.toggle('hidden', isFeed);
 
         const isClean = plaqueState.themeKey === 'clean';
         const darkBtn = document.getElementById('feed-surface-dark-btn');
@@ -1324,11 +1375,24 @@ $studioBoot = [
     }
 
     function setAdminFitMode(mode) {
-        plaqueState.fitMode = mode;
+        plaqueState.fitMode = mode === 'cover' ? 'cover' : 'contain';
         const cBtn = document.getElementById('fit-contain-btn');
         const vBtn = document.getElementById('fit-cover-btn');
-        cBtn.className = `px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold ${mode === 'contain' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
-        vBtn.className = `px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold ${mode === 'cover' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+        cBtn.className = `px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold ${plaqueState.fitMode === 'contain' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+        vBtn.className = `px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-bold ${plaqueState.fitMode === 'cover' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+        const minZ = plaqueState.fitMode === 'cover' ? 100 : 65;
+        const zoomEl = document.getElementById('admin-plaque-zoom');
+        if (zoomEl) {
+            zoomEl.min = String(minZ);
+            if (Number(zoomEl.value || 100) < minZ) {
+                zoomEl.value = String(minZ);
+            }
+        }
+        const p85 = document.getElementById('admin-zoom-preset-85');
+        if (p85) {
+            p85.disabled = plaqueState.fitMode === 'cover';
+            p85.classList.toggle('opacity-35', plaqueState.fitMode === 'cover');
+        }
         renderAdminPlaque();
     }
 
@@ -1393,6 +1457,7 @@ $studioBoot = [
             plaqueState.imageUrl = pInit.colorImages[plaqueState.selectedColor];
         }
         syncAdminPricingInputsFromProduct(pInit);
+        markAdminOgInitialBaseline(pInit);
         renderAdminProductColors();
         renderAdminGallery();
         detectPlaqueImageColors();
@@ -1485,6 +1550,7 @@ $studioBoot = [
 
     function getCurrentRenderOptions(formatOverride) {
         const targetFmt = formatOverride || plaqueState.formatKey;
+        const isOgDark = targetFmt === 'og_dark';
         const isFeed = isFeedFormatKey(targetFmt);
         const zoomPct = Number(document.getElementById('admin-plaque-zoom').value || 100);
         const ov = getAdminPricingOverrides();
@@ -1493,24 +1559,24 @@ $studioBoot = [
             cfg: STUDIO.config,
             colorsMap: STUDIO.colorsMap,
             formatKey: targetFmt,
-            themeKey: plaqueState.themeKey,
-            customAccentHex: plaqueState.customAccentHex,
-            customSecondaryHex: plaqueState.customSecondaryHex,
-            manualGradientOverride: isFeed ? false : Boolean(plaqueState.manualGradientOverride),
+            themeKey: isOgDark ? 'obsidian' : plaqueState.themeKey,
+            customAccentHex: isOgDark ? '' : plaqueState.customAccentHex,
+            customSecondaryHex: isOgDark ? '' : plaqueState.customSecondaryHex,
+            manualGradientOverride: (isFeed || isOgDark) ? false : Boolean(plaqueState.manualGradientOverride),
             selectedColor: plaqueState.selectedColor,
             imageUrl: plaqueState.imageUrl,
-            fitMode: plaqueState.fitMode,
-            zoom: zoomPct / 100,
-            offsetX: plaqueState.offsetX || 0,
-            offsetY: plaqueState.offsetY || 0,
-            autoFocus: targetFmt === 'og_dark' && !plaqueState.manualFocused,
+            fitMode: isOgDark ? 'contain' : plaqueState.fitMode,
+            zoom: isOgDark ? 1 : (zoomPct / 100),
+            offsetX: isOgDark ? 0 : (plaqueState.offsetX || 0),
+            offsetY: isOgDark ? 0 : (plaqueState.offsetY || 0),
+            autoFocus: isOgDark,
             promoText: document.getElementById('admin-plaque-promo')?.value || '',
             ctaText: document.getElementById('admin-plaque-cta').value,
             showLogo: true,
             showPrice: true,
             showSpecs: false,
             showLocationBadge: true,
-            showCategoryBadge: resolveAdminShowCategory(targetFmt),
+            showCategoryBadge: resolveAdminShowCategory(targetFmt) || isOgDark,
             categoryKey: plaqueState.categoryKey || 'auto',
             plaqueCategorySettings: plaqueState.categorySettings || null,
             tintPlaqueByCategory: isFeed,
@@ -1548,9 +1614,7 @@ $studioBoot = [
                 showAdminStatus('No se pudo renderizar la placa: ' + ((err && err.message) ? err.message : 'revisá la imagen del producto.'));
             }).finally(() => {
                 ind.classList.add('hidden');
-                if (!(p && p.ogImage)) {
-                    renderAdminOgPreviewThumb();
-                }
+                renderAdminOgPreviewThumb();
             });
         return plaqueState.renderPromise;
     }
@@ -1585,16 +1649,27 @@ $studioBoot = [
     async function copyAdminProductUrl() {
         const p = getActiveAdminProduct();
         const url = getProductShareUrl(p);
+        await ensureAdminOgUrlSaved();
         try {
             await navigator.clipboard.writeText(url);
-            showAdminStatus('Enlace con previsualización copiado: ' + url);
+            showAdminStatus('Enlace con portada oscura 1:1 copiado: ' + url);
         } catch (e) {
-            showAdminStatus('URL del producto: ' + url);
+            showAdminStatus('URL del producto lista: ' + url);
         }
+    }
+
+    async function openAdminOgTestLink(ev) {
+        if (ev) ev.preventDefault();
+        const p = getActiveAdminProduct();
+        const url = getProductShareUrl(p);
+        await ensureAdminOgUrlSaved();
+        window.open(url, '_blank', 'noopener');
+        return false;
     }
 
     async function shareAdminNetwork(net) {
         await plaqueState.renderPromise;
+        await ensureAdminOgUrlSaved();
         const p = getActiveAdminProduct();
         const caption = document.getElementById('admin-plaque-caption').value;
         await PantherPlaqueEngine.shareToNetwork({
@@ -1710,7 +1785,7 @@ $studioBoot = [
 
     function cycleAdminFormatMobile() {
         if (window.innerWidth >= 1280) return;
-        const order = ['story', 'portrait', 'post', 'og_dark', 'landscape'];
+        const order = ['story', 'portrait', 'post', 'landscape'];
         const curIdx = order.indexOf(plaqueState.formatKey || 'story');
         const nextFmt = order[(curIdx + 1) % order.length];
         selectAdminFormat(nextFmt);
@@ -1719,7 +1794,7 @@ $studioBoot = [
     function stepAdminControl(inputId, delta) {
         const el = document.getElementById(inputId);
         if (!el) return;
-        const min = Number(el.min ?? -999);
+        const min = plaqueState.fitMode === 'cover' ? Math.max(100, Number(el.min ?? 100)) : Number(el.min ?? -999);
         const max = Number(el.max ?? 999);
         const cur = Number(el.value || 0);
         const next = Math.max(min, Math.min(max, cur + Number(delta || 0)));
@@ -1731,7 +1806,8 @@ $studioBoot = [
     function setAdminZoomPreset(pct) {
         const el = document.getElementById('admin-plaque-zoom');
         if (!el) return;
-        el.value = String(Math.max(65, Math.min(200, Number(pct) || 100)));
+        const minZ = plaqueState.fitMode === 'cover' ? 100 : 65;
+        el.value = String(Math.max(minZ, Math.min(200, Number(pct) || 100)));
         plaqueState.manualFocused = true;
         renderAdminPlaque();
     }
@@ -1741,35 +1817,6 @@ $studioBoot = [
         plaqueState.offsetY = Math.max(-45, Math.min(45, Math.round((plaqueState.offsetY || 0) + Number(dy || 0))));
         plaqueState.manualFocused = true;
         renderAdminPlaque();
-    }
-
-    async function autoFocusAdminImage() {
-        const src = plaqueState.imageUrl;
-        if (!src || !window.PantherPlaqueEngine || !PantherPlaqueEngine.analyzeImageSubjectBounds) {
-            resetAdminImageTransform();
-            return;
-        }
-        const isExternalHttp = /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
-        const loadUrl = isExternalHttp ? `?c=Home&a=media_proxy&url=${encodeURIComponent(src)}` : src;
-        try {
-            const img = await new Promise((resolve, reject) => {
-                const i = new Image();
-                i.onload = () => resolve(i);
-                i.onerror = reject;
-                i.src = loadUrl;
-            });
-            const bounds = PantherPlaqueEngine.analyzeImageSubjectBounds(img);
-            const targetZoom = Math.max(100, Math.min(185, Math.round((bounds.autoZoom || 1.15) * 100)));
-            const zoomEl = document.getElementById('admin-plaque-zoom');
-            if (zoomEl) zoomEl.value = String(targetZoom);
-            plaqueState.offsetX = bounds.autoOffsetX || 0;
-            plaqueState.offsetY = bounds.autoOffsetY || 0;
-            plaqueState.manualFocused = true;
-            setAdminFitMode('contain');
-            showAdminStatus(`✨ Auto-enfoque aplicado (${targetZoom}%).`);
-        } catch (err) {
-            showAdminStatus('No se pudo analizar la imagen para auto-enfoque.');
-        }
     }
 
     function toggleAdminDragMove(forceState) {
@@ -1868,6 +1915,7 @@ $studioBoot = [
             plaqueState.imageUrl = pInit.colorImages[plaqueState.selectedColor];
         }
         syncAdminPricingInputsFromProduct(pInit);
+        markAdminOgInitialBaseline(pInit);
         renderAdminProductColors();
         renderAdminGallery();
         detectPlaqueImageColors();

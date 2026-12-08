@@ -1113,7 +1113,8 @@
         const { x, y, w, h } = box;
         const scale = options.scale || 1;
         const fitMode = options.fitMode === 'cover' ? 'cover' : 'contain';
-        const zoom = Math.max(0.60, Math.min(2.20, Number(options.zoom) || 1));
+        const minZoom = fitMode === 'cover' ? 1.0 : 0.60;
+        const zoom = Math.max(minZoom, Math.min(2.20, Number(options.zoom) || 1));
         const offsetX = Math.max(-45, Math.min(45, Number(options.offsetX) || 0));
         const offsetY = Math.max(-45, Math.min(45, Number(options.offsetY) || 0));
         const autoFocus = Boolean(options.autoFocus);
@@ -1157,26 +1158,34 @@
 
             let subCenterX = 0.5;
             let subCenterY = 0.5;
-            if (bounds && bounds.hasSubject && fitMode !== 'cover') {
-                const subFitScale = Math.min(
-                    (targetW * 0.86) / (bounds.subW * iw),
-                    (targetH * 0.86) / (bounds.subH * ih)
-                );
-                baseScale = Math.max(baseScale, Math.min(baseScale * 1.72, subFitScale));
+            if (bounds && bounds.hasSubject) {
                 subCenterX = bounds.cx;
                 subCenterY = bounds.cy;
+                if (fitMode !== 'cover') {
+                    const subFitScale = Math.min(
+                        (targetW * 0.86) / (bounds.subW * iw),
+                        (targetH * 0.86) / (bounds.subH * ih)
+                    );
+                    baseScale = Math.max(baseScale, Math.min(baseScale * 1.72, subFitScale));
+                }
             }
 
             const finalScale = baseScale * zoom;
-            const dw = iw * finalScale;
-            const dh = ih * finalScale;
+            const dw = fitMode === 'cover' ? Math.max(w, iw * finalScale) : (iw * finalScale);
+            const dh = fitMode === 'cover' ? Math.max(h, ih * finalScale) : (ih * finalScale);
 
             const boxCx = x + w / 2 + (offsetX / 100) * w * 0.65;
             const boxCy = y + h / 2 + (offsetY / 100) * h * 0.65;
+            let drawX = boxCx - subCenterX * dw;
+            let drawY = boxCy - subCenterY * dh;
+            if (fitMode === 'cover') {
+                drawX = Math.min(x, Math.max(x + w - dw, drawX));
+                drawY = Math.min(y, Math.max(y + h - dh, drawY));
+            }
 
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(prodImg, boxCx - subCenterX * dw, boxCy - subCenterY * dh, dw, dh);
+            ctx.drawImage(prodImg, drawX, drawY, dw, dh);
         } else if (logoImg) {
             const fb = Math.min(w, h) * 0.42;
             ctx.globalAlpha = 0.85;

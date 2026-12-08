@@ -495,23 +495,39 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <!-- ==================== 6. CATÁLOGO AMPLIADO (BOTINES + ROPA DEPORTIVA) ==================== -->
     <main id="catalogo" class="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-10">
 
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4 mb-4">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.26em] uppercase text-amberGold mb-1">Catálogo Oficial Minorista</p>
                 <h2 class="font-brand font-bold italic text-2xl sm:text-4xl text-white tracking-wide uppercase">BOTINES & ROPA DEPORTIVA</h2>
             </div>
-            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="quick-type-tabs"></div>
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full" id="quick-type-tabs"></div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-pantherBorder">
-            <div class="flex items-center gap-2.5">
-                <button onclick="openMobileFilters()" class="lg:hidden flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-xs font-semibold uppercase tracking-wider text-white transition">
+        <!-- Filtros visibles rápidos por Categoría / Superficie (Desktop + Móvil) -->
+        <div class="flex items-center gap-2 overflow-x-auto sm:flex-wrap no-scrollbar pb-2 mb-3 max-w-full" id="quick-category-pills"></div>
+
+        <!-- Buscador visible directo en móvil / tablet -->
+        <div class="lg:hidden mb-3">
+            <div class="relative">
+                <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input type="text" id="catalog-inline-search" oninput="syncCatalogSearch(this.value)" placeholder="Buscar botín, marca, categoría..." class="w-full bg-pantherCard border border-pantherBorder rounded-xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amberGold">
+                <button type="button" id="catalog-inline-search-clear" onclick="syncCatalogSearch('')" aria-label="Limpiar búsqueda" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-pureBlack border border-pantherBorder text-zinc-300 text-[11px] items-center justify-center">✕</button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-4 mb-4 border-b border-pantherBorder">
+            <div class="flex items-center flex-wrap gap-2">
+                <button type="button" onclick="openMobileFilters()" class="lg:hidden flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-pantherCard border border-pantherBorder hover:border-amberGold text-xs font-semibold uppercase tracking-wider text-white transition">
                     <svg class="w-4 h-4 text-amberBright" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-                    Filtros
+                    <span>Filtros</span>
+                    <span id="mobile-filter-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amberGold text-pureBlack text-[10px] font-extrabold leading-none">0</span>
                 </button>
                 <span class="text-xs sm:text-sm text-zinc-400"><strong id="results-count" class="text-white">0</strong> productos</span>
                 <button id="wishlist-filter-indicator" onclick="toggleWishlistOnly()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-amberGold/15 border border-amberGold/40 text-amberBright text-[11px] font-medium">
                     Solo Favoritos ×
+                </button>
+                <button type="button" id="toolbar-clear-filters-btn" onclick="clearAllFilters()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] font-semibold text-zinc-300 hover:text-amberBright transition">
+                    ↺ Limpiar
                 </button>
             </div>
 
@@ -540,7 +556,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                     <button onclick="closeMobileFilters()" class="p-1.5 text-zinc-400 hover:text-white">✕</button>
                 </div>
 
-                <div class="space-y-5 lg:sticky lg:top-28">
+                <div class="space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
                     <div>
                         <label class="block text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400 mb-2">Buscar</label>
                         <input type="text" id="filter-search" placeholder="Modelo, marca, categoría..." class="w-full bg-pantherCard border border-pantherBorder rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amberGold">
@@ -579,9 +595,12 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                         <div id="filter-tags" class="space-y-1.5"></div>
                     </div>
 
-                    <button onclick="clearAllFilters()" class="w-full py-2.5 rounded-xl border border-pantherBorder hover:border-amberGold/60 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300 hover:text-white hover:bg-pantherCard transition">
-                        Limpiar Filtros
-                    </button>
+                    <div class="sticky bottom-0 bg-pureBlack/95 lg:bg-transparent pt-3 pb-1 lg:p-0 border-t lg:border-t-0 border-pantherBorder grid grid-cols-2 lg:grid-cols-1 gap-2">
+                        <button type="button" id="mobile-apply-filters-btn" onclick="closeMobileFilters()" class="lg:hidden py-2.5 rounded-xl bg-amberGold text-pureBlack font-bold text-[11px] uppercase tracking-wider">Ver <span id="mobile-drawer-results-count">0</span></button>
+                        <button type="button" onclick="clearAllFilters()" class="w-full py-2.5 rounded-xl border border-pantherBorder hover:border-amberGold/60 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300 hover:text-white hover:bg-pantherCard transition">
+                            Limpiar Filtros
+                        </button>
+                    </div>
                 </div>
             </aside>
 
@@ -865,7 +884,6 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                         <button type="button" data-fmt="story" onclick="selectStorePlaqueFormat('story')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">9:16 Historia/Reel</button>
                         <button type="button" data-fmt="portrait" onclick="selectStorePlaqueFormat('portrait')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">4:5 Vertical IG</button>
                         <button type="button" data-fmt="post" onclick="selectStorePlaqueFormat('post')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">1:1 Cuadrado</button>
-                        <button type="button" data-fmt="og_dark" onclick="selectStorePlaqueFormat('og_dark')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">1:1 URL Oscura</button>
                         <button type="button" data-fmt="landscape" onclick="selectStorePlaqueFormat('landscape')" class="store-fmt-btn shrink-0 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-[11px] font-bold">16:9 Banner</button>
                     </div>
 
@@ -886,17 +904,17 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span id="store-plaque-dims" class="text-amberBright font-semibold">1080 × 1920 px</span>
                             <div class="flex gap-1">
-                                <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Encajar original</button>
                                 <button type="button" id="store-fit-cover" onclick="setStorePlaqueFit('cover')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Cubrir recuadro</button>
-                                <button type="button" onclick="autoFocusStorePlaque()" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold bg-amberGold/15 border border-amberGold/40 text-amberBright">✨ Auto</button>
+                                <button type="button" id="store-fit-contain" onclick="setStorePlaqueFit('contain')" class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold">Encajar original</button>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-1.5 sm:gap-2">
                             <span class="text-[10px] text-zinc-400 shrink-0">Zoom</span>
-                            <button type="button" onclick="setStorePlaqueZoom((state.shareZoom || 100) - 5)" class="w-8 h-8 sm:w-6 sm:h-6 rounded-lg bg-pantherCard border border-pantherBorder text-white font-bold">−</button>
-                            <input type="range" id="store-plaque-zoom" min="65" max="200" value="100" oninput="setStorePlaqueZoom(this.value)" class="w-full accent-[#F5A623]">
-                            <button type="button" onclick="setStorePlaqueZoom((state.shareZoom || 100) + 5)" class="w-8 h-8 sm:w-6 sm:h-6 rounded-lg bg-pantherCard border border-pantherBorder text-white font-bold">+</button>
-                            <span id="store-plaque-zoom-val" class="text-[10px] font-bold text-amberBright w-9 text-right">100%</span>
+                            <button type="button" id="store-min-zoom-btn" onclick="setStorePlaqueZoom(getStorePlaqueMinZoom())" title="Zoom mínimo cubriendo el recuadro" class="px-2 h-8 sm:h-6 rounded-lg bg-pantherCard border border-pantherBorder hover:border-amberGold text-[10px] font-bold text-amberBright shrink-0">Mín. 100%</button>
+                            <button type="button" onclick="setStorePlaqueZoom((state.shareZoom || 100) - 5)" class="w-8 h-8 sm:w-6 sm:h-6 rounded-lg bg-pantherCard border border-pantherBorder text-white font-bold shrink-0">−</button>
+                            <input type="range" id="store-plaque-zoom" min="100" max="220" value="100" oninput="setStorePlaqueZoom(this.value)" class="w-full accent-[#F5A623]">
+                            <button type="button" onclick="setStorePlaqueZoom((state.shareZoom || 100) + 5)" class="w-8 h-8 sm:w-6 sm:h-6 rounded-lg bg-pantherCard border border-pantherBorder text-white font-bold shrink-0">+</button>
+                            <span id="store-plaque-zoom-val" class="text-[10px] font-bold text-amberBright w-9 text-right shrink-0">100%</span>
                         </div>
                     </div>
 
@@ -1432,7 +1450,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
     <script>
         window.__STORE_BOOT__ = <?= json_encode($bootData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="public/assets/js/social-plaque.js?v=15"></script>
+    <script src="public/assets/js/social-plaque.js?v=16"></script>
     <script>
         const BOOT = window.__STORE_BOOT__ || {};
         const INITIAL_SHARED_PRODUCT_ID = <?= json_encode($sharedProductId ?? '') ?>;
@@ -2356,13 +2374,35 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function openMobileMenu() { document.getElementById('mobile-menu-backdrop').classList.remove('hidden'); document.getElementById('mobile-menu-drawer').classList.remove('-translate-x-full'); }
         function closeMobileMenu() { document.getElementById('mobile-menu-backdrop').classList.add('hidden'); document.getElementById('mobile-menu-drawer').classList.add('-translate-x-full'); }
         function toggleAccordion(id) { document.getElementById(id).classList.toggle('hidden'); document.getElementById('icon-' + id).classList.toggle('rotate-180'); }
-        function syncMobileSearch(v) { state.search = v; document.getElementById('filter-search').value = v; renderProducts(); }
-        function focusCatalogSearch() { document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => document.getElementById('filter-search').focus(), 400); }
+        function syncCatalogSearch(v) {
+            const val = String(v || '');
+            state.search = val;
+            const s1 = document.getElementById('filter-search');
+            const s2 = document.getElementById('catalog-inline-search');
+            const clr = document.getElementById('catalog-inline-search-clear');
+            if (s1 && s1.value !== val) s1.value = val;
+            if (s2 && s2.value !== val) s2.value = val;
+            if (clr) {
+                clr.classList.toggle('hidden', !val.trim());
+                clr.classList.toggle('inline-flex', Boolean(val.trim()));
+            }
+            renderProducts();
+        }
+        function syncMobileSearch(v) { syncCatalogSearch(v); }
+        function focusCatalogSearch() {
+            document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => {
+                const target = window.innerWidth >= 1024
+                    ? document.getElementById('filter-search')
+                    : document.getElementById('catalog-inline-search');
+                target?.focus();
+            }, 400);
+        }
 
         function navigateToCatalog({ type = 'all', category = 'Todos', tag = null, offersOnly = false } = {}) {
             state.type = type; state.category = category; state.tags = tag ? [tag] : []; state.offersOnly = offersOnly; state.wishlistOnly = false;
             document.getElementById('wishlist-filter-indicator').classList.add('hidden');
-            renderQuickTypeTabs(); renderFilterControls(); renderProducts();
+            renderQuickTypeTabs(); renderQuickCategoryPills(); renderFilterControls(); renderProducts();
             document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth' });
         }
         function navigateToReels(cat) { state.reelFilter = cat; renderReelFilterTabs(); renderReels(); document.getElementById('reels-section').scrollIntoView({ behavior: 'smooth' }); }
@@ -2381,6 +2421,88 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             `).join('');
         }
 
+        function getCatalogCategoriesList() {
+            const catNames = (BOOT.categories && BOOT.categories.length) ? BOOT.categories.map(c => c.nombre) : PRODUCTS.map(p => p.category);
+            return ['Todos', ...new Set(catNames.filter(Boolean))];
+        }
+        function selectQuickCategory(cat) {
+            state.category = (state.category === cat && cat !== 'Todos') ? 'Todos' : cat;
+            renderQuickCategoryPills();
+            renderFilterControls();
+            renderProducts();
+        }
+        function renderQuickCategoryPills() {
+            const box = document.getElementById('quick-category-pills');
+            if (!box) return;
+            const cats = getCatalogCategoriesList();
+            if (cats.length <= 1) { box.innerHTML = ''; return; }
+            box.innerHTML = cats.map((c) => {
+                const count = c === 'Todos' ? PRODUCTS.length : PRODUCTS.filter(p => p.category === c).length;
+                if (c !== 'Todos' && count === 0) return '';
+                const active = state.category === c;
+                const safeC = c.replace(/'/g, "\\'");
+                return `<button type="button" onclick="selectQuickCategory('${safeC}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition border ${active
+                    ? 'bg-amberGold/15 text-amberBright border-amberGold shadow-[0_0_12px_rgba(245,166,35,0.2)]'
+                    : 'bg-pantherCard/80 text-zinc-300 border-pantherBorder hover:border-amberGold/60 hover:text-white'}"><span>${c === 'Todos' ? 'Todas las categorías' : c}</span><span class="text-[10px] opacity-75">(${count})</span></button>`;
+            }).join('');
+        }
+        function renderActiveFiltersBar() {
+            const bar = document.getElementById('active-filters-bar');
+            const mobileBadge = document.getElementById('mobile-filter-badge');
+            const toolbarReset = document.getElementById('toolbar-clear-filters-btn');
+            const chips = [];
+            if (state.type !== 'all') {
+                chips.push({ label: state.type === 'botines' ? 'Botines' : 'Ropa Deportiva', clear: "state.type='all';renderQuickTypeTabs();renderProducts();" });
+            }
+            if (state.category && state.category !== 'Todos') {
+                chips.push({ label: `Categoría: ${state.category}`, clear: "state.category='Todos';renderQuickCategoryPills();renderFilterControls();renderProducts();" });
+            }
+            if (state.offersOnly) {
+                chips.push({ label: '🔥 Solo Ofertas', clear: "state.offersOnly=false;renderQuickTypeTabs();renderProducts();" });
+            }
+            if (state.wishlistOnly) {
+                chips.push({ label: '♥ Favoritos', clear: "toggleWishlistOnly();" });
+            }
+            if (state.search && state.search.trim()) {
+                chips.push({ label: `Búsqueda: "${state.search.trim()}"`, clear: "syncCatalogSearch('');" });
+            }
+            if (state.maxPrice < maxProdPrice) {
+                chips.push({ label: `Hasta ${formatARS(state.maxPrice)}`, clear: "state.maxPrice=maxProdPrice;document.getElementById('filter-price').value=maxProdPrice;document.getElementById('price-range-value').textContent=formatARS(maxProdPrice);renderProducts();" });
+            }
+            if (state.size) {
+                chips.push({ label: `Talle: ${state.size}`, clear: "state.size=null;renderFilterControls();renderProducts();" });
+            }
+            if (state.color) {
+                chips.push({ label: `Color: ${state.color}`, dot: COLORS_MAP[state.color] || '', clear: "state.color=null;renderFilterControls();renderProducts();" });
+            }
+            (state.tags || []).forEach((t) => {
+                const safeT = t.replace(/'/g, "\\'");
+                chips.push({ label: `#${t}`, clear: `toggleTagFilter('${safeT}');` });
+            });
+
+            if (mobileBadge) {
+                mobileBadge.textContent = String(chips.length);
+                mobileBadge.classList.toggle('hidden', chips.length === 0);
+                mobileBadge.classList.toggle('inline-flex', chips.length > 0);
+            }
+            if (toolbarReset) {
+                toolbarReset.classList.toggle('hidden', chips.length === 0);
+                toolbarReset.classList.toggle('inline-flex', chips.length > 0);
+            }
+            if (!bar) return;
+            if (!chips.length) {
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+                bar.innerHTML = '';
+                return;
+            }
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+            bar.innerHTML = `<span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">Activos:</span>`
+                + chips.map(ch => `<button type="button" onclick="${ch.clear}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amberGold/15 border border-amberGold/45 hover:bg-amberGold hover:text-pureBlack text-amberBright text-[11px] font-semibold transition">${ch.dot ? `<span class="w-2.5 h-2.5 rounded-full border border-white/30" style="background:${ch.dot}"></span>` : ''}<span>${ch.label}</span><span class="font-bold">×</span></button>`).join('')
+                + `<button type="button" onclick="clearAllFilters()" class="px-2.5 py-1 rounded-full bg-pantherCard border border-pantherBorder hover:border-amberGold text-[11px] font-bold text-zinc-300 hover:text-white transition">Limpiar todo</button>`;
+        }
+
         function setDesktopGrid(c) { state.desktopCols = c; updateDesktopGridUI(); }
         function updateDesktopGridUI() {
             const g = document.getElementById('products-grid');
@@ -2392,9 +2514,9 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         function closeMobileFilters() { document.getElementById('filter-sidebar').classList.add('-translate-x-full'); document.getElementById('filter-backdrop').classList.add('hidden'); }
 
         function renderFilterControls() {
-            const catNames = (BOOT.categories && BOOT.categories.length) ? BOOT.categories.map(c => c.nombre) : PRODUCTS.map(p => p.category);
-            const cats = ['Todos', ...new Set(catNames.filter(Boolean))];
+            const cats = getCatalogCategoriesList();
             document.getElementById('filter-category').innerHTML = cats.map(c => `<option value="${c}" ${state.category === c ? 'selected' : ''}>${c}</option>`).join('');
+            renderQuickCategoryPills();
             document.getElementById('filter-shoe-sizes').innerHTML = SHOE_SIZES.map(s => `<button onclick="toggleSizeFilter('${s}')" class="py-1.5 rounded-lg text-[11px] font-bold border ${state.size === s ? 'bg-amberGold text-pureBlack border-amberGold' : 'bg-pantherCard text-zinc-300 border-pantherBorder'}">${s}</button>`).join('');
             document.getElementById('filter-cloth-sizes').innerHTML = CLOTH_SIZES.map(s => `<button onclick="toggleSizeFilter('${s}')" class="py-1.5 rounded-lg text-[11px] font-bold border ${state.size === s ? 'bg-amberGold text-pureBlack border-amberGold' : 'bg-pantherCard text-zinc-300 border-pantherBorder'}">${s}</button>`).join('');
             const colEntries = Object.entries(COLORS_MAP);
@@ -2413,7 +2535,11 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         }
         function clearAllFilters() {
             state.type = 'all'; state.category = 'Todos'; state.search = ''; state.maxPrice = maxProdPrice; state.color = null; state.size = null; state.tags = []; state.offersOnly = false; state.wishlistOnly = false;
-            document.getElementById('filter-search').value = ''; document.getElementById('filter-price').value = maxProdPrice; document.getElementById('price-range-value').textContent = formatARS(maxProdPrice);
+            document.getElementById('filter-search').value = '';
+            const inlineS = document.getElementById('catalog-inline-search');
+            if (inlineS) inlineS.value = '';
+            document.getElementById('catalog-inline-search-clear')?.classList.add('hidden');
+            document.getElementById('filter-price').value = maxProdPrice; document.getElementById('price-range-value').textContent = formatARS(maxProdPrice);
             document.getElementById('wishlist-filter-indicator').classList.add('hidden');
             renderQuickTypeTabs(); renderFilterControls(); renderProducts(); showToast('Filtros limpiados');
         }
@@ -2506,6 +2632,9 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             else if (state.sort === 'rating') list.sort((a, b) => b.rating - a.rating);
 
             document.getElementById('results-count').textContent = list.length;
+            const drawerCnt = document.getElementById('mobile-drawer-results-count');
+            if (drawerCnt) drawerCnt.textContent = list.length;
+            renderActiveFiltersBar();
             const grid = document.getElementById('products-grid');
             const emptyBox = document.getElementById('empty-state');
             emptyBox.classList.toggle('hidden', list.length > 0);
@@ -2727,18 +2856,26 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             openWADirect(`Hola ${CFG.nombreTienda || 'BOTINES ALTA GAMA'}! Quisiera consultar por *${p.name}* (Color: ${state.modalColor}, Talle: ${state.modalSize}).`);
         }
 
+        function getStorePlaqueMinZoom() {
+            return state.shareFit === 'contain' ? 75 : 100;
+        }
         function openShareModal(pid) {
             state.shareProductId = pid;
-            state.shareFormat = state.shareFormat || 'story';
+            if (!state.shareFormat || state.shareFormat === 'og_dark') {
+                state.shareFormat = 'story';
+            }
             state.shareTheme = state.shareTheme || 'neon';
-            state.shareFit = state.shareFit || 'contain';
+            state.shareFit = 'cover';
             const p = PRODUCTS.find(x => x.id === pid);
             state.shareZoom = 100;
             state.shareOffsetX = 0;
             state.shareOffsetY = 0;
-            state.shareManualFocused = false;
             const zEl = document.getElementById('store-plaque-zoom');
-            if (zEl) zEl.value = '100';
+            if (zEl) {
+                zEl.min = '100';
+                zEl.max = '220';
+                zEl.value = '100';
+            }
             const zLbl = document.getElementById('store-plaque-zoom-val');
             if (zLbl) zLbl.textContent = '100%';
             const prefColor = state.cardSelectedColor[pid] || ((p && p.colors && p.colors[0]) || '');
@@ -2750,7 +2887,7 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             renderStorePlaqueColors(p);
             renderStorePlaqueGallery(p);
             document.getElementById('share-modal').classList.remove('hidden');
-            setStorePlaqueFit(state.shareFit, false);
+            setStorePlaqueFit('cover', false);
             selectStorePlaqueTheme(state.shareTheme, false);
             selectStorePlaqueFormat(state.shareFormat, true);
         }
@@ -2845,43 +2982,38 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
             if (doRender) renderStorePlaque();
         }
         function setStorePlaqueFit(fit, doRender = true) {
-            state.shareFit = fit;
-            document.getElementById('store-fit-contain').className = `px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold ${fit === 'contain' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
-            document.getElementById('store-fit-cover').className = `px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold ${fit === 'cover' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+            state.shareFit = fit === 'contain' ? 'contain' : 'cover';
+            document.getElementById('store-fit-contain').className = `px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold ${state.shareFit === 'contain' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+            document.getElementById('store-fit-cover').className = `px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-lg font-bold ${state.shareFit === 'cover' ? 'bg-amberGold text-pureBlack' : 'text-zinc-400'}`;
+            const minZ = getStorePlaqueMinZoom();
+            const zEl = document.getElementById('store-plaque-zoom');
+            if (zEl) {
+                zEl.min = String(minZ);
+                zEl.max = '220';
+            }
+            const minBtn = document.getElementById('store-min-zoom-btn');
+            if (minBtn) {
+                minBtn.textContent = `Mín. ${minZ}%`;
+            }
+            const clampedZ = Math.max(minZ, Math.min(220, Number(state.shareZoom) || 100));
+            state.shareZoom = clampedZ;
+            if (zEl) zEl.value = String(clampedZ);
+            const lbl = document.getElementById('store-plaque-zoom-val');
+            if (lbl) lbl.textContent = `${clampedZ}%`;
             if (doRender) renderStorePlaque();
         }
         function setStorePlaqueZoom(val) {
-            const z = Math.max(65, Math.min(200, Number(val) || 100));
+            const minZ = getStorePlaqueMinZoom();
+            const z = Math.max(minZ, Math.min(220, Number(val) || minZ));
             state.shareZoom = z;
             const zEl = document.getElementById('store-plaque-zoom');
-            if (zEl) zEl.value = String(z);
+            if (zEl) {
+                zEl.min = String(minZ);
+                zEl.value = String(z);
+            }
             const lbl = document.getElementById('store-plaque-zoom-val');
             if (lbl) lbl.textContent = `${z}%`;
             renderStorePlaque();
-        }
-        async function autoFocusStorePlaque() {
-            const src = state.shareImageUrl || '';
-            if (!src || !window.PantherPlaqueEngine || !PantherPlaqueEngine.analyzeImageSubjectBounds) {
-                setStorePlaqueZoom(100);
-                return;
-            }
-            const isExt = /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
-            const loadUrl = isExt ? `?c=Home&a=media_proxy&url=${encodeURIComponent(src)}` : src;
-            try {
-                const img = await new Promise((resolve, reject) => {
-                    const i = new Image();
-                    i.onload = () => resolve(i);
-                    i.onerror = reject;
-                    i.src = loadUrl;
-                });
-                const bounds = PantherPlaqueEngine.analyzeImageSubjectBounds(img);
-                state.shareOffsetX = bounds.autoOffsetX || 0;
-                state.shareOffsetY = bounds.autoOffsetY || 0;
-                state.shareManualFocused = true;
-                setStorePlaqueZoom(Math.max(100, Math.min(185, Math.round((bounds.autoZoom || 1.15) * 100))));
-            } catch (e) {
-                setStorePlaqueZoom(100);
-            }
         }
         function renderStorePlaque() {
             if (!window.PantherPlaqueEngine) {
@@ -2889,21 +3021,22 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
                 return Promise.resolve();
             }
             const { p } = getSharePayload();
-            const zoomPct = Number(state.shareZoom || document.getElementById('store-plaque-zoom')?.value || 100);
+            const minZ = getStorePlaqueMinZoom();
+            const zoomPct = Math.max(minZ, Number(state.shareZoom || document.getElementById('store-plaque-zoom')?.value || minZ));
             const isFeed = state.shareFormat === 'portrait' || state.shareFormat === 'post';
             state.shareRenderPromise = PantherPlaqueEngine.renderPlaque(document.getElementById('store-plaque-canvas'), {
                 product: p,
                 cfg: CFG,
                 colorsMap: COLORS_MAP,
-                formatKey: state.shareFormat || 'story',
+                formatKey: (state.shareFormat && state.shareFormat !== 'og_dark') ? state.shareFormat : 'story',
                 themeKey: state.shareTheme || 'neon',
                 selectedColor: state.shareSelectedColor || '',
                 imageUrl: state.shareImageUrl || '',
-                fitMode: state.shareFit || 'contain',
+                fitMode: state.shareFit || 'cover',
                 zoom: zoomPct / 100,
                 offsetX: state.shareOffsetX || 0,
                 offsetY: state.shareOffsetY || 0,
-                autoFocus: state.shareFormat === 'og_dark' && !state.shareManualFocused,
+                autoFocus: false,
                 showLogo: true,
                 showPrice: true,
                 showSpecs: false,
@@ -3315,8 +3448,8 @@ $jsonLd      = $seoMeta['jsonLd'] ?? null;
         // EVENTOS & UTILIDADES
         // ==========================================
         function setupEvents() {
-            document.getElementById('filter-search').addEventListener('input', (e) => { state.search = e.target.value; renderProducts(); });
-            document.getElementById('filter-category').addEventListener('change', (e) => { state.category = e.target.value; renderProducts(); });
+            document.getElementById('filter-search').addEventListener('input', (e) => { syncCatalogSearch(e.target.value); });
+            document.getElementById('filter-category').addEventListener('change', (e) => { state.category = e.target.value; renderQuickCategoryPills(); renderProducts(); });
             document.getElementById('filter-price').addEventListener('input', (e) => { state.maxPrice = Number(e.target.value); document.getElementById('price-range-value').textContent = formatARS(state.maxPrice); renderProducts(); });
             document.getElementById('sort-select').addEventListener('change', (e) => { state.sort = e.target.value; renderProducts(); });
 
